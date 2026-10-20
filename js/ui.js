@@ -1443,6 +1443,9 @@ $('inspector').addEventListener('pointerdown', (ev) => {
 // --------------------------- Investigación ---------------------------
 
 let researchHtml = '';
+// Ocultar las investigaciones ya terminadas (se recuerda en este dispositivo)
+let hideDoneTechs = false;
+try { hideDoneTechs = localStorage.getItem('arca-ocultar-hechas') === '1'; } catch (_) { /* nada */ }
 
 function techUnlocksHtml(id) {
   return [
@@ -1464,9 +1467,13 @@ function renderResearch() {
       `<span class="muted small">${labs ? `${labs} laboratorio${labs > 1 ? 's' : ''} · faltan unos ${Math.ceil(left / 60)} min si no les falta ciencia` : 'No tenés laboratorios.'}</span></div>`;
   }
   let h = '';
+  const nDone = TECH_ORDER.filter((id) => !TECHS[id].infinite && S.techs[id]).length;
+  $('tech-hide-done').textContent = hideDoneTechs ? `👁️ Mostrar las investigadas (${nDone})` : `🙈 Ocultar las investigadas (${nDone})`;
+  $('tech-hide-done').classList.toggle('on', hideDoneTechs);
   for (const id of TECH_ORDER) {
     const t = TECHS[id];
     const done = !t.infinite && !!S.techs[id];
+    if (done && hideDoneTechs) continue;
     const avail = techAvailable(id);
     const state = done ? 'done' : id === cur ? 'current' : avail ? 'avail' : 'locked';
     h += `<div class="tech ${state}">
@@ -1480,9 +1487,16 @@ function renderResearch() {
     </div>`;
   }
   $('research-current').innerHTML = top;
+  if (!h) h = '<p class="muted">¡Ya investigaste todo lo que hay por ahora!</p>';
   if (h !== researchHtml) { researchHtml = h; $('tech-list').innerHTML = h; }
 }
 
+$('tech-hide-done').addEventListener('click', () => {
+  hideDoneTechs = !hideDoneTechs;
+  try { localStorage.setItem('arca-ocultar-hechas', hideDoneTechs ? '1' : '0'); } catch (_) { /* nada */ }
+  researchHtml = '';
+  renderResearch();
+});
 $('tech-list').addEventListener('pointerdown', (ev) => {
   if (ev.button !== 0) return;
   const b = ev.target.closest('[data-tech]');
