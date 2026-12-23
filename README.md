@@ -125,7 +125,7 @@ lubricante), baterías, procesadores con silicio y titanio.
 - `js/pet.js`: el perrito (seguir, sentarse, comer, mimos y su dibujo).
 - `js/online.js`: el modo en línea (presencia de los jugadores, acciones y fotos del mundo).
 - `js/player.js`: el personaje (caminar, alcance, mochila, extraer y fabricar a mano).
-- `js/audio.js`: efectos de sonido y música.
+- `js/audio.js`, `js/musica.js`, `js/entorno.js`: efectos de sonido, música y ambiente.
 - `js/progress.js`: logros e historial de producción con su gráfico.
 - `js/render.js`: dibujo de todo lo que se ve, la noche y el despegue.
 - `js/edificios.js`: dibujo de edificios, cintas en curva, personaje y mascotas.

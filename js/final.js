@@ -258,7 +258,7 @@ function sceneLine(i) {
   else if (o.luces && !L[i - 1][2].luces) chime([523, 659, 784, 988, 1175], 0.22, 2.2, 0.04);
   else if (L[i][0] === 'salto') noise(4, { vol: 0.16, freq: 200, type: 'lowpass', slide: 9 });
   else if (o.senal) chime([880, 880, 1175], 0.4, 1.4, 0.05);
-  else [[220, 277, 330], [196, 247, 330], [175, 220, 294]][i % 3].forEach((f, j) => tone(f, 5, { type: 'triangle', vol: 0.035, attack: 1 + j * 0.4 }));
+  else if (audio.settings.music <= 0) [[220, 277, 330], [196, 247, 330], [175, 220, 294]][i % 3].forEach((f, j) => tone(f, 5, { type: 'triangle', vol: 0.035, attack: 1 + j * 0.4 }));
 }
 function sceneNext() { const c = INTRO.scene; if (c.t > 0.7) sceneLine(c.i + 1); }
 function endScene() {

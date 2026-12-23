@@ -28,7 +28,7 @@ Si sos Claude: leé este archivo entero antes de empezar.
 Juego de fábricas, automatización y supervivencia en JavaScript puro (scripts clásicos que comparten variables globales, sin bundler).
 Archivos principales en `js/`: `data.js` (ítems, edificios, recetas, tecnologías), `sim.js`, `render.js`, `ui.js`, `input.js`,
 `player.js`, `rpg.js` (combate, criaturas, jefes), `pet.js` (mascotas), `guardarropa.js` (estilos, velocidad, regalo),
-`habilidades.js` (árbol de habilidades), `final.js` (la gente en órbita y los finales), `misiones.js` (capítulos, misiones y premios), `edificios.js`, `suelo.js`, `iconos.js` (dibujos), `ambiente.js` (luces, nubes, chispas, cables prolijos), `planeta.js` (sol, viento, agua, animales), `audio.js` (música y sonidos hechos por código),
+`habilidades.js` (árbol de habilidades), `final.js` (la gente en órbita y los finales), `misiones.js` (capítulos, misiones y premios), `edificios.js`, `suelo.js`, `iconos.js` (dibujos), `ambiente.js` (luces, nubes, chispas, cables prolijos), `planeta.js` (sol, viento, agua, animales), `audio.js` (mezcla y efectos), `musica.js` (la música), `entorno.js` (cómo suena cada lugar); todo el sonido se hace por código,
 `online.js` + `p2p.js` + `server.js` (multijugador), `factions.js` (bases aliadas/enemigas), `surfaces.js` (planetas), `moon.js`, `vulcan.js`, `markers.js`, `weather.js`.
 
 Tiene: 3 etapas con dos finales, Luna y Vulcano, personaje con nivel y equipo, 7 especies de mascota, multijugador por código de sala
@@ -37,6 +37,10 @@ Tiene: 3 etapas con dos finales, Luna y Vulcano, personaje con nivel y equipo, 7
 **Regla:** no mencionar Factorio ni otros juegos en ningún texto (se sacaron todas las menciones a pedido del dueño).
 
 ### Últimos cambios
+- **A otro nivel, tanda 3: música y ambiente** (`musica.js`, `entorno.js`):
+  - Hay un tema propio (`TEMA`, melodías A y B en grados de escala). Cada ánimo de `MOODS` lo toca con su escala, acordes, velocidad e instrumentos (`INST`) siguiendo un `plan` de momentos. Un ánimo nuevo es una entrada en `MOODS` y su caso en `musicMood()`. Los festejos (`chapter`, `win`, `mission`) usan el comienzo del mismo tema.
+  - Suena por capas (`CAPAS`, `setLayer`). `scanDanger` mira dos veces por segundo si hay bichos cerca, pelea o jefe (`MUS.danger`, `MUS.boss`, `MUS.bossK`); las máquinas andando arman el ritmo (`MUS.factory`). Al terminar una pelea suena `alivio`, y al vencer a un jefe, `triunfo`. `MUS.trailer` fuerza un ánimo para probar.
+  - `entorno.js` mira alrededor una vez por segundo (`LUGAR`: agua, bosque, lava, humo, fuego, gente) y de ahí salen las capas y los sonidos sueltos (`cadaTanto`). Tiene su propio volumen en Opciones (`settings.amb`).
 - **A otro nivel, tanda 1** (`planeta.js`, `sensaciones.js`; Andy aceptó un plan de cinco tandas: vista, sensaciones, música, momentos memorables y ganas de volver. Las prueba de a una):
   - `planeta.js`: todo lo que se mueve en el mapa y no cambia la partida. Sombras que giran con la hora (`SUN`, `castShadow`), árboles con viento que ya **no** van pintados en el suelo (`drawTrees`; los que tapan al personaje se dibujan después, `drawTreesFront`), pasto alto que se abre al pasar, olas (`traceSea` guarda el contorno del agua en `chunk._sea`), animales (`critters`), gotas, focos de la caída y tierra que se apaga con la polución (`drawSmog`) y florece al limpiarla (`bloomLevel`).
   - `sensaciones.js`: lo pesado cae al construirlo (`popScale`), las máquinas saltan al terminar algo (`workDone`), la Nave cuenta lo que le llega (`hubGot`), el pico baja justo cuando sale el mineral (`mineBeat`), pasos según el suelo (`stepFx`) y golpes con freno, empujón y pedazos (`strikeFx`, `knock`, `gibs`). El freno (`hitStop`) no corre en una sala y se apaga con el temblor, desde Opciones.

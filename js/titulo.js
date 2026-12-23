@@ -215,12 +215,12 @@ function introTick(dt) {
   if (INTRO.t + dt > hold) { INTRO.drift += dt; INTRO.t = hold; } else INTRO.t += dt;   // espera, pero las estrellas siguen pasando
   const t = INTRO.t;
   if (t >= INTRO_END) { endIntro(); return; }
-  cue(0, 0.1, () => { audio.out = audio.sfxGain; noise(5, { vol: 0.07, freq: 110, type: 'lowpass' }); tone(110, 4.5, { type: 'triangle', vol: 0.05, attack: 1.2 }); tone(165, 4.5, { type: 'triangle', vol: 0.04, attack: 1.8 }); });
+  cue(0, 0.1, () => { audio.out = audio.sfxGain; noise(5, { vol: 0.07, freq: 110, type: 'lowpass' }); });
   cue(1, 4.5, () => sfx('boom'));
   cue(2, 5, () => sfx('alarm'));
   cue(3, 7.6, () => { audio.out = audio.sfxGain; noise(3.2, { vol: 0.34, freq: 160, type: 'lowpass', slide: 7 }); });
   cue(4, 10.6, () => { sfx('thunder'); });
-  cue(5, 12.6, () => { audio.out = audio.sfxGain; chime([392, 494, 587], 0.28, 1.6, 0.05); });
+  cue(5, 12.6, () => { audio.out = audio.sfxGain; if (audio.settings.music <= 0) chime([392, 494, 587], 0.28, 1.6, 0.05); });
   cue(6, 14, () => { audio.out = audio.sfxGain; for (const a of [0, 0.22]) { tone(520, 0.09, { type: 'square', vol: 0.05, slide: 0.6, at: a }); noise(0.07, { vol: 0.08, freq: 900, at: a }); } });   // dos ladridos
   let line = -1;
   INTRO_LINES.forEach(([at], i) => { if (t >= at) line = i; });
