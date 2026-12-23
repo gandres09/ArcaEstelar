@@ -814,7 +814,7 @@ function techAvailable(id) {
   if (TECHS[id].character && !S.character) return false;
   return (TECHS[id].infinite || !S.techs[id]) && TECHS[id].req.every((r) => S.techs[r]) && stageOf() >= (TECHS[id].stage || 1);
 }
-function labSpeedMult() { return 1 + 0.1 * infLevel('inf_lab'); }
+function labSpeedMult() { return (1 + 0.1 * infLevel('inf_lab')) * (1 + folkFx().lab) * perkLab(); }
 
 function setResearch(id) {
   if (!techAvailable(id)) return;
@@ -995,7 +995,7 @@ function update(dt) {
           if (!mt) { e.depleted = true; break; }
           e.depleted = false;
           const fx = moduleFx(e);
-          let sp = (def.power ? drawPower(e, def.power * fx.power) * fx.speed : 1) * (1 + 0.1 * infLevel('inf_drill')) * mkMult(e);
+          let sp = (def.power ? drawPower(e, def.power * fx.power) * fx.speed : 1) * (1 + 0.1 * infLevel('inf_drill')) * mkMult(e) * perkMult(e);
           if (e.type === 'miner') {
             if (e.burn <= 0 && e.fuel > 0) { e.burn = MINER_FUEL[e.fuelType]; if (--e.fuel === 0) e.fuelType = null; }
             if (e.burn <= 0) sp = 0;
@@ -1030,7 +1030,7 @@ function update(dt) {
         const r = e.inType && SMELT[e.inType];
         if (r && e.inCount >= r.n && e.outCount < 10 && (!e.outType || e.outType === r.out)) {
           const fx = moduleFx(e);
-          let sp = def.speed * mkMult(e);
+          let sp = def.speed * mkMult(e) * operMult(e) * perkMult(e);
           if (def.power) sp *= drawPower(e, def.power * fx.power) * fx.speed;
           else {
             if (e.burn <= 0 && e.fuel > 0) {
@@ -1069,7 +1069,7 @@ function update(dt) {
         for (const k in rc.in) if ((e.buf[k] || 0) < rc.in[k]) ready = false;
         if (ready) {
           const fx = moduleFx(e);
-          let sp = def.speed * mkMult(e);
+          let sp = def.speed * mkMult(e) * operMult(e) * perkMult(e);
           if (def.power) sp *= drawPower(e, def.power * fx.power) * fx.speed;
           if (sp > 0) {
             e.active = true;
@@ -1337,6 +1337,7 @@ function update(dt) {
   }
   updateFluids();
   tickFolk(dt);
+  tickSurprise(dt);
   // Lo que hace el personaje sí es una acción del jugador
   if (!simBg) {
     NET.sim--;

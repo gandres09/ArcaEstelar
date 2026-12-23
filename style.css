@@ -980,3 +980,15 @@ button.v-persona, button.v-rel { background: var(--panel-2); color: var(--text);
 #paso:has(.seguir) { pointer-events: auto; }
 #intro-next { position: absolute; left: 50%; bottom: calc(6vh + var(--sb)); transform: translateX(-50%); min-height: 48px; padding: 8px 28px; }
 @media (max-height: 520px) { .seguir { min-height: 40px; margin-top: 5px; } #intro-text { bottom: calc(22vh + var(--sb)); } }
+/* Aldea y sorpresas */
+.v-kit { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid var(--border); }
+.v-kit div > span, .v-paso span { display: block; } .v-kit button { min-height: 40px; }
+.v-paso { padding: 6px 0 6px 10px; border-left: 4px solid var(--border); margin-top: 6px; } .v-paso.ok { border-color: #5f9a56; color: inherit; }
+.v-tabs button { padding-left: 4px; padding-right: 4px; }
+#sorp-btn { position: fixed; width: max-content; z-index: 3; left: 50%; transform: translateX(-50%); top: calc(var(--topbar-end, 60px) + 10px); min-height: 44px; border-left: 6px solid var(--signal); max-width: calc(100vw - 28px); }
+#hist-btn:not([hidden]) + #sorp-btn { top: calc(var(--topbar-end, 60px) + 62px); }
+/* Los avisos salen debajo de estos botones, no encima */
+body:has(#sorp-btn:not([hidden]), #hist-btn:not([hidden])) #toast { top: calc(var(--topbar-end, 60px) + 64px); }
+body:has(#hist-btn:not([hidden]) + #sorp-btn:not([hidden])) #toast { top: calc(var(--topbar-end, 60px) + 116px); }
+#sorpresa-body i { font-style: normal; }
+.hallazgos { border-left: 6px solid #5f9a56; background: var(--panel-2); padding: 9px 13px; margin-bottom: 12px; } .hallazgos h2 { margin: 0 0 4px; font-size: 16px; } .hallazgos p { margin: 3px 0; }

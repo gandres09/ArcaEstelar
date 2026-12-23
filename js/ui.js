@@ -19,7 +19,7 @@ const KEY_GROUPS = [
   ['wall', 'gate', 'turret', 'flameturret', 'laser', 'artillery'],
 ];
 const keyOf = (type) => { const i = KEY_GROUPS.findIndex((g) => g.includes(type)); return i < 0 ? '' : i === 9 ? 0 : i + 1; };
-const MODALS = ['help', 'research', 'stats', 'win', 'menu', 'newgame', 'ach', 'online', 'planos', 'gear', 'misiones', 'ropero', 'regalo', 'arbol', 'opciones', 'vida'];
+const MODALS = ['help', 'research', 'stats', 'win', 'menu', 'newgame', 'ach', 'online', 'planos', 'gear', 'misiones', 'ropero', 'regalo', 'arbol', 'opciones', 'vida', 'sorpresa'];
 
 // --------------------------- Íconos ---------------------------
 
@@ -986,6 +986,7 @@ function inspectorContent(e) {
   }
   if (isVehicle(e.type)) return h;
   if (noAir(e.type)) h += `<p class="bad small">🌙 ${NO_AIR_MSG}</p>`;
+  h += operHtml(e);
   if (MK_TYPES.has(e.type) && hasTech('mk2')) {
     const mk = e.mk || 1;
     const eff = mkEffect(e.type), pct = eff === 'capacidad' || eff === 'vida' ? 50 * (mk - 1) : eff === 'alcance' ? null : Math.round((mkMult(e) - 1) * 100);
@@ -1263,6 +1264,7 @@ function inspectorAct(act, v) {
   if (loadAct(e, act, v)) { netTouch(e); updateInspector(); updateInventory(); return; }
   switch (act) {
     case 'close': closeInspector(); return;
+    case 'post': e.post = !e.post; netTouch(e); break;
     case 'mkup': mkUpgrade(e); break;
     case 'mkall': mkUpgradeAll(e); break;
     case 'arkpay': arkDeliver(e); break;

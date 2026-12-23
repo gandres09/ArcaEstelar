@@ -1770,12 +1770,13 @@ function drawWorld(ctx, vx0, vy0, vx1, vy1, lod, rdt) {
     }
     drawWeapons(ctx, time);
   }
+  if (!lod) drawSurprise(ctx, time);
   drawAdventure(ctx, vx0, vy0, vx1, vy1, lod, time);
   drawTrains(ctx, lod);
   if (!lod && playerOn() && S.player.pet && !S.player.pet.gone) drawPet(ctx, S.player.pet, true);
   if (!lod && NET.on) for (const a of NET.avatars.values()) if (a.pet) drawPet(ctx, a.pet, true);
   if (!lod) drawPetHearts(ctx, rdt);
-  if (!lod) drawFolk(ctx, vx0, vy0, vx1, vy1);
+  if (!lod) { drawFolk(ctx, vx0, vy0, vx1, vy1); }
   drawVehicles(ctx, lod, time);
   if (playerOn()) drawPlayer(ctx, lod);
   if (NET.on) drawRemotePlayers(ctx, lod);

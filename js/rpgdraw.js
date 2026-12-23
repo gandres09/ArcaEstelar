@@ -77,6 +77,7 @@ function drawCreature(g, c, t) {
       g.fillStyle = 'rgba(255,255,255,0.4)'; g.beginPath(); g.arc(-s * 0.1, -s * 0.12, s * 0.06, 0, 7); g.fill();
       break;
     }
+    case 'cavador': drawCavador(g, s, walk, t); break;
     case 'golem': case 'colossus': {
       const gr = g.createRadialGradient(-s * 0.1, -s * 0.12, 2, 0, 0, s * 0.5);
       gr.addColorStop(0, light); gr.addColorStop(1, dark);

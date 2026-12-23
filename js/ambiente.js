@@ -52,6 +52,12 @@ function drawGlows(g, visible, dark, k, lw, lh) {
     g.globalAlpha = Math.min(1, dark * (fire ? 0.55 + 0.12 * Math.sin(time * 9 + e.x * 3.1 + e.y * 1.7) : 0.2));
     g.drawImage(glowSprite(col), sx - rad, sy - rad, rad * 2, rad * 2);
   }
+  if (folkOn() && townLevel()) for (const [dx, dy] of TOWN_LAMPS) {   // los faroles de la aldea
+    const sx = ((S.folk.camp.x + dx) * TILE - view.x) * k + lw / 2, sy = ((S.folk.camp.y + dy - 1) * TILE - view.y) * k + lh / 2, rad = 4.2 * TILE * k;
+    if (sx + rad < 0 || sy + rad < 0 || sx - rad > lw || sy - rad > lh) continue;
+    g.globalAlpha = Math.min(1, dark * 0.6);
+    g.drawImage(glowSprite('255,206,130'), sx - rad, sy - rad, rad * 2, rad * 2);
+  }
   g.globalAlpha = 1;
 }
 

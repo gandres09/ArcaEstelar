@@ -203,6 +203,7 @@ function renderMissions(force) {
     h += `<details class="cap${n === c.missions.length ? ' done' : ''}${open ? ' on' : ''}"${open ? ' open' : ''}><summary><span class="cap-ico">${c.icon}</span><span class="grow"><b>${i + 1}. ${c.name}</b><span class="bar"><span style="width:${100 * n / c.missions.length}%"></span></span></span><span class="small muted">${n}/${c.missions.length}</span></summary>
       <p class="muted small">${c.intro}</p>${c.missions.map((m) => missionRow(m)).join('')}<p class="small cap-prize">🎁 Al completarlo: <b>${c.prize}</b></p></details>`;
   });
+  h = perksHtml() + h;
   if (!force && h === missionsHtml) return;
   // Al refrescar se respeta lo que la persona abrió o cerró
   const box = $('misiones-body'), was = force ? null : [...box.querySelectorAll('details')].map((d) => d.open);

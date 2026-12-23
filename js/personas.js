@@ -14,6 +14,7 @@ const JOBS = {
   reparar:    { name: 'Reparación',  desc: 'Arregla los edificios dañados', doing: 'Reparando' },
   curar:      { name: 'Medicina',    desc: 'Atiende heridas y enfermedades con yuyos', doing: 'Atendiendo a alguien' },
   cuidar:     { name: 'Guardia',     desc: 'Recorre la base y les tira a los bichos', doing: 'De guardia' },
+  operar:     { name: 'Máquinas',    desc: 'Atiende una máquina para que rinda más', doing: 'Atendiendo una máquina' },
   estudiar:   { name: 'Estudio',     desc: 'Ayuda en el laboratorio con la investigación', doing: 'Estudiando' },
 };
 const JOB_IDS = Object.keys(JOBS);
@@ -53,7 +54,7 @@ const PASTS = [
   ['Aprendió de su abuela qué yuyo cura y cuál no.', { curar: 5, recolectar: 1 }],
   ['Cuidaba el fuego de la aldea y nunca se le apagó.', { avivar: 4, talar: 2 }],
   ['Una noche defendió la aldea sin ayuda de nadie.', { cuidar: 5 }],
-  ['Arma y desarma todo lo que encuentra.', { reparar: 4, estudiar: 2 }],
+  ['Arma y desarma todo lo que encuentra.', { reparar: 3, operar: 3 }],
   ['Guarda pedazos de tu Nave desde el día que cayó.', { reparar: 2, estudiar: 4 }],
   ['Cruzó las montañas a pie, siguiendo una luz en el cielo.', { recolectar: 2, cuidar: 3 }],
   ['Levantó con sus manos la mitad de las chozas de la aldea.', { talar: 4, reparar: 3 }],
@@ -93,6 +94,7 @@ const MEM = {
   promesa:    ['Le negaste algo que te pidió', -7, 480],
   alivio:     ['Se sacó un peso de encima', 14, 480],
   bochas:     ['Ganó un partido de bochas', 4, 300],
+  equipo:     ['Le diste algo hecho en tu fábrica', 9, 900],
   viaje:      ['Volvió con historias para contar', 9, 720],
 };
 const ILLS = {
@@ -111,7 +113,10 @@ const has = (v, t) => v.traits.includes(t);
 
 // Arma una persona entera a partir de su identificador: siempre sale igual
 function fillPerson(v) {
-  if (v.skill) return v;
+  if (v.skill) {
+    if (v.skill.operar === undefined) { v.skill.operar = Math.max(1, Math.round((v.skill.reparar + v.skill.estudiar) / 3)); v.prio.operar = 1; }   // gente de antes de este oficio
+    return v;
+  }
   let s = 7; for (const c of v.id + v.name) s = Math.imul(s, 31) + c.charCodeAt(0) | 0;
   let n = 0; const r = () => hash((s ^ (S.seed & 0xffff)) & 0xfffff, ++n, 91);
   v.age = 18 + Math.floor(r() * 45);
@@ -124,6 +129,7 @@ function fillPerson(v) {
   v.skill = {}; v.love = {}; v.xp = {};
   for (const j of JOB_IDS) { v.skill[j] = Math.floor(r() * r() * 5); if (r() < 0.24) v.love[j] = r() < 0.3 ? 2 : 1; }
   for (const j in PASTS[v.past][1]) { v.skill[j] += PASTS[v.past][1][j]; v.love[j] = v.love[j] || 1; }
+  if (v.plus) { const b = JOB_IDS.slice().sort((a, q) => v.skill[q] - v.skill[a])[0]; v.skill[b] += v.plus; }   // la aldea creció: llegan sabiendo más
   const old = { recolector: 'recolectar', minero: 'minar', fogonero: 'avivar', cocinero: 'cocinar' }[v.job];
   const best = old || JOB_IDS.slice().sort((a, b) => v.skill[b] - v.skill[a])[0];
   if (old) v.skill[old] = Math.max(v.skill[old], 3);
@@ -159,16 +165,19 @@ function thoughts(v) {
   const fr = S.folk.list.filter((o) => o !== v && rel(v, o) > 0.45).length, en = S.folk.list.filter((o) => o !== v && rel(v, o) < -0.45).length;
   if (fr) l.push([fr > 1 ? `Tiene ${fr} amistades acá` : 'Tiene una amistad acá', Math.min(9, 3 * fr)]);
   if (en) l.push(['Hay alguien a quien no soporta', -5 * en]);
+  if (folkFx().folkMood) l.push(['Confía en vos', Math.round(folkFx().folkMood)]);
+  if (townLevel() >= 5) l.push(['Siente orgullo por su pueblo', 6]);
+  if (hasKit(v, 'radio')) l.push(['Escucha música mientras trabaja', 4]);
   for (const m of v.mem) { const [txt, w] = MEM[m.k]; l.push([txt, (m.k === 'rico' || m.k === 'guiso') && has(v, 'gloton') ? w * 2 : w]); }
   return l.sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
 }
 const moodTarget = (v) => Math.max(0, Math.min(1, (46 + thoughts(v).reduce((s, t) => s + t[1], 0)) / 100));
 const moodWord = (m) => (m > 0.78 ? 'Feliz' : m > 0.55 ? 'Bien' : m > 0.38 ? 'Más o menos' : m > 0.22 ? 'Mal' : 'Al límite');
 
-const workRate = (v, j) => (0.7 + 0.07 * v.skill[j]) * tr(v, 'work') * (v.mood < 0.35 ? 0.75 : v.mood > 0.78 ? 1.15 : 1) * (v.spark > S.playTime ? 2 : 1) * (0.4 + 0.6 * health(v));
+const workRate = (v, j) => (0.7 + 0.07 * v.skill[j]) * tr(v, 'work') * (v.mood < 0.35 ? 0.75 : v.mood > 0.78 ? 1.15 : 1) * (v.spark > S.playTime ? 2 : 1) * (0.4 + 0.6 * health(v)) * (1 + folkFx().folkWork) * (hasKit(v, 'herram') ? 1.2 : 1) * (townLevel() >= 5 ? 1.1 : 1);
 function learn(v, j, secs) {
   if (v.skill[j] >= 15) return;
-  v.xp[j] = (v.xp[j] || 0) + secs * [0.7, 1.3, 2][v.love[j] || 0] * tr(v, 'learn');
+  v.xp[j] = (v.xp[j] || 0) + secs * [0.7, 1.3, 2][v.love[j] || 0] * tr(v, 'learn') * (1 + folkFx().folkLearn) * (townLevel() >= 4 ? 1.3 : 1);
   if (v.xp[j] < 60 + v.skill[j] * 45) return;
   v.xp[j] = 0; v.skill[j]++;
   remember(v, 'aprendio');
