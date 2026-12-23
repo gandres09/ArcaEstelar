@@ -386,7 +386,7 @@ function updateCraftUI() {
     h += `<div class="craft-queue">${queue.slice(0, 8).map((q, i) => `<button type="button" class="pick" data-cancel="${i}" title="Cancelar">${itemImg(RECIPES[q.id].out, 'ico-s')}</button>`).join('')}${queue.length > 8 ? `<span class="muted small">+${queue.length - 8}</span>` : ''}</div>` +
       bar(1 - c.t / RECIPES[c.id].time);
   }
-  if (h !== craftHtml) { craftHtml = h; $('craft').innerHTML = h; }
+  if (h !== craftHtml && !pressing()) { craftHtml = h; $('craft').innerHTML = h; }
 }
 
 function countType(type) {
@@ -427,20 +427,8 @@ function currentHint() {
     }
     return air + ' Cuando se cumpla, empieza la última etapa.';
   }
-  // Arranque con personaje: todo empieza a mano
-  if (playerOn() && !S.entities.some((e) => e.type === 'miner' || e.type === 'eminer')) {
-    const pv = (k) => S.pinv[k] || 0;
-    const furnaces = S.entities.filter((e) => e.type === 'furnace');
-    if (!furnaces.length) return pv('stone') < 5
-      ? `Con la ✋ <b>Mano</b>, tocá la <b>piedra</b> (marrón clara) para que tu personaje la extraiga. Necesitás 5 (tenés ${pv('stone')}).`
-      : 'Ya tenés piedra: elegí el <b>Horno de piedra</b> abajo y ponelo cerca tuyo.';
-    if (pv('iron_plate') + (S.inv.iron_plate || 0) < 10) {
-      if (pv('iron_ore') < 4 && !furnaces.some((f) => f.inType)) return `Extraé <b>mineral de hierro</b> (gris azulado) y <b>carbón</b> (negro) con la mano. Tenés ${pv('iron_ore')} de hierro y ${pv('coal')} de carbón.`;
-      if (!furnaces.some((f) => f.fuel || f.burn > 0) && pv('coal') < 1 && pv('wood') < 1) return 'El horno necesita combustible: extraé <b>carbón</b> o talá un <b>árbol</b> (la madera también sirve).';
-      return 'Tocá el horno y usá <b>Cargar mineral</b> y <b>Cargar carbón</b>. Cuando funda, tocá <b>Recoger</b>. Necesitás 10 placas de hierro.';
-    }
-    return 'Con 3 placas de hierro, 3 engranajes (hacelos a mano) y 5 piedras armá un <b>Taladro</b> sobre el hierro, con un horno delante de su flecha, y cargale carbón. ¡Ya no vas a tener que extraer a mano!';
-  }
+  // Los primeros pasos los lleva la guía (guia.js), así el texto y la flecha dicen siempre lo mismo
+  if (guideStep && guideStep.text) return guideStep.text;
   if (!playerOn() && !countType('miner') && !countType('eminer') && (S.inv.gear || 0) < 3) return 'Los taladros llevan engranajes: hacé <b>3 engranajes</b> en <b>Fabricar a mano</b> (📦 Inventario), con 2 placas de hierro cada uno.';
   if (!hasMinerOn('iron_ore')) return 'Elegí el <b>Taladro</b> y ponelo sobre el mineral de hierro (gris azulado). Girá la flecha para que apunte a donde va el mineral.';
   if (S.entities.some((e) => e.type === 'miner' && !e.fuel && e.burn <= 0 && !e.depleted)) return 'Hay un <b>Taladro</b> sin combustible: tocalo y usá <b>Cargar carbón</b> (1 carbón = 8 minerales), o poné un brazo que le lleve carbón.';
@@ -558,6 +546,7 @@ function openInspector(e) {
   inspectorHtml = '';
   $('inspector').hidden = false;
   updateInspector();
+  $('inspector').scrollTop = 0;
 }
 
 function closeInspector() {
@@ -645,38 +634,19 @@ function inspectorContent(e) {
       if (e.buf) h += row('Estado', '<span class="bad">Salida bloqueada</span>');
       if (def.power) h += powerRow(e);
       if (kinds.includes('uranium_ore')) {
-        if (e.type === 'eminer') h += row('Ácido sulfúrico', `${e.acid || 0} / 20`) + (e.noAcid ? row('Estado', '<span class="bad">sin ácido: el uranio se extrae con ácido sulfúrico (por cañería o a mano)</span>') : '') + pickRow(e, 'Cargar ácido', ['sulfuric_acid'], 20);
+        if (e.type === 'eminer') h += (e.noAcid ? row('Estado', '<span class="bad">sin ácido: el uranio se extrae con ácido sulfúrico (por cañería o a mano)</span>') : '') + loadPanel(e);
         else h += '<p class="bad small">El uranio solo se extrae con el taladro eléctrico y ácido sulfúrico.</p>';
       }
-      if (e.type === 'miner') {
-        h += row('Combustible', e.fuel ? itemLabel(e.fuelType, e.fuel) : (e.burn > 0 ? 'quemando' : '<span class="bad">sin combustible</span>')) +
-          fuelPicker(e, 10);
-      }
+      if (e.type === 'miner') h = h.replace('</button></div>', '</button></div>' + loadPanel(e));
       break;
     }
-    case 'furnace': case 'efurnace': {
-      h += row('Entrada', itemLabel(e.inType, e.inCount)) + row('Salida', itemLabel(e.outType, e.outCount));
-      if (!def.power) {
-        h += row('Combustible', e.fuel ? itemLabel(e.fuelType, e.fuel) : (e.burn > 0 ? 'quemando' : '<span class="bad">sin combustible</span>'));
-      } else h += powerRow(e);
-      const r = e.inType && SMELT[e.inType];
-      if (r) h += bar(e.prog / r.time);
-      h += '<div class="recipes-note muted">Funde: ' + Object.entries(SMELT).filter(([, r]) => hasTech(r.tech))
-        .map(([k, r]) => `${r.n}×${itemImg(k, 'ico-s')}→${itemImg(r.out, 'ico-s')}`).join(' ') + '</div>';
-      h += pickRow(e, 'Cargar mineral', Object.keys(SMELT).filter((k) => hasTech(SMELT[k].tech)), 50,
-        e.inCount ? 'Para cambiar de mineral, primero sacá el que tiene adentro.' : '');
-      if (!def.power) h += fuelPicker(e, 10);
-      h += '<div class="actions">' + (e.inCount ? `<button type="button" data-act="ctake" data-v="${e.inType}">Sacar mineral</button>` : '') +
-        '<button type="button" data-act="collect">Recoger</button></div>';
+    case 'furnace': case 'efurnace':
+      h += loadPanel(e) + (def.power ? powerRow(e) : '') + '<details class="funde"><summary>Qué se puede fundir</summary>' + Object.entries(SMELT).filter(([, r]) => hasTech(r.tech))
+        .map(([k, r]) => `<div class="row"><span>${itemImg(k, 'ico-s')} ${r.n > 1 ? r.n + ' ' : ''}${ITEMS[k].name}</span><span>${itemImg(r.out, 'ico-s')} ${ITEMS[r.out].name}</span></div>`).join('') + '</details>';
       break;
-    }
     case 'assembler': case 'assembler2': case 'chem': {
       const rc = e.recipe && RECIPES[e.recipe];
-      if (rc) {
-        h += row('Fabrica', itemLabel(rc.out) + (rc.n > 1 ? ` ×${rc.n}` : '')) +
-          Object.entries(rc.in).map(([k, n]) => row(itemLabel(k), `${e.buf[k] || 0} / ${n}`)).join('') +
-          row('Listos', e.out) + bar(e.prog / rc.time);
-      } else h += '<p class="bad">Elegí una receta:</p>';
+      h += rc ? loadPanel(e) + row('Fabrica', itemLabel(rc.out) + (rc.n > 1 ? ` ×${rc.n}` : '')) : '<p class="bad">Elegí qué fabricar:</p>';
       if (def.power) h += powerRow(e);
       h += '<div class="pick-title">Receta</div><div class="picker">';
       for (const id of RECIPE_ORDER) {
@@ -688,16 +658,15 @@ function inspectorContent(e) {
           title="${ITEMS[r.out].name}${r.n > 1 ? ' ×' + r.n : ''}: ${ins} (${r.time} s)${ok ? '' : ' (requiere Ensambladora avanzada)'}">${itemImg(r.out)}</button>`;
       }
       h += '</div>';
-      if (rc) h += '<div class="actions"><button type="button" data-act="feed">Cargar del inventario</button><button type="button" data-act="collect">Recoger</button></div>';
       break;
     }
     case 'lab': {
       const r = S.research.current && TECHS[S.research.current];
       h += row('Investigando', r ? r.name : '<span class="bad">nada (elegí en Investigación)</span>');
       if (r) h += row('Progreso', `${S.research.progress} / ${techUnits(S.research.current)}`) + bar(S.research.progress / techUnits(S.research.current));
-      h += '<div class="pick-title">Packs guardados</div>' + PACKS.map((p) => row(itemLabel(p), e.packs[p] || 0)).join('');
+      h += loadPanel(e);
       if (e.working) h += bar(e.prog);
-      h += '<div class="actions"><button type="button" data-act="labfeed">Cargar ciencia del inventario</button><button type="button" data-act="research">🔬 Investigación</button></div>';
+      h += '<div class="actions"><button type="button" data-act="research">🔬 Investigación</button></div>';
       break;
     }
     case 'inserter': case 'fastinserter': {
@@ -757,9 +726,7 @@ function inspectorContent(e) {
       h += row('Guardado', `${e.total} / ${capOf(e)}`) + chestPicker(e);
       break;
     case 'generator':
-      h += row('Combustible', e.fuel ? itemLabel(e.fuelType, e.fuel) : '<span class="bad">vacío</span>') +
-        row('Carga', Math.round((e.load || 0) * 100) + ' %') + powerRow(e) +
-        fuelPicker(e, 20);
+      h += loadPanel(e) + row('Carga', Math.round((e.load || 0) * 100) + ' %') + powerRow(e);
       break;
     case 'receiver':
       h += '<p>Todo lo que le llega va al inventario de la Nave.</p>' + powerRow(e) + (e.sat > 0.3 ? '' : '<p class="bad small">Sin energía no recibe nada: conectalo con postes.</p>');
@@ -833,20 +800,14 @@ function inspectorContent(e) {
         (e.buf ? row('Estado', '<span class="bad">Salida bloqueada</span>') : '');
       break;
     case 'boiler':
-      h += row('Agua', `${e.water} / 20`) +
-        row('Combustible', e.fuel ? itemLabel(e.fuelType, e.fuel) : '<span class="bad">vacío</span>') +
-        row('Vapor listo', e.out) + row('Estado', e.active ? '<span class="ok">hirviendo</span>' : e.water ? 'esperando combustible' : '<span class="bad">sin agua</span>') +
-        fuelPicker(e, 20);
+      h += loadPanel(e) + row('Agua', `${e.water} / 20`) +
+        row('Vapor listo', e.out) + row('Estado', e.active ? '<span class="ok">hirviendo</span>' : e.water ? 'esperando combustible' : '<span class="bad">sin agua</span>');
       break;
     case 'reactor': {
       const tmp = Math.round(heatTemp(e));
-      h += row('Temperatura', `<b class="${tmp >= HEAT_MIN ? 'ok' : ''}">${tmp} °C</b>`) +
-        row('Celdas', e.fuel ? itemLabel('fuel_cell', e.fuel) : '<span class="bad">sin combustible</span>') +
+      h += loadPanel(e) + row('Temperatura', `<b class="${tmp >= HEAT_MIN ? 'ok' : ''}">${tmp} °C</b>`) +
         row('Esta celda', e.burn > 0 ? `quedan ${Math.ceil(e.burn)} s` : '—') +
         row('Calor', e.burn > 0 ? `${40 * (1 + (e.bonus || 0))} MW${e.bonus ? ` (+${e.bonus * 100} % por reactores vecinos)` : ''}` : '0 MW') +
-        row('Celdas gastadas', `${e.spent || 0} / 10`) +
-        pickRow(e, 'Cargar celdas', ['fuel_cell'], 10) +
-        (e.spent ? '<div class="actions"><button type="button" data-act="takespent">Sacar celdas gastadas</button></div>' : '') +
         '<p class="muted small">Pegale intercambiadores de calor (o unilos con tuberías de calor) y turbinas de vapor. Las celdas gastadas se reprocesan en la centrífuga.</p>';
       break;
     }
@@ -886,22 +847,19 @@ function inspectorContent(e) {
       break;
     case 'purifier': {
       const cell = cellOf(e.x + 1, e.y + 1);
-      h += row('Filtros', `${e.filters} (+${Math.max(0, Math.round(e.left))} de polución en el actual)`) +
-        row('Limpiando', `${(e.rate || 0).toFixed(1)} por segundo`) + row('Polución en la zona', Math.round(pollution[cell])) + powerRow(e) +
-        '<div class="actions"><button type="button" data-act="pfeed">Cargar filtros</button></div>';
+      h += loadPanel(e) + row('Filtro en uso', `aguanta ${Math.max(0, Math.round(e.left))} de polución`) +
+        row('Limpiando', `${(e.rate || 0).toFixed(1)} por segundo`) + row('Polución en la zona', Math.round(pollution[cell])) + powerRow(e);
       break;
     }
     case 'uplink': {
       const c = cleanupProgress();
-      h += row('Cargas orbitales', `${e.charges} / 10`) + row('Recarga', e.cd > 0 ? `${Math.ceil(e.cd)} s` : 'lista') +
-        row('Nidos en el planeta', c.nests) + row('Ataques hechos', S.strikes || 0) + powerRow(e) +
-        '<div class="actions"><button type="button" data-act="ufeed">Cargar cargas orbitales</button></div>';
+      h += loadPanel(e) + row('Recarga', e.cd > 0 ? `${Math.ceil(e.cd)} s` : 'lista') +
+        row('Nidos en el planeta', c.nests) + row('Ataques hechos', S.strikes || 0) + powerRow(e);
       break;
     }
     case 'turret':
-      h += row('Munición', e.ammo ? itemLabel(e.ammoType || 'ammo', e.ammo) : '<span class="bad">sin munición</span>') + (e.shots ? row('En el arma', `${e.shots} balas`) : '') + row('Alcance', `${def.range} casillas`) +
-        row('Daño', `${Math.round(def.dmg * weaponMult() * mkMult(e) * (TURRET_AMMO[e.ammoType || 'ammo'] || 1))} por disparo`) +
-        pickRow(e, 'Cargar munición', Object.keys(TURRET_AMMO), 20, e.ammo ? 'Para cambiar de munición, que se gaste la que tiene.' : '');
+      h += loadPanel(e) + (e.shots ? row('En el arma', `${e.shots} balas`) : '') + row('Alcance', `${def.range} casillas`) +
+        row('Daño', `${Math.round(def.dmg * weaponMult() * mkMult(e) * (TURRET_AMMO[e.ammoType || 'ammo'] || 1))} por disparo`);
       break;
     case 'laser':
       h += row('Alcance', `${def.range} casillas`) + row('Daño', `${Math.round(def.dmg * weaponMult())} por disparo`) + powerRow(e);
@@ -910,13 +868,12 @@ function inspectorContent(e) {
       h += e.type === 'gate' ? '<p>Se abre para vos y tus amigos; los bichos la tienen que romper.</p>' : '<p>Frena a los bichos mientras las torretas disparan.</p>';
       break;
     case 'flameturret':
-      h += row('Petróleo', `${e.fuel} barriles` + (e.flames > 0 ? ` + ${e.flames} llamaradas` : '')) + row('Alcance', `${def.range} casillas`) +
+      h += loadPanel(e) + (e.flames > 0 ? row('En el arma', `${e.flames} llamaradas`) : '') + row('Alcance', `${def.range} casillas`) +
         row('Daño', `${Math.round(def.dmg * weaponMult())} por llamarada, y a los de alrededor`) +
-        '<p class="muted small">Pegala a una cañería con petróleo o cargale barriles con brazos o a mano.</p>' + pickRow(e, 'Cargar petróleo', ['oil'], 50);
+        '<p class="muted small">Pegala a una cañería con petróleo o cargale barriles con brazos o a mano.</p>';
       break;
     case 'artillery':
-      h += row('Proyectiles', `${e.ammo} / 10`) + row('Alcance', `${def.range} casillas (solo nidos)`) + row('Recarga', `${def.rate} s`) +
-        pickRow(e, 'Cargar proyectiles', ['artillery_shell'], 10);
+      h += loadPanel(e) + row('Alcance', `${def.range} casillas (solo nidos)`) + row('Recarga', `${def.rate} s`);
       break;
     case 'pump': {
       const [dx, dy] = DIRS[e.dir];
@@ -928,15 +885,12 @@ function inspectorContent(e) {
     case 'vehicle': {
       const vd = VEHICLES[e.type], mine = S.player && S.player.vehicle === e.id;
       h += row('Vida', `${Math.ceil(e.hp)} / ${def.hp}`) + bar(e.hp / def.hp) +
-        row('Velocidad máxima', `${Math.round(vd.speed * 3.6 * 4)} km/h`) +
-        row('Combustible', e.fuel ? itemLabel(e.fuelType, e.fuel) : (e.burn > 0 ? 'le queda un poco' : '<span class="bad">vacío</span>'));
-      if (vd.gun) h += row('Arma', vd.gun.laser ? 'láser (gasta combustible)' : `${e.ammo} ${ITEMS[vd.gun.ammo].name.toLowerCase()}`);
+        row('Velocidad máxima', `${Math.round(vd.speed * 3.6 * 4)} km/h`);
+      if (vd.gun) h += row('Arma', vd.gun.laser ? 'láser (gasta combustible)' : ITEMS[vd.gun.ammo].name.toLowerCase());
       if (vd.water) h += '<p class="muted small">Cruza lagos por arriba del agua.</p>';
       if (S.surface === 'moon') h += '<p class="small">🌙 En la Luna no hay oxígeno: solo anda con <b>combustible de cohete</b>.</p>';
       h += `<div class="actions">${mine ? '<button type="button" class="primary" data-act="vexit">🚶 Bajarme</button>' : '<button type="button" class="primary" data-act="venter">🚗 Subirme</button>'}</div>`;
-      h += pickRow(e, 'Cargar combustible', ['wood', 'coal', 'solid_fuel', 'rocket_fuel'], 20, 'No se mezclan combustibles distintos: si querés otro, sacá el que tiene.') +
-        (e.fuel ? '<div class="actions"><button type="button" data-act="unfuel">Sacar combustible</button></div>' : '');
-      if (vd.gun && !vd.gun.laser) h += pickRow(e, 'Cargar munición', [vd.gun.ammo], 50);
+      h += loadPanel(e);
       // Baúl
       const inside = Object.entries(e.cargo).filter(([, n]) => n > 0);
       h += `<div class="pick-title">Baúl (${e.total} / ${vd.cargo}) <span class="muted">· tocá para sacar</span></div>`;
@@ -1054,6 +1008,7 @@ function inspectorContent(e) {
 function updateInspector() {
   if (!inspected) return;
   if (inspected._dead) { closeInspector(); return; }
+  if (pressing()) return;
   // No redibujar mientras se elige en un desplegable o se escribe
   const ae = document.activeElement;
   if (ae && $('inspector').contains(ae) && (ae.tagName === 'SELECT' || ae.tagName === 'INPUT')) return;
@@ -1066,40 +1021,18 @@ function updateInspector() {
 
 function moveToInv(item, n) { giveItem(item, n); }
 
-// Fila para elegir QUÉ cargar: los objetos que tenés, con su cantidad.
-// Los que la máquina no acepta ahora salen apagados.
-function pickRow(e, title, items, max, hint) {
-  const mine = items.filter((k) => avail(k) >= 1);
-  let h = `<div class="pick-title">${title} <span class="muted">(tocá el que quieras)</span></div>`;
-  if (!mine.length) return h + `<p class="muted small">No tenés ${items.map((k) => ITEMS[k].name.toLowerCase()).slice(0, 4).join(', ')}${items.length > 4 ? '…' : ''}.</p>`;
-  let off = false;
-  h += '<div class="picker">' + mine.map((k) => {
-    const ok = accept(e, k, null, true);
-    if (!ok) off = true;
-    return `<button type="button" class="pick stack" data-act="put" data-v="${k}" data-max="${max}" ${ok ? '' : 'disabled'} title="${ITEMS[k].name}">${itemImg(k)}<span class="n">${fmt(avail(k))}</span></button>`;
-  }).join('') + '</div>';
-  if (off && hint) h += `<p class="muted small">${hint}</p>`;
-  return h;
-}
-
-function fuelPicker(e, max) {
-  return pickRow(e, 'Cargar combustible', ['coal', 'wood', 'solid_fuel'], max,
-    'No se mezclan combustibles distintos y hay un máximo: si querés otro, sacá el que tiene.') +
-    (e.fuel ? '<div class="actions"><button type="button" data-act="unfuel">Sacar combustible</button></div>' : '');
-}
-
 // Contenido de un cofre (tocá para sacar) y lo que tenés para poner
 function chestPicker(e) {
   const def = BUILDINGS[e.type];
   const inside = Object.entries(e.store).filter(([, n]) => n > 0);
-  let h = '<div class="pick-title">Adentro <span class="muted">(tocá para sacar' + (isTouch() ? '' : ' o arrastrá a tu inventario') + ')</span></div>';
+  let h = `<div class="r-tenes"><span>Adentro: tocá para sacar</span>${qtyHtml()}</div>`;
   h += inside.length
-    ? '<div class="picker">' + inside.map(([k, n]) => `<button type="button" class="pick stack" data-act="ctake" data-v="${k}" data-drag="${k}" title="Sacar ${ITEMS[k].name}">${itemImg(k)}<span class="n">${fmt(n)}</span></button>`).join('') + '</div>'
+    ? '<div class="r-bolsa">' + inside.map(([k, n]) => tileHtml('ctake', k, n, `Sacar ${ITEMS[k].name}`, true)).join('') + '</div>'
     : '<p class="muted small">Vacío.</p>';
   const mine = ITEM_ORDER.filter((k) => !FLUIDS.has(k) && avail(k) >= 1);
-  h += '<div class="pick-title">Poner <span class="muted">(tocá un objeto tuyo' + (isTouch() ? '' : ' o arrastralo acá') + ')</span></div>';
+  h += '<div class="r-tenes"><span>Tuyo: tocá para guardar</span></div>';
   h += mine.length && e.total < capOf(e)
-    ? '<div class="picker">' + mine.map((k) => `<button type="button" class="pick stack" data-act="cput" data-v="${k}" title="Poner ${ITEMS[k].name}">${itemImg(k)}<span class="n">${fmt(avail(k))}</span></button>`).join('') + '</div>'
+    ? '<div class="r-bolsa">' + mine.map((k) => tileHtml('cput', k, avail(k), `Guardar ${ITEMS[k].name}`)).join('') + '</div>'
     : `<p class="${e.total >= capOf(e) ? 'muted' : 'bad'} small">${e.total >= capOf(e) ? 'El cofre está lleno.'
       : usePocket() && !nearStorage() ? 'Tu mochila está vacía. Lejos de la Nave solo podés usar lo que llevás encima: acercate a la Nave y pasá cosas a la mochila (tocándolas en el panel de inventario).'
         : 'No tenés objetos para poner.'}</p>`;
@@ -1122,22 +1055,27 @@ function depositTo(e, k, max = Infinity) {
 }
 
 // Sacar un tipo de objeto de un edificio hacia tu inventario
-function withdrawFrom(e, k) {
+function withdrawFrom(e, k, max = Infinity) {
   if (!e || !k) return 0;
-  if (e.store && e.store[k]) { const n = e.store[k]; delete e.store[k]; e.total -= n; giveItem(k, n); return n; }
-  if (e.outType === k && e.outCount) { const n = e.outCount; e.outCount = 0; e.outType = null; giveItem(k, n); return n; }
-  if (e.recipe && RECIPES[e.recipe].out === k && e.out) { const n = e.out; e.out = 0; giveItem(k, n); return n; }
-  if (e.fuelType === k && e.fuel) { const n = e.fuel; e.fuel = 0; e.fuelType = null; giveItem(k, n); return n; }
-  if (e.inType === k && e.inCount) { const n = e.inCount; e.inCount = 0; e.inType = null; e.prog = 0; giveItem(k, n); return n; }
-  return 0;
+  if (e.store && e.store[k]) {
+    const n = Math.min(e.store[k], max);
+    e.store[k] -= n; e.total -= n;
+    if (e.store[k] <= 0) delete e.store[k];
+    giveItem(k, n);
+    return n;
+  }
+  const all = slotsOf(e), s = all.find((q) => q.out && q.k === k) || all.find((q) => q.k === k);
+  return s ? slotTake(e, s, max) : 0;
 }
 
 // Pasa objetos del inventario a un edificio usando su propia lógica de entrada
 function feedFrom(e, items, max) {
   let n = 0;
+  handLoad = true;   // a mano entra más que por cinta
   for (const k of items) {
     while (n < max && avail(k) >= 1 && accept(e, k, null)) { takeItem(k, 1); n++; }
   }
+  handLoad = false;
   return n;
 }
 
@@ -1296,16 +1234,14 @@ $('inspector').addEventListener('change', (ev) => {
   updateInspector();
 });
 
-// pointerdown: el panel se redibuja seguido y un 'click' se podría perder
-$('inspector').addEventListener('pointerdown', (ev) => {
-  if (ev.button !== 0) return;
-  const b = ev.target.closest('[data-act]');
-  if (!b || !inspected) return;
+onTap($('inspector'), '[data-act]', (b) => inspectorAct(b.dataset.act, b.dataset.v));
+function inspectorAct(act, v) {
   const e = inspected;
-  const v = b.dataset.v;
+  if (!e) return;
   // Mover objetos o desarmar exige estar cerca
-  const NEEDS_REACH = ['arkpay', 'travel', 'pfeed', 'ufeed', 'remove', 'fuel', 'gfuel', 'feed', 'labfeed', 'ammo', 'collect', 'empty', 'transfer', 'mod', 'unmod', 'tfuel', 'tremove'];
-  if (NEEDS_REACH.includes(b.dataset.act) && !inReach(Math.floor(e.x), Math.floor(e.y))) {
+  const NEEDS_REACH = ['arkpay', 'travel', 'remove', 'transfer', 'mod', 'unmod', 'tfuel', 'tremove'];
+  if (LOAD_ACTS.has(act) && !isVehicle(e.type) && !inReach(Math.floor(e.x), Math.floor(e.y))) { goAndDo(e, act, v); return; }
+  if (NEEDS_REACH.includes(act) && !inReach(Math.floor(e.x), Math.floor(e.y))) {
     toast('Está lejos: el personaje va para allá.');
     stopPlayerTasks();
     walkTo(Math.floor(e.x), Math.floor(e.y), REACH - 2);
@@ -1313,17 +1249,18 @@ $('inspector').addEventListener('pointerdown', (ev) => {
   }
   if (isVehicle(e.type)) {
     const far = wdist(S.player.x, S.player.y, e.x, e.y) > VEHICLE_REACH + 2 && S.player.vehicle !== e.id;
-    if (far && b.dataset.act !== 'close') { toast('Está lejos: acercate al vehículo.'); walkTo(Math.floor(e.x), Math.floor(e.y), 1.5); return; }
-    switch (b.dataset.act) {
+    if (far && act !== 'close') { toast('Está lejos: acercate al vehículo.'); walkTo(Math.floor(e.x), Math.floor(e.y), 1.5); return; }
+    switch (act) {
       case 'venter': enterVehicle(e); closeInspector(); return;
       case 'vexit': exitVehicle(); closeInspector(); return;
       case 'vtake': vehicleTake(e, v); break;
       case 'vput': vehiclePut(e, v, Infinity); break;
       case 'vpick': if (pickUpVehicle(e)) { closeInspector(); updateUI(); return; } break;
     }
-    if (['vtake', 'vput'].includes(b.dataset.act)) { netTouch(e); sfx('click'); updateInspector(); updateInventory(); return; }
+    if (['vtake', 'vput'].includes(act)) { netTouch(e); sfx('click'); updateInspector(); updateInventory(); return; }
   }
-  switch (b.dataset.act) {
+  if (loadAct(e, act, v)) { netTouch(e); updateInspector(); updateInventory(); return; }
+  switch (act) {
     case 'close': closeInspector(); return;
     case 'mkup': mkUpgrade(e); break;
     case 'mkall': mkUpgradeAll(e); break;
@@ -1373,68 +1310,18 @@ $('inspector').addEventListener('pointerdown', (ev) => {
     case 'tremove': removeTrain(e); closeInspector(); updateUI(); return;
     case 'twag': addWagon(e, v === 'f' ? 'f' : 'c'); netTrainSchedule(e); break;
     case 'twagdel': removeWagon(e); netTrainSchedule(e); break;
-    case 'fuel': {
-      const n = feedFrom(e, ['coal', 'solid_fuel', 'wood'], 10);
-      if (!n) toast(e.fuel >= 10 ? 'Ya está lleno de combustible.' : 'No tenés carbón ni madera en el inventario.');
-      break;
-    }
     case 'gift': {
       const [to, k] = String(v).split('|');
       const n = giftTo(to, k, 50);
       toast(n ? `🎁 Le mandaste ${n} ${ITEMS[k].name.toLowerCase()} a ${escapeHtml(factionName(to))}.` : 'No se pudo mandar.');
       break;
     }
-    case 'takespent':
-      if (e.spent) { giveItem('used_cell', e.spent); e.spent = 0; }
-      break;
-    case 'unfuel':
-      if (e.fuel) { giveItem(e.fuelType, e.fuel); e.fuel = 0; e.fuelType = null; }
-      break;
-    case 'ctake': withdrawFrom(e, v); break;
     case 'gsel': armorySel.b = v; break;
     case 'gtier': armorySel.t = +v; break;
     case 'gcraft': craftGear(armorySel.b, armorySel.t); break;
     case 'gup': upgradeGear(v); break;
     case 'gearopen': openModal('gear'); return;
-    case 'put': {
-      const n = depositTo(e, v, +b.dataset.max || 50);
-      if (!n) toast('No acepta más de eso.');
-      break;
-    }
-    case 'cput': if (!depositTo(e, v)) toast('No entra más.'); break;
-    case 'gfuel': {
-      const n = feedFrom(e, ['coal', 'solid_fuel', 'wood'], 20);
-      if (!n) toast('No tenés combustible en el inventario.');
-      break;
-    }
-    case 'feed': {
-      const items = e.recipe ? Object.keys(RECIPES[e.recipe].in) : Object.keys(SMELT);
-      const n = feedFrom(e, items, 40);
-      if (!n) toast('No hay materiales para esta máquina en el inventario.');
-      break;
-    }
-    case 'labfeed': {
-      const n = feedFrom(e, PACKS, 40);
-      toast(n ? `Cargaste ${n} packs de ciencia.` : 'No tenés packs de ciencia en el inventario.');
-      break;
-    }
     case 'research': openModal('research'); return;
-    case 'pfeed':
-      if (!feedFrom(e, ['air_filter'], 20)) toast('No tenés filtros de aire. Se fabrican en una ensambladora (carbón + plástico + acero).');
-      break;
-    case 'ufeed':
-      if (!feedFrom(e, ['orbital_charge'], 10)) toast('No tenés cargas orbitales. Se fabrican en una ensambladora avanzada.');
-      break;
-    case 'ammo': {
-      const n = feedFrom(e, Object.keys(TURRET_AMMO), 20);
-      if (!n) toast('No tenés munición en el inventario. Fabricala en una ensambladora.');
-      break;
-    }
-    case 'collect':
-      if (e.outType) { moveToInv(e.outType, e.outCount); e.outCount = 0; e.outType = null; }
-      if (e.recipe && e.out) { moveToInv(RECIPES[e.recipe].out, e.out); e.out = 0; }
-      if (e.recipe && e.out2 && RECIPES[e.recipe].alt) { moveToInv(RECIPES[e.recipe].alt.out, e.out2); e.out2 = 0; }
-      break;
     case 'empty':
       for (const k in e.store) moveToInv(k, e.store[k]);
       e.store = {}; e.total = 0;
@@ -1456,7 +1343,7 @@ $('inspector').addEventListener('pointerdown', (ev) => {
   if (e.type !== 'train') netTouch(e);   // en línea: los demás ven el cambio
   updateInspector();
   updateInventory();
-});
+}
 
 // --------------------------- Investigación ---------------------------
 
@@ -1515,10 +1402,7 @@ $('tech-hide-done').addEventListener('click', () => {
   researchHtml = '';
   renderResearch();
 });
-$('tech-list').addEventListener('pointerdown', (ev) => {
-  if (ev.button !== 0) return;
-  const b = ev.target.closest('[data-tech]');
-  if (!b || b.disabled) return;
+onTap($('tech-list'), '[data-tech]', (b) => {
   setResearch(b.dataset.tech);
   toast(`🔬 Ahora investigás <b>${techName(b.dataset.tech)}</b>`);
   researchHtml = '';

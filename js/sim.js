@@ -586,6 +586,7 @@ function drawPower(e, kw) {
 
 // ¿El edificio t acepta el objeto? Con dry = true solo pregunta, sin entregarlo
 // lane: el carril de donde viene (si viene de una cinta), o -1
+let handLoad = false;   // el jugador está cargando a mano: los topes son más altos
 function accept(t, item, src, dry = false, lane = -1) {
   const ok = (fn) => { if (!dry) fn(); return true; };
   switch (kindOf(t.type)) {
@@ -617,32 +618,32 @@ function accept(t, item, src, dry = false, lane = -1) {
       return ok(() => { add(t.store, item, 1); t.total++; });
     case 'furnace': case 'efurnace': {
       if (!BUILDINGS[t.type].power && FURNACE_FUEL[item]) {
-        if (t.fuel >= 10 || (t.fuelType && t.fuelType !== item)) return false;
+        if (t.fuel >= (handLoad ? 20 : 10) || (t.fuelType && t.fuelType !== item)) return false;
         return ok(() => { t.fuelType = item; t.fuel++; });
       }
       const r = SMELT[item];
       if (!r || !hasTech(r.tech)) return false;
-      if ((t.inType && t.inType !== item) || t.inCount >= Math.max(10, r.n * 3)) return false;
+      if ((t.inType && t.inType !== item) || t.inCount >= (handLoad ? 50 : Math.max(10, r.n * 3))) return false;
       return ok(() => { t.inType = item; t.inCount++; });
     }
     case 'assembler': case 'assembler2': case 'chem': {
       if (!t.recipe) return false;
       const need = RECIPES[t.recipe].in[item];
-      if (!need || (t.buf[item] || 0) >= need * 2) return false;
+      if (!need || (t.buf[item] || 0) >= need * (handLoad ? 5 : 2)) return false;
       return ok(() => add(t.buf, item, 1));
     }
     case 'lab':
-      if (!PACKS.includes(item) || (t.packs[item] || 0) >= 10) return false;
+      if (!PACKS.includes(item) || (t.packs[item] || 0) >= (handLoad ? 20 : 10)) return false;
       return ok(() => add(t.packs, item, 1));
     case 'miner':
-      if (!MINER_FUEL[item] || t.fuel >= 10 || (t.fuelType && t.fuelType !== item)) return false;
+      if (!MINER_FUEL[item] || t.fuel >= (handLoad ? 20 : 10) || (t.fuelType && t.fuelType !== item)) return false;
       return ok(() => { t.fuelType = item; t.fuel++; });
     case 'generator':
       if (!FUELS[item] || t.fuel >= 20 || (t.fuelType && t.fuelType !== item)) return false;
       return ok(() => { t.fuelType = item; t.fuel++; });
     case 'boiler':
       if (item === 'water') return t.water >= 20 ? false : ok(() => { t.water++; });
-      if (!FUELS[item] || t.fuel >= 10 || (t.fuelType && t.fuelType !== item)) return false;
+      if (!FUELS[item] || t.fuel >= (handLoad ? 20 : 10) || (t.fuelType && t.fuelType !== item)) return false;
       return ok(() => { t.fuelType = item; t.fuel++; });
     case 'reactor':
       if (item !== 'fuel_cell' || t.fuel >= 10) return false;

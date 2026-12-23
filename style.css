@@ -472,7 +472,7 @@ textarea {
   /* Empieza donde termina la barra de arriba, que puede tener dos o tres renglones (--topbar-end la mide main.js) */
   #side { display: none; top: calc(var(--topbar-end, 96px) + 6px); left: 8px; width: auto; max-height: calc(100vh - var(--topbar-end, 96px) - 110px); }
   body.side-open #side { display: block; }
-  #inspector { width: auto; right: 8px; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); max-height: 45vh; }
+  #inspector { width: auto; right: 8px; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); max-height: 56vh; max-height: 56dvh; }
   #confirm { width: calc(100vw - 16px); }
   .tool { width: 53px; font-size: 10.5px; }
   #toast { top: calc(110px + env(safe-area-inset-top, 0px)); width: calc(100vw - 32px); }
@@ -894,3 +894,38 @@ body.hud-in #topbar, body.hud-in #toolbar { animation: tTexto 0.8s; }
 .guia { animation: hGuia 1.1s infinite; }
 @keyframes hGuia { 0%, 100% { outline: 3px solid #ff7a4d; outline-offset: 0; } 50% { outline: 3px solid transparent; outline-offset: 5px; } }
 @media (prefers-reduced-motion: reduce) { .t-panel, #radio.in, .guia, [class*="nace-"] * { animation: none !important; } .guia { outline: 3px solid #ff7a4d; } }
+
+/* ===================== Cargar máquinas (js/cargar.js) y paso de la guía ===================== */
+.ranuras { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 8px; margin: 0 0 4px; }
+#inspector .ranura { flex: 0 0 62px; width: 62px; padding: 0; background: none; border: 0; box-shadow: none; text-align: center; color: var(--text); }
+.r-ico { position: relative; display: flex; align-items: center; justify-content: center; height: 54px; background: var(--well); border: 2px solid var(--ink); }
+.r-ico img { width: 34px; height: 34px; }
+.r-ico b { position: absolute; right: 4px; bottom: 1px; font: 800 16px/1.2 var(--title); text-shadow: 1px 0 var(--well), -1px 0 var(--well), 0 1px var(--well), 0 -1px var(--well); }
+.r-nom { display: block; margin-top: 3px; font-size: 11.5px; line-height: 1.15; color: var(--muted); }
+.ranura.vacia .r-ico { border-style: dashed; border-color: var(--border); }
+.ranura.vacia img { opacity: 0.28; filter: grayscale(1); }
+.ranura.lista:not(.vacia) .r-ico { border-color: var(--signal); }
+.ranura.prendida .r-ico { box-shadow: inset 0 -5px 0 var(--signal); }
+.ranura:active .r-ico, .ficha:active { transform: translateY(2px); }
+.ranura.salta .r-ico { animation: rSalta 0.24s; }
+@keyframes rSalta { 40% { transform: scale(1.1); } }
+.r-flecha { align-self: flex-start; position: relative; flex: 1 1 20px; max-width: 60px; height: 10px; margin-top: 22px; background: var(--well); border: 2px solid var(--ink); }
+.r-flecha i { display: block; height: 100%; background: var(--ok); }
+.r-flecha::after { content: ""; position: absolute; right: -9px; top: -4px; border: 7px solid transparent; border-left-color: var(--ink); border-right: 0; }
+#inspector .r-estado { margin: 0 0 4px; font-weight: 700; }
+.r-estado.ok { color: var(--ok); } .r-estado.bad { color: var(--bad); }
+.r-tenes { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0 5px; color: var(--muted); font-size: 12.5px; }
+.r-cuanto { display: flex; flex: none; }
+.r-cuanto button { min-width: 40px; min-height: 36px; padding: 4px 8px; border-radius: 0; margin-left: -1px; }
+.r-cuanto button.on { background: var(--ink); color: #efeee6; box-shadow: none; }
+.r-bolsa { display: grid; grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); gap: 6px; }
+.ficha { position: relative; height: 54px; padding: 0 0 8px; display: flex; align-items: center; justify-content: center; }
+.ficha img { width: 30px; height: 30px; }
+.ficha b { position: absolute; right: 4px; bottom: 3px; font: 800 13px/1 var(--title); }
+#inspector .actions button { min-height: 40px; }
+.funde { margin: 8px 0; } .funde summary { cursor: pointer; padding: 6px 0; color: var(--muted); }
+#paso { position: fixed; left: calc(14px + var(--sl)); right: calc(14px + var(--sr)); bottom: calc(96px + var(--sb)); z-index: 2; max-width: 430px; padding: 10px 14px; border-left: 6px solid #ff7a4d; background: var(--panel); font-size: 14px; line-height: 1.4; pointer-events: none; }
+@media (max-height: 520px) { #paso { bottom: calc(84px + var(--sb)); max-width: calc(50vw - 60px); font-size: 13px; padding: 7px 11px; } }
+@media (max-width: 720px) { #inspector .ranura { flex-basis: 72px; width: 72px; } }
+@media (max-height: 520px) and (orientation: landscape) { .carga { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; } .carga .r-tenes { margin-top: 0; } }
+@media (prefers-reduced-motion: reduce) { .ranura.salta .r-ico { animation: none; } }

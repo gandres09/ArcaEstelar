@@ -7,7 +7,7 @@
 // --------------------------- Opciones ---------------------------
 
 const OPT_KEY = 'arca-opciones';
-const OPT = { temblor: true, voz: true, guia: true, detalle: 'auto' };
+const OPT = { temblor: true, voz: true, guia: true, detalle: 'auto', cuanto: 'todo' };
 try { Object.assign(OPT, JSON.parse(localStorage.getItem(OPT_KEY) || '{}')); } catch (_) { /* sin almacenamiento */ }
 if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches && !localStorage.getItem(OPT_KEY)) OPT.temblor = false;
 const saveOpt = () => { try { localStorage.setItem(OPT_KEY, JSON.stringify(OPT)); } catch (_) { /* nada */ } };

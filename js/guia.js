@@ -17,49 +17,267 @@ function nearestOre(ore, max = 60) {
   }
   return best;
 }
-function guideNow() {
-  if (!OPT.guia || !playerOn() || S.player.vehicle || (S.surface && S.surface !== 'earth') || chapterIdx() > 1) return null;
-  const pv = (k) => (S.pinv[k] || 0) + (nearStorage() ? S.inv[k] || 0 : 0), ofType = (...t) => S.entities.find((e) => t.includes(e.type));
-  const ore = (k) => { const o = nearestOre(k); return o && { x: o.x + 0.5, y: o.y + 0.5, name: ITEMS[k].name }; };
-  const spot = (e, name) => { const h = sizeOf(e.type) / 2; return { x: e.x + h, y: e.y + h, h, name: name || BUILDINGS[e.type].name }; };
-  const furnace = ofType('furnace', 'steelfurnace', 'efurnace'), miner = ofType('miner', 'eminer');
-  if (!furnace) return pv('stone') < 5 ? ore('stone') : { tool: 'furnace' };
-  if (!miner) {
-    if (canAfford(BUILDINGS.miner.cost)) return { tool: 'miner' };
-    if (furnace.outCount > 0 && furnace.outCount + pv('iron_plate') >= 5) return spot(furnace, 'Recogé las placas');
-    if (pv('iron_plate') + pv('gear') * 2 < 9) {
-      if (pv('iron_ore') < 4 && !furnace.inType) return ore('iron_ore');
-      if (pv('coal') < 1 && !furnace.fuel && !(furnace.burn > 0)) return ore('coal');
-      return spot(furnace, furnace.inType && (furnace.fuel || furnace.burn > 0) ? 'Fundiendo' : 'Cargá el horno');
-    }
-    if (pv('stone') < 5) return ore('stone');
-    return { el: 'btn-side', name: 'Fabricá engranajes' };
+// La casilla a la que apunta una máquina
+function frontCell(e) {
+  const [dx, dy] = DIRS[e.dir], s = sizeOf(e.type), m = Math.floor(s / 2);
+  return { x: wrapX(dx > 0 ? e.x + s : dx < 0 ? e.x - 1 : e.x + m), y: wrapY(dy > 0 ? e.y + s : dy < 0 ? e.y - 1 : e.y + m) };
+}
+// Hasta dónde llega una cinta siguiéndola: la primera casilla que ya no es cinta
+function beltEnd(x, y) {
+  for (let i = 0; i < 400; i++) {
+    const b = at(x, y);
+    if (!b || !['belt', 'underground'].includes(kindOf(b.type))) return { x, y, e: b, n: i };
+    const [dx, dy] = DIRS[b.dir], jump = b.type === 'underground' && b.mode === 'in' && b._dist ? b._dist : 1;
+    x = wrapX(x + dx * jump); y = wrapY(y + dy * jump);
   }
-  const dry = S.entities.find((e) => e.type === 'miner' && !e.fuel && e.burn <= 0 && !e.depleted);
-  if (dry) return pv('coal') < 1 ? ore('coal') : spot(dry, 'Cargale carbón');
-  if ((S.delivered.iron_plate || 0) < 5) return { tool: 'belt' };
-  if (!hasOreMiner('copper_ore')) return ore('copper_ore');
-  if (!ofType('generator', 'steam_engine', 'solar')) return { tool: 'generator' };
-  if (!ofType('assembler', 'assembler2', 'assembler3')) return { tool: 'assembler' };
-  if (!ofType('lab')) return { tool: 'lab' };
-  if (!S.research.current && nextTech()) return { el: 'btn-research' };
+  return { x, y, e: null, n: 400 };
+}
+const buildable = (x, y) => !at(x, y) && !oreAt(x, y) && !treeAt(x, y) && !cliffAt(x, y) && walkable(x, y);
+// Un lugar libre cerca de un punto, dejando aire alrededor
+function freeNear(x, y) {
+  for (let r = 2; r < 9; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++)
+    if (Math.max(Math.abs(dx), Math.abs(dy)) === r && buildable(wrapX(x + dx), wrapY(y + dy))) return { x: wrapX(x + dx), y: wrapY(y + dy) };
   return null;
 }
-const hasOreMiner = (ore) => S.entities.some((e) => (e.type === 'miner' || e.type === 'eminer') && oreAt(e.x, e.y) === ore);
+// Un mineral en el borde del yacimiento con lugar adelante para el horno y la cinta
+function minerSpot(ore) {
+  const near = nearestOre(ore);
+  if (!near) return null;
+  const [dx, dy] = DIRS[toolDir];
+  let best = null, bd = 1e9;
+  for (let oy = -9; oy <= 9; oy++) for (let ox = -9; ox <= 9; ox++) {
+    const x = wrapX(near.x + ox), y = wrapY(near.y + oy), d = ox * ox + oy * oy;
+    if (d < bd && oreAt(x, y) === ore && !at(x, y) && [1, 2, 3].every((i) => buildable(wrapX(x + dx * i), wrapY(y + dy * i)))) { bd = d; best = { x, y }; }
+  }
+  return best || near;
+}
+// Una casilla libre al lado de otra, a no más de tanta distancia y sin tapar cintas
+function cellBy(x, y, near, clear = 0) {
+  for (let r = 1; r <= near; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+    const cx = wrapX(x + dx), cy = wrapY(y + dy);
+    if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || !buildable(cx, cy)) continue;
+    let free = 0;
+    for (let ky = -1; ky <= 1; ky++) for (let kx = -1; kx <= 1; kx++) if (buildable(wrapX(cx + kx), wrapY(cy + ky))) free++;
+    if (free > clear) return { x: cx, y: cy };
+  }
+  return null;
+}
+// Un claro de 5 por 5 cerca de la Nave, donde entran el generador, el poste y las primeras máquinas
+function powerSite() {
+  const c = shipCenter(), hx = Math.floor(c.x), hy = Math.floor(c.y);
+  for (const need of [25, 18, 9]) for (let r = 5; r < 15; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+    if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || !buildable(wrapX(hx + dx), wrapY(hy + dy))) continue;
+    let free = 0;
+    for (let ky = -2; ky <= 2; ky++) for (let kx = -2; kx <= 2; kx++) if (buildable(wrapX(hx + dx + kx), wrapY(hy + dy + ky))) free++;
+    if (free >= need) return { x: wrapX(hx + dx), y: wrapY(hy + dy) };
+  }
+  return null;
+}
+// La primera vez que elegís lo que pide la guía, la flecha ya sale mirando hacia la Nave
+let guideTurned = '';
+function aimAtShip(type, x, y) {
+  const key = S.seed + type + S.entities.length;
+  if (tool !== type || guideTurned === key) return;
+  guideTurned = key;
+  const c = shipCenter(), dx = wdx(c.x - x), dy = wdy(c.y - y);
+  toolDir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 0 : 2) : dy > 0 ? 1 : 3;
+}
 
+const openBuild = () => (catButtons['*'] ? 'Tocá <b>Construir</b> y elegí' : 'Elegí abajo');
+function guideNow() {
+  if (!playerOn() || S.player.vehicle || (S.surface && S.surface !== 'earth') || chapterIdx() > 1) return null;
+  const have = (k) => Math.floor(avail(k)), all = (...t) => S.entities.filter((e) => t.includes(e.type));
+  const dig = (k, n, goal, text) => { const o = nearestOre(k); return { ...(o && { x: o.x + 0.5, y: o.y + 0.5 }), name: goal ? `${ITEMS[k].name} ${n} de ${goal}` : ITEMS[k].name, text }; };
+  const spot = (e, name, text, load) => { const h = sizeOf(e.type) / 2; return { x: e.x + h, y: e.y + h, h, name, text, load: load ? e : null }; };
+  // Marca el botón del edificio y, una vez elegido, el lugar donde va
+  // Lejos de la señal de la Nave se construye con lo que llevás encima: si está guardado, primero hay que buscarlo
+  const many = { iron_plate: 'placas de hierro', copper_plate: 'placas de cobre', gear: 'engranajes', stone: 'piedras' };
+  const label = (k) => many[k] || ITEMS[k].name.toLowerCase();
+  const count = (n, k) => `${n} ${n === 1 ? ITEMS[k].name.toLowerCase() : label(k)}`;
+  const pocket = (k) => Math.floor(S.pinv[k] || 0), own = (k) => pocket(k) + Math.floor(S.inv[k] || 0);
+  const put = (type, cell, name, text, count = 1) => {
+    const cost = BUILDINGS[type].cost, miss = Object.keys(cost).filter((k) => pocket(k) < cost[k] * count);
+    if (miss.length && cell && !near(cell.x, cell.y)) return fetch1(miss, text);
+    return { tool: type, ...(tool === type && cell && { x: cell.x + 0.5, y: cell.y + 0.5, name }), text };
+  };
+  const furnaces = all('furnace', 'steelfurnace', 'efurnace'), miners = all('miner', 'eminer');
+  const panel = (tab, sel) => (getComputedStyle($('side')).display === 'none' ? '#btn-side' : sideTab !== tab ? `[data-side="${tab}"]` : sel);
+  const lit = (e) => e.fuel > 0 || e.burn > 0 || BUILDINGS[e.type].power;
+  const near = (x, y) => signalNodes().some((n) => wdist(x, y, n.x, n.y) < n.r - 3);
+  // Buscar algo que está guardado en la Nave, para usarlo lejos de ella
+  const fetch1 = (ks, text) => {
+    const what = ks.map(label).join(', '), c = shipCenter();
+    if (nearStorage()) return { el: panel('nave', `#inventory [data-item="${ks[0]}"]`), carry: ks, text: `Llevá los materiales encima: abrí la solapa <b>Nave</b> y tocá ${what}. ${text}` };
+    return { x: c.x, y: c.y, h: 1.5, name: 'Buscá los materiales', text: `Andá a la <b>Nave</b> a buscar ${what}. ${text}` };
+  };
+  const feed = (e, ks, name, text, none) => {
+    if (ks.some((k) => pocket(k) > 0) || (near(e.x, e.y) && ks.some((k) => own(k) > 0))) return spot(e, name, text, true);
+    const k = ks.find((q) => own(q) > 0);
+    return k ? fetch1([k], text) : none();
+  };
+  const FIRE = ['coal', 'wood'];
+  // Combustible: si ya se junta en un cofre, se saca de ahí; si no, se pica
+  const coalStep = (goal, why) => {
+    const box = S.entities.find((e) => e.store && (e.store.coal || 0) >= 5 && wdist(S.player.x, S.player.y, e.x, e.y) < 60);
+    if (box) return { ...spot(box, 'Sacá carbón de acá', `${why} En el <b>cofre</b> del taladro de carbón ya hay ${Math.floor(box.store.coal)}: tocalo y después tocá el carbón.`), box };
+    return dig('coal', have('coal'), goal, `${why} Tocá el <b>carbón</b> (las piedras negras) y juntá ${goal}. La madera de los árboles también sirve.`);
+  };
+
+  // ---- Antes del primer taladro: todo a mano ----
+  if (!miners.length) {
+    const stone = have('stone'), wantStone = furnaces.length ? 5 : 15;
+    if (stone < wantStone) return dig('stone', stone, wantStone, furnaces.length
+      ? `Para el taladro te faltan piedras: juntá 5. Tenés ${stone}.` : `Tocá la <b>piedra</b> que marca la flecha. Con 15 te alcanza para el taladro y dos hornos. Tenés ${stone}.`);
+    if (!furnaces.length) {
+      const o = nearestOre('iron_ore');
+      return put('furnace', o && freeNear(o.x, o.y), 'Poné el horno por acá', `${openBuild()} el <b>Horno de piedra</b>. Ponelo cerca del hierro, así caminás menos.`);
+    }
+    const f = furnaces.slice().sort((a, b) => b.inCount + b.outCount - a.inCount - a.outCount)[0];
+    const making = craftQueue().filter((q) => q.id === 'gear').length, gears = have('gear') + making, plates = have('iron_plate');
+    const lack = 3 + 2 * Math.max(0, 3 - gears) - plates;   // placas que faltan para el taladro
+    if (lack > 0) {
+      const inside = (f.inType === 'iron_ore' ? f.inCount : 0) + (f.outType === 'iron_plate' ? f.outCount : 0), ore = have('iron_ore');
+      if (inside + ore < lack) return dig('iron_ore', ore, lack - inside, `Ahora <b>mineral de hierro</b>, las piedras azuladas. Necesitás ${lack - inside} para las placas del taladro. Tenés ${ore}.`);
+      if (!lit(f) && have('coal') < 8 && have('wood') < 8) return coalStep(8, 'El horno necesita fuego.');
+      if (f.outType === 'iron_plate' && f.outCount >= lack) return spot(f, 'Recogé las placas', 'Las placas están listas. Tocá el horno y después <b>Recoger y cargar</b>.', true);
+      if (inside < lack || !lit(f)) return spot(f, 'Cargá el horno', 'Tocá el horno y después <b>Recoger y cargar</b>: pone el mineral y el carbón que tengas encima.', true);
+      return spot(f, `Fundiendo: ${f.outCount} de ${lack}`, `El horno está haciendo las placas: ${f.outCount} de ${lack}. Mientras tanto podés juntar más carbón, que el taladro también lo usa.`);
+    }
+    if (have('gear') < 3) {
+      const text = making ? `Fabricando engranajes: tenés ${have('gear')} de 3.` : 'El taladro lleva 3 <b>engranajes</b> y se hacen a mano: abrí la <b>Mochila</b> y tocá el engranaje en Fabricar.';
+      if (gears >= 3) return { text };
+      return { el: panel('mochila', '[data-craft="gear"]'), text };
+    }
+    aimAtShip('miner', S.player.x, S.player.y);
+    return put('miner', minerSpot('iron_ore'), 'Poné el taladro acá', `${openBuild()} el <b>Taladro</b> y ponelo sobre el hierro. Saca mineral solo y lo tira hacia donde apunta su flecha.`);
+  }
+
+  // ---- La primera línea: taladro, horno, cinta y Nave ----
+  const dry = miners.find((e) => !lit(e) && !e.depleted);
+  if (dry) return feed(dry, FIRE, 'Cargale carbón', 'El taladro funciona con carbón. Tocalo y después <b>Cargar</b>.', () => coalStep(10, 'El taladro se quedó sin combustible.'));
+  // Una línea completa de un mineral: qué falta para que la placa llegue sola a la Nave
+  const line = (ore, first) => {
+    const m = miners.find((e) => minerArea(e)[ore]);
+    const c = beltEnd(frontCell(m).x, frontCell(m).y);
+    if (!c.e) {
+      aimAtShip('furnace', c.x, c.y);
+      const text = first ? 'El taladro tira el mineral hacia adelante. Poné un <b>horno</b> justo donde apunta la flecha y se carga solo.' : 'Poné un <b>horno</b> adelante del taladro de cobre, igual que con el hierro.';
+      return own('stone') < 5 ? dig('stone', own('stone'), 5, `${text} Lleva 5 piedras: tenés ${own('stone')}.`) : put('furnace', c, 'El horno va acá', `${text} ${openBuild()} el <b>Horno de piedra</b>.`);
+    }
+    const f = c.e;
+    if (kindOf(f.type) !== 'furnace' && kindOf(f.type) !== 'efurnace') return null;
+    if (!lit(f)) return feed(f, FIRE, 'Cargale carbón', 'El mineral ya entra solo. Falta el fuego: tocá el horno y después <b>Recoger y cargar</b>.', () => coalStep(10, 'A este horno le falta fuego.'));
+    const out = frontCell(f), end = beltEnd(out.x, out.y), ship = shipCenter();
+    if (end.e && end.e.type === 'hub') return { text: 'La cinta ya llega a la <b>Nave</b>. Mirá cómo viajan las placas.' };
+    if (end.e) return spot(end.e, 'La cinta choca acá', 'La cinta se topa con algo antes de llegar. Desviala para que termine tocando la <b>Nave</b>.');
+    const left = Math.max(1, Math.round(Math.abs(wdx(end.x + 0.5 - ship.x)) + Math.abs(wdy(end.y + 0.5 - ship.y)) - 1)), plates = own('iron_plate'), batch = Math.min(left, 8);
+    if (plates < batch) return first
+      ? spot(f, `Placas ${plates} de ${left}`, `Falta la cinta hasta la <b>Nave</b>: son unas ${left}, a una placa cada una. Tenés ${plates}. Recogé las que va haciendo el horno.`, f.outCount > 0)
+      : { text: `Falta la cinta del cobre hasta la <b>Nave</b>: son unas ${left}, a una placa de hierro cada una. Tenés ${plates}.` };
+    return put('belt', end, end.n ? 'Seguí la cinta desde acá' : 'La cinta empieza acá', `${openBuild()} la <b>Cinta</b> y arrastrala desde el horno hasta la <b>Nave</b>. Faltan unas ${left}.`, batch);
+  };
+  if ((S.delivered.iron_plate || 0) < 1) {
+    if (!miners.some((e) => minerArea(e).iron_ore)) return put('miner', minerSpot('iron_ore'), 'Poné el taladro acá', `${openBuild()} el <b>Taladro</b> y ponelo sobre el hierro.`);
+    const step = line('iron_ore', true);
+    if (step) return step;
+  }
+  const fire = furnaces.find((e) => !lit(e) && e.inCount > 0);
+  if (fire) return feed(fire, FIRE, 'Cargale carbón', 'Este horno se quedó sin fuego. Tocalo y después <b>Recoger y cargar</b>.', () => coalStep(10, 'Un horno se quedó sin fuego.'));
+
+  // ---- Crecer: carbón, cobre y electricidad ----
+  // Poner algo que cuesta: primero juntar lo que falta, después llevarlo encima, después ponerlo
+  const next = (type, cell, name, text) => {
+    const cost = BUILDINGS[type].cost, lack = Object.keys(cost).filter((k) => own(k) < cost[k]);
+    if (lack.length) {
+      const list = lack.map((k) => count(cost[k] - own(k), k)).join(', ');
+      const falta = `Te falta${lack.length > 1 || cost[lack[0]] - own(lack[0]) > 1 ? 'n' : ''} ${list}`;
+      if (lack.includes('stone')) return dig('stone', own('stone'), cost.stone, `${text} ${falta}.`);
+      const gears = lack.includes('gear') ? cost.gear - own('gear') - craftQueue().filter((q) => q.id === 'gear').length : 0;
+      if (lack.includes('gear') && own('iron_plate') >= (cost.iron_plate || 0) + 2 * gears) {
+        if (gears <= 0) return { text: `${text} Se están fabricando los engranajes.` };
+        if (have('iron_plate') < 2 * gears) { const c = shipCenter(); return { x: c.x, y: c.y, h: 1.5, name: 'Buscá las placas', text: `${text} ${falta}, y las placas para hacerlos están en la <b>Nave</b>.` }; }
+        return { el: panel('mochila', '[data-craft="gear"]'), text: `${text} ${falta}: fabricalos en la <b>Mochila</b>.` };
+      }
+      return { text: `${text} ${falta}. Dejá que la línea trabaje un rato.` };
+    }
+    aimAtShip(type, S.player.x, S.player.y);
+    return put(type, cell && cell(), name, text);
+  };
+  const drill = (ore, text) => next('miner', () => minerSpot(ore), 'Poné el taladro acá', text);
+  const wooden = (goal, text) => {
+    const o = nearestTree(Math.floor(S.player.x), Math.floor(S.player.y), 25);
+    return { ...(o && { x: o.x + 0.5, y: o.y + 0.5 }), name: `Madera ${own('wood')} de ${goal}`, text: `${text} Tocá un <b>árbol</b> para sacar madera.` };
+  };
+  if (!miners.some((e) => minerArea(e).coal)) return drill('coal', 'Poné un <b>Taladro</b> sobre el <b>carbón</b> y te olvidás de picarlo a mano.');
+  const pit = miners.find((e) => minerArea(e).coal), hole = pit && frontCell(pit);
+  if (pit && !at(hole.x, hole.y) && (S.delivered.copper_plate || 0) < 1) {
+    if (own('wood') < BUILDINGS.woodchest.cost.wood) return wooden(BUILDINGS.woodchest.cost.wood, 'Falta un <b>cofre</b> adelante del taladro de carbón, para que se junte ahí.');
+    return put('woodchest', hole, 'El cofre va acá', 'Poné un <b>Cofre de madera</b> adelante del taladro de carbón: ahí se junta para cuando lo necesites. Más adelante, una cinta puede llevarlo a tus máquinas.');
+  }
+  if ((S.delivered.copper_plate || 0) < 1) {
+    if (!miners.some((e) => minerArea(e).copper_ore)) return drill('copper_ore', 'Ahora lo mismo con el <b>cobre</b>, el mineral naranja: taladro, horno y cinta hasta la Nave.');
+    const step = line('copper_ore', false);
+    if (step) return step;
+  }
+
+  // ---- Electricidad: generador, poste, ensambladora y laboratorio, todo junto y cerca de la Nave ----
+  const gens = all('generator', 'steam_engine', 'solar'), poles = S.entities.filter((e) => kindOf(e.type) === 'pole');
+  if (!gens.length) return next('generator', () => powerSite(), 'El generador va acá', 'Es hora de la electricidad: poné un <b>Generador a carbón</b> cerca de la Nave.');
+  const cold = gens.find((e) => e.type === 'generator' && !(e.fuel > 0 || e.energy > 0));
+  if (cold && chapterIdx() < 2) return feed(cold, FIRE, 'Cargale carbón', 'El generador quema carbón para dar corriente. Tocalo y después <b>Cargar</b>.', () => coalStep(10, 'El generador necesita carbón.'));
+  const g = gens[0];
+  if (!poles.length) {
+    const text = 'La corriente viaja por <b>postes</b>. Poné uno al lado del generador: alimenta todo lo que esté a 2 casillas.';
+    return own('wood') < 1 ? wooden(1, text) : next('pole', () => cellBy(g.x, g.y, 1, 2), 'El poste va acá', text);
+  }
+  const byPole = () => { for (const p of poles) { const c = cellBy(p.x, p.y, poleSupply(p)); if (c) return c; } return null; };
+  const asm = all('assembler', 'assembler2', 'assembler3');
+  if (!asm.length) return next('assembler', byPole, 'La ensambladora va acá', 'Poné una <b>Ensambladora</b> cerca del poste: fabrica piezas sola, sin que uses las manos.');
+  const idle = asm.find((e) => !e.recipe);
+  if (idle && !all('lab').length) return spot(idle, 'Elegí qué fabrica', 'Tocá la <b>ensambladora</b> y elegí qué fabricar. Para empezar, <b>Engranaje</b>: con placas de hierro los hace sola.');
+  const labs = all('lab');
+  if (!labs.length) return next('lab', byPole, 'El laboratorio va acá', 'Poné un <b>Laboratorio</b> cerca del poste: con ciencia roja, descubre cosas nuevas.');
+  if (!S.research.current && nextTech()) return { el: '#btn-research', text: `Abrí <b>Investigar</b> y elegí qué descubrir. Para empezar conviene <b>${TECHS[nextTech()].name}</b>.` };
+  if (Object.keys(S.techs).length < 1 && !labs.some((e) => (e.packs.sci_red || 0) > 0)) {
+    if (own('sci_red') > 0) return feed(labs[0], ['sci_red'], 'Cargale ciencia', 'El laboratorio trabaja con <b>ciencia roja</b>. Tocalo y después <b>Cargar</b>.');
+    const text = 'El laboratorio se quedó sin <b>ciencia roja</b>. Fabricá unas cuantas en la <b>Mochila</b>: cada una lleva un engranaje y una placa de cobre.';
+    if (craftQueue().some((q) => q.id === 'sci_red')) return { text: 'Se está fabricando la <b>ciencia roja</b>. Después llevala al laboratorio.' };
+    if (have('copper_plate') < 1 || (have('gear') < 1 && have('iron_plate') < 2)) {
+      if (own('copper_plate') < 1 || (own('gear') < 1 && own('iron_plate') < 2)) return { text: `${text} Faltan materiales: dejá que las líneas trabajen un rato.` };
+      const c = shipCenter();
+      return { x: c.x, y: c.y, h: 1.5, name: 'Buscá los materiales', text: `${text} Los materiales están en la <b>Nave</b>.` };
+    }
+    return have('gear') < 1 ? { el: panel('mochila', '[data-craft="gear"]'), text: `${text} Primero, los engranajes.` } : { el: panel('mochila', '[data-craft="sci_red"]'), text };
+  }
+  return null;
+}
+// La máquina que hay que tocar ahora: su botón de cargar se resalta
+const guideFor = (e) => !!guide && guide.load === e;
+
+let guideStep = null, guideMarks = [];   // el paso de ahora, y los botones resaltados
 function tickGuide() {
-  if (performance.now() - guideAt < 700) return;
+  if (performance.now() - guideAt < 500) return;
   guideAt = performance.now();
-  guide = TITLE.on || INTRO.on ? null : guideNow();
-  const cat = guide && guide.tool && BUILDINGS[guide.tool].cat, mark = (b, on) => b && b.classList.toggle('guia', !!on);
-  for (const id in toolButtons) mark(toolButtons[id], guide && guide.tool === id && tool !== id);
-  for (const c in catButtons) mark(catButtons[c].b, cat && tool !== guide.tool && (c === cat || c === '*'));
-  for (const id of ['btn-side', 'btn-research']) mark($(id), guide && guide.el === id);
+  guideStep = guideNow();
+  guide = OPT.guia ? guideStep : null;
+  const want = [];
+  if (guide && guide.tool && tool !== guide.tool) {
+    want.push(toolButtons[guide.tool], (catButtons[BUILDINGS[guide.tool].cat] || catButtons['*'] || {}).b);
+    want.push(document.querySelector(`#tool-pops [data-tab="${BUILDINGS[guide.tool].cat}"]:not(.on)`));
+  }
+  if (guide && guide.el) want.push(document.querySelector(guide.el));
+  for (const b of guideMarks) if (!want.includes(b)) b.classList.remove('guia');
+  guideMarks = want.filter(Boolean);
+  for (const b of guideMarks) b.classList.add('guia');
+  // Con el panel cerrado (en el celular, casi siempre) el paso se lee abajo
+  const show = !!(guide && guide.text) && !radio.on && $('inspector').hidden && getComputedStyle($('side')).display === 'none';
+  $('paso').hidden = !show;
+  if (show && $('paso').dataset.t !== guide.text) { $('paso').dataset.t = guide.text; $('paso').innerHTML = guide.text; }
   hudSteps();
 }
 // Una flecha que rebota encima del lugar
 function drawGuide(g) {
-  if (!guide || guide.x === undefined) return;
+  if (!guide || guide.x === undefined || !guide.name) return;
   const x = guide.x * TILE, y = (guide.y - (guide.h || 0.5)) * TILE, s = 1 / Math.min(1.2, view.zoom), b = Math.abs(Math.sin(time * 3.2)) * 7 * s;
   g.save();
   g.strokeStyle = 'rgba(255,122,77,0.9)'; g.lineWidth = 2.5 * s;
