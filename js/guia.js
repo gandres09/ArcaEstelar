@@ -278,6 +278,12 @@ function stepRead() {
   (S.leido || (S.leido = {}))[stepKey(toRead)] = 1;
   toRead = null; guideAt = 0; sfx('click');
 }
+let pasoSeed = null, pasoH = 0;
+// Cuánto lugar ocupa el paso, para que el mensaje de la Nave se acomode arriba
+function pasoRoom() {
+  const h = $('paso').hidden ? 0 : $('paso').offsetHeight + 8;
+  if (h !== pasoH) { pasoH = h; document.body.style.setProperty('--paso', h + 'px'); }
+}
 function tickGuide() {
   if (performance.now() - guideAt < 500) return;
   guideAt = performance.now();
@@ -293,10 +299,14 @@ function tickGuide() {
   guideMarks = want.filter(Boolean);
   for (const b of guideMarks) b.classList.add('guia');
   // Con el panel cerrado (en el celular, casi siempre) el paso se lee abajo
-  const show = !!(guide && guide.text) && !radio.on && !bannerOn && $('inspector').hidden && (guide.leer || getComputedStyle($('side')).display === 'none');
+  // Una vez a la vista se queda: si habla la Nave, su mensaje sale arriba de este (--paso). Al empezar, primero saluda la Nave
+  if (OPT.voz && pasoSeed !== S.seed && (S.playTime < 3 || radio.on || radio.queue.length)) { $('paso').hidden = true; pasoRoom(); hudSteps(); return; }
+  pasoSeed = S.seed;
+  const show = !!(guide && guide.text) && $('inspector').hidden && (guide.leer || getComputedStyle($('side')).display === 'none');
   $('paso').hidden = !show;
   const html = guide && guide.text + (guide.leer ? '<button type="button" class="primary seguir">Continuar</button>' : '');
   if (show && $('paso').dataset.t !== html) { $('paso').dataset.t = html; $('paso').innerHTML = html; }
+  pasoRoom();
   hudSteps();
 }
 // Una flecha que rebota encima del lugar
@@ -347,7 +357,7 @@ const has1 = (...t) => S.entities.some((e) => t.includes(e.type));
 const cap = (n) => () => chapterIdx() >= n;
 const RADIO = [
   ['hola', () => S.playTime < 60, 'ok', '¿Me escuchás? Soy la Esperanza, tu nave. O lo que queda de mí. {perro} te estuvo cuidando todo este rato.'],
-  ['piedra', () => S.playTime > 9 && S.playTime < 400 && !has1('furnace'), 'ok', 'Tengo planos para fabricar casi cualquier cosa. Lo que no tengo son manos. Empecemos por unas piedras: te marqué dónde.'],
+  ['piedra', () => S.playTime < 400 && !has1('furnace'), 'ok', 'Tengo planos para fabricar casi cualquier cosa. Lo que no tengo son manos. Empecemos por unas piedras: te marqué dónde.'],
   ['horno', () => has1('furnace'), 'feliz', 'Un horno. Hace seis mil años que tu especie los usa y siguen funcionando. Echale hierro y carbón.'],
   ['taladro', () => has1('miner', 'eminer'), 'feliz', 'Eso que suena es tu primer empleado. No se queja, pero come carbón.'],
   ['placa', () => (S.delivered.iron_plate || 0) > 0, 'feliz', 'Llegó hierro a mi bodega sin que nadie lo cargara. Así empezaron todas las fábricas que conozco.'],
