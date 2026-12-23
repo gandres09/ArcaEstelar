@@ -360,6 +360,7 @@ function creatureStep(c, dt, hs) {
       if (d.slam) { spawnExplosion(c.x + Math.cos(c.ang) * 1.2, c.y + Math.sin(c.ang) * 1.2, 1.2); }
       // El daño lo calcula cada uno para su propio personaje
       for (const h of hs) if (h.me && wdist(c.x, c.y, h.x, h.y) <= reach + (d.slam ? 1.5 : 0.3)) hurtPlayer(dmg, d.name);
+      if (tgt.folk) hurtFolk(tgt.folk, dmg / 90);
       if (d.summon && rnd01() < 0.35 && S.creatures.length < 170 && !(NET.on && NET.role !== 'host')) spawnCreature(d.summon, c.x + (rnd01() - 0.5) * 2, c.y + (rnd01() - 0.5) * 2, c.L, { lair: c.lair, guard: true });
     }
     return;
@@ -727,7 +728,7 @@ function updateRpg(dt) {
   if (!S.character) return;
   ensureWorldRpg();
   spawnAround(dt);
-  const hs = heroes();
+  const hs = folkOn() ? [...heroes(), ...S.folk.list.filter((v) => !v.away && !v.in).map((v) => ({ x: v.x, y: v.y, folk: v }))] : heroes();
   for (const c of S.creatures.slice()) if (!c.dead) creatureStep(c, dt, hs);
   for (const c of S.creatures) if (c.atk) c.atk = Math.max(0, c.atk - dt);
   updateWeapons(dt);

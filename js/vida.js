@@ -21,6 +21,7 @@ const FOODS = {
   papa_asada: { f: 0.4, w: 0, b: 'regen' },
   mermelada: { f: 0.3, w: 0, b: 'manos' },
   guiso: { f: 0.8, w: 0.25, b: 'piernas' },
+  yuyo: { f: 0, w: 0, hp: 0.3 },
 };
 
 const hungerOn = () => playerOn() && (S.hunger || 0) > 0;
@@ -50,6 +51,12 @@ function vidaTick(p, dt) {
 function eat(k) {
   const p = S.player, d = FOODS[k];
   if (!p || !d || avail(k) < 1) return false;
+  if (d.hp) {
+    const mx = playerStats(p).maxHp;
+    if (p.hp >= mx) { toast('No tenés ninguna herida.'); return false; }
+    takeItem(k, 1); p.hp = Math.min(mx, p.hp + mx * d.hp); sfx('place');
+    return true;
+  }
   if (!d.b && (!hungerOn() || ((!d.f || p.food > 0.97) && (!d.w || p.water > 0.97)))) { toast(d.f ? 'Ahora no tenés hambre.' : 'Ahora no tenés sed.'); return false; }
   takeItem(k, 1);
   p.food = Math.min(1, (p.food || 0) + d.f);
@@ -71,14 +78,15 @@ function eatEnough() {
 // Salen de la semilla, como los árboles. S.picked guarda cuándo vuelven a dar.
 
 const bushRnd = (x, y, k) => hash(x, y, k + (S.seed & 1023) * 131);
-const BUSH_REGROW = 480, BUSH_GIVES = { fruto: 4, papa: 3 };
+const BUSH_REGROW = 480, BUSH_GIVES = { fruto: 4, papa: 3, yuyo: 2 };
 let bushCache = { s: null, m: new Map() };
 function bushAt(x, y) {
   if (offEarth() || !S.character) return null;
   x = wrapX(x); y = wrapY(y);
   if (bushRnd(x, y, 70) >= 0.007 || oreAt(x, y) || at(x, y) || cliffAt(x, y) || treeAt(x, y)) return null;
   if (wdist(x, y, W / 2, H / 2) < 5) return null;
-  return bushRnd(x, y, 71) < 0.62 ? 'fruto' : 'papa';
+  const k = bushRnd(x, y, 71);
+  return k < 0.56 ? 'fruto' : k < 0.88 ? 'papa' : 'yuyo';
 }
 const bushRipe = (x, y) => !(S.picked && S.picked[wrapY(y) * W + wrapX(x)] > S.playTime);
 function pickBush(x, y) {
@@ -157,6 +165,10 @@ function drawBush(g, x, y, k, ripe) {
   g.fillStyle = 'rgba(12,16,10,0.3)'; g.beginPath(); g.ellipse(x + 2, y + 8, 12, 4.4, 0, 0, 7); g.fill();
   const leaf = k === 'fruto' ? ['#33573a', '#4d7a48', '#6b9a57'] : ['#46602f', '#6b8a3c', '#8fae55'];
   g.strokeStyle = INK; g.lineWidth = 1.2;
+  if (k === 'yuyo') {
+    for (const a of [-0.9, -0.3, 0.3, 0.9]) { g.save(); g.translate(x, y + 6); g.rotate(a); g.beginPath(); g.ellipse(0, -8, 2, 8, 0, 0, 7); g.fillStyle = '#5b8f80'; g.fill(); g.stroke(); if (ripe) { g.beginPath(); g.arc(0, -15, 2.4, 0, 7); g.fillStyle = '#8f7ad6'; g.fill(); g.stroke(); } g.restore(); }
+    return;
+  }
   if (k === 'fruto') {
     for (const [dx, dy, r, c] of [[-6, 2, 6.4, 0], [6, 2, 6.4, 0], [0, -3, 7.6, 1]]) { g.beginPath(); g.arc(x + dx, y + dy, r, 0, 7); g.fillStyle = leaf[c]; g.fill(); g.stroke(); }
     g.fillStyle = leaf[2]; g.beginPath(); g.arc(x - 2.5, y - 5.5, 2.6, 0, 7); g.fill();
@@ -193,6 +205,7 @@ ITEM_ART.agua_limpia = (g, x, y, s) => {
   g.beginPath(); g.ellipse(x, y + s * 0.2, s * 0.8, s * 0.78, 0, 0, 7); fs(g, '#4d8fc4');
   g.fillStyle = 'rgba(255,255,255,0.5)'; g.beginPath(); g.ellipse(x - s * 0.3, y, s * 0.13, s * 0.35, 0.3, 0, 7); g.fill();
 };
+ITEM_ART.yuyo = (g, x, y, s) => { for (const a of [-0.6, 0, 0.6]) { g.save(); g.translate(x, y + s * 0.8); g.rotate(a); g.beginPath(); g.ellipse(0, -s * 0.8, s * 0.28, s * 0.9, 0, 0, 7); fs(g, '#5b8f80'); g.beginPath(); g.arc(0, -s * 1.55, s * 0.26, 0, 7); fs(g, '#8f7ad6'); g.restore(); } };
 BUILD_ART.campfire = (g, e, t) => {
   castShadow(g, 5, 16, 22, 10, 3);
   g.strokeStyle = INK; g.lineWidth = 1;
@@ -231,9 +244,7 @@ BUILD_ART.kitchen = (g, e, t) => {
 // --------------------------- Panel: comida y gente ---------------------------
 
 let vidaHtml = '';
-function renderVida() {
-  const box = $('vida-body');
-  if ($('vida').hidden || pressing() || !playerOn()) return;
+function foodHtml() {
   const p = S.player, on = hungerOn();
   const mine = Object.keys(FOODS).filter((k) => avail(k) >= 1);
   let h = '<section class="v-sec">';
@@ -244,7 +255,12 @@ function renderVida() {
   h += mine.length ? `<div class="r-tenes"><span>Tocá para comer o tomar</span></div><div class="v-comida">${mine.map((k) => `<button type="button" class="ficha" data-v="eat:${k}">${itemImg(k)}<b>${fmt(Math.floor(avail(k)))}</b><i>${ITEMS[k].name}</i></button>`).join('')}</div>`
     : '<p>No tenés nada para comer. Juntá <b>frutos</b> y <b>papas</b> en el pasto y cociná en una <b>fogata</b>.</p>';
   if (on) h += '<div class="actions"><button type="button" class="primary" data-v="enough">Comer y tomar lo que haga falta</button></div>';
-  h += '</section>' + peopleHtml();
+  return h + '</section>';
+}
+function renderVida() {
+  const box = $('vida-body');
+  if ($('vida').hidden || pressing() || !playerOn()) return;
+  const h = vidaBody();
   if (h !== vidaHtml) { vidaHtml = h; box.innerHTML = h; paintFaces(); }
 }
 function openVida() { vidaHtml = ''; openModal('vida'); renderVida(); }
@@ -257,12 +273,15 @@ function updateVidaChip() {
     setText(c, hungerOn() ? `🍎 ${Math.round((p.food ?? 1) * 100)} 💧 ${Math.round((p.water ?? 1) * 100)}` : `🏠 ${S.folk.list.length}`);
     c.classList.toggle('warn', hungerOn() && Math.min(p.food, p.water) < 0.25);
   }
+  updateStoryBtn();
   renderVida();
 }
 
 function initVida() {
-  $('food-chip').addEventListener('click', openVida);
-  $('btn-vida').addEventListener('click', openVida);
+  const open = (tab) => () => { vidaWho = null; vidaTab = tab; openVida(); };
+  $('food-chip').addEventListener('click', () => open(hungerOn() ? 'comida' : 'gente')());
+  $('btn-vida').addEventListener('click', open('comida'));
+  $('hist-btn').addEventListener('click', open('gente'));
   onTap($('vida-body'), '[data-v]', (b) => {
     const [act, v] = b.dataset.v.split(':');
     if (act === 'eat') eat(v);

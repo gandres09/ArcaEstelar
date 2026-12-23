@@ -327,7 +327,7 @@ function updatePlayer(dt) {
   if (!playerOn()) { updateCraft(dt); return; }
   const p = S.player;
   vidaTick(p, dt);
-  if (p.visit && !p.path) { p.visit = false; if (nearCamp(p.x, p.y, 9)) openVida(); }
+  if (p.visit && !p.path) { p.visit = false; if (nearCamp(p.x, p.y, 9)) { vidaWho = null; vidaTab = 'gente'; openVida(); } }
   if (p.vehicle) {
     updatePet(p, dt); driveStep(dt);
     if (p.vehicle) {

@@ -134,6 +134,7 @@ const ITEMS = {
   // Comida
   fruto:          { name: 'Frutos',             color: '#d8433a', shape: 'ore' },
   papa:           { name: 'Papa',               color: '#c79a5b', shape: 'ore' },
+  yuyo:           { name: 'Yuyos',              color: '#5b8f80', shape: 'ore' },
   agua_limpia:    { name: 'Cantimplora',        color: '#4d8fc4', shape: 'flask' },
   papa_asada:     { name: 'Papa asada',         color: '#8a5226', shape: 'ore' },
   mermelada:      { name: 'Mermelada',          color: '#b5283a', shape: 'flask' },
@@ -488,6 +489,14 @@ const BUILDINGS = {
                  desc: 'Cocina papas y frutos con madera o carbón. No hace falta investigar nada.' },
   hut:         { name: 'Choza',               cat: 'gente', size: 2, beds: 2, character: true, hp: 200, cost: { wood: 16, stone: 10 },
                  desc: 'Casa para dos lugareños. Sin una cama no se quedan a trabajar.' },
+  mesa:        { name: 'Mesa larga',          cat: 'gente', size: 2, character: true, hp: 120, cost: { wood: 14 },
+                 desc: 'Comer en una mesa levanta el ánimo. De tardecita se juntan acá.' },
+  bochas:      { name: 'Cancha de bochas',    cat: 'gente', size: 2, character: true, hp: 120, cost: { wood: 10, stone: 15 },
+                 desc: 'Para divertirse después del trabajo.' },
+  cantero:     { name: 'Cantero de flores',   cat: 'gente', character: true, hp: 40, cost: { wood: 3, stone: 3 },
+                 desc: 'Con hasta tres canteros, a tu gente le gusta más vivir acá.' },
+  enfermeria:  { name: 'Enfermería',          cat: 'gente', size: 2, character: true, hp: 200, cost: { wood: 20, stone: 15, iron_plate: 10 },
+                 desc: 'Quien tiene heridas o fiebre descansa acá y se cura mucho más rápido.' },
   farm:        { name: 'Huerta',              cat: 'gente', as: 'assembler', size: 2, speed: 1, tier: 1, machine: 'farm', character: true, poll: 0, hp: 120, cost: { wood: 15, stone: 10, iron_plate: 5 }, tech: 'huerta',
                  desc: 'Cultiva papas o frutos sin electricidad. Necesita agua por cañería y tira la cosecha hacia adelante.' },
   kitchen:     { name: 'Cocina',              cat: 'gente', as: 'assembler', speed: 1, tier: 1, machine: 'cook', character: true, power: 60, poll: 0, hp: 180, cost: { iron_plate: 10, gear: 5, stone: 10 }, tech: 'huerta',
@@ -500,7 +509,7 @@ const TOOL_ORDER = Object.keys(BUILDINGS);
 const KIND = Object.fromEntries(TOOL_ORDER.map((k) => [k, BUILDINGS[k].as || k]));   // tabla armada: se consulta miles de veces por cuadro
 const kindOf = (t) => KIND[t] || t;
 const INSERTERS = new Set(Object.keys(BUILDINGS).filter((k) => kindOf(k) === 'inserter' || k === 'fastinserter'));
-const NO_DIR = new Set(['hut', 'road', 'moonpad', 'vulcanpad', 'lander', 'buggy', 'car', 'truck', 'tank', 'hover', 'lightningrod', 'antenna', 'mediumpole', 'substation', 'beacon', 'gate', 'flameturret', 'artillery', 'signal', 'chainsignal', 'providerchest', 'requesterchest', 'storagechest', 'activechest', 'bufferchest', 'nursery', 'purifier', 'uplink', 'fusion_plant', 'starport', 'pipe', 'fluidtank', 'roboport', 'rail', 'train', 'receiver', 'radar', 'landfill', 'pole', 'bigpole', 'solar', 'accumulator', 'lamp', 'wall', 'turret', 'laser', 'shipyard', 'hub', 'nest', 'worm', 'lab', 'constant', 'reactor', 'heatpipe', 'landmine', 'concrete_floor', 'refined_floor']);
+const NO_DIR = new Set(['hut', 'mesa', 'bochas', 'cantero', 'enfermeria', 'road', 'moonpad', 'vulcanpad', 'lander', 'buggy', 'car', 'truck', 'tank', 'hover', 'lightningrod', 'antenna', 'mediumpole', 'substation', 'beacon', 'gate', 'flameturret', 'artillery', 'signal', 'chainsignal', 'providerchest', 'requesterchest', 'storagechest', 'activechest', 'bufferchest', 'nursery', 'purifier', 'uplink', 'fusion_plant', 'starport', 'pipe', 'fluidtank', 'roboport', 'rail', 'train', 'receiver', 'radar', 'landfill', 'pole', 'bigpole', 'solar', 'accumulator', 'lamp', 'wall', 'turret', 'laser', 'shipyard', 'hub', 'nest', 'worm', 'lab', 'constant', 'reactor', 'heatpipe', 'landmine', 'concrete_floor', 'refined_floor']);
 const BELTS = new Set(['belt', 'fastbelt', 'expressbelt', 'turbobelt']);
 const LANED = new Set(['belt', 'fastbelt', 'expressbelt', 'turbobelt', 'underground', 'splitter', 'sorter']);   // con dos carriles
 const UNDERGROUND_REACH = 5;

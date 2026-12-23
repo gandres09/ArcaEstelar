@@ -1478,7 +1478,7 @@ function groundInfo(x, y, touch) {
       `<br><span class="muted">${touch ? (playerOn() ? 'Tu personaje va a picar' : 'Mantené apretado para extraer') : 'Mantené clic para extraer'}</span>`;
   }
   if (nearCamp(x, y, 5.5)) return '<b>Aldea</b><br>Acá vive gente que trabaja a cambio de comida<br><span class="muted">Tocá para acercarte</span>';
-  { const k = bushAt(x, y); if (k) return `<b>${k === 'fruto' ? 'Arbusto con frutos' : 'Planta de papas'}</b><br>${bushRipe(x, y) ? `Da <b>${BUSH_GIVES[k]}</b>` : 'Ya la cosechaste: vuelve a dar en unos minutos'}`; }
+  { const k = bushAt(x, y); if (k) return `<b>${{ fruto: 'Arbusto con frutos', papa: 'Planta de papas', yuyo: 'Yuyos que curan' }[k]}</b><br>${bushRipe(x, y) ? `Da <b>${BUSH_GIVES[k]}</b>` : 'Ya la cosechaste: vuelve a dar en unos minutos'}`; }
   if (treeAt(x, y)) return `<b>Árbol</b><br>Da <b>${WOOD_PER_TREE}</b> de madera<br><span class="muted">${playerOn() ? (touch ? 'Tu personaje lo va a talar' : 'Clic para talar') : 'Mantené apretado para talar'}. Absorbe polución.</span>`;
   return '';
 }
