@@ -166,6 +166,7 @@ const sorted = (o) => JOB_IDS.slice().sort((a, b) => o.skill[b] - o.skill[a]);
 const traitsHtml = (v) => v.traits.map((t) => TRAITS[t].name).join(', ');
 const jobNow = (v) => (v.away ? 'Explorando lejos de acá' : v.act || 'Pensando qué hacer');
 
+const priceHtml = (c) => Object.entries(c).map(([k, n]) => `<span class="${avail(k) >= n ? '' : 'bad'}">${itemLabel(k, n)}</span>`).join(' ');
 function offerHtml(o) {
   const p = priceOf(o);
   return `<div class="v-persona">${faceHtml(o)}<div><b>${escapeHtml(o.name)}, ${o.age}</b><span class="small">Se destaca en ${sorted(o).slice(0, 2).map((j) => `${JOBS[j].name.toLowerCase()} ${o.skill[j]}`).join(' y ')}</span><span class="small muted">${traitsHtml(o)}</span><span class="small">${priceHtml(p)}</span></div>
