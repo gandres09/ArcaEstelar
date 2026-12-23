@@ -396,9 +396,21 @@ function countType(type) {
 }
 
 function nextTech() {
-  return TECH_ORDER.find((id) => techAvailable(id));
+  return missionTech() || TECH_ORDER.find((id) => techAvailable(id));
 }
 
+// Laboratorios parados porque falta una ciencia: se dice cuál y cómo se arregla
+function labsDry() {
+  const t = S.research.current && TECHS[S.research.current];
+  if (!t || chapterIdx() < 2) return '';
+  const labs = S.entities.filter((e) => e.type === 'lab'), idle = labs.filter((e) => !e.working && !e.active);
+  if (!labs.length || idle.length * 2 <= labs.length) return '';
+  const p = t.packs.find((k) => idle.every((e) => !(e.packs[k] > 0)));
+  if (!p) return '';
+  const n = S.entities.filter((e) => kindOf(e.type) === 'assembler' && e.recipe === p).length;
+  const hay = Math.floor(S.inv[p] || 0);
+  return `A los laboratorios les falta <b>${ITEMS[p].name.toLowerCase()}</b>. ${hay > 4 ? `En la Nave hay ${hay}: llevásela con un <b>Brazo</b> o en la mano.` : n ? `Tenés ${n} ensambladora${n > 1 ? 's' : ''} haciéndola: sumá otra o fijate que no le falten materiales.` : 'Poné una <b>Ensambladora</b> con esa receta y llevásela con brazos o cintas.'}`;
+}
 function currentHint() {
   const d = S.delivered;
   const hasMinerOn = (ore) => S.entities.some((e) => (e.type === 'miner' || e.type === 'eminer') && oreAt(e.x, e.y) === ore);
@@ -428,6 +440,8 @@ function currentHint() {
     }
     return air + ' Cuando se cumpla, empieza la última etapa.';
   }
+  const seca = labsDry();
+  if (seca) return seca;
   // Los primeros pasos los lleva la guía (guia.js), así el texto y la flecha dicen siempre lo mismo
   if (guideStep && guideStep.text) return guideStep.text;
   if (!playerOn() && !countType('miner') && !countType('eminer') && (S.inv.gear || 0) < 3) return 'Los taladros llevan engranajes: hacé <b>3 engranajes</b> en <b>Fabricar a mano</b> (📦 Inventario), con 2 placas de hierro cada uno.';
@@ -457,6 +471,7 @@ function currentHint() {
     return 'Llevá las piezas al <b>Astillero</b> por cinta, o transferilas desde su panel.';
   }
   if (S.research.current) return `Investigando <b>${TECHS[S.research.current].name}</b>. Mantené los laboratorios con ciencia (${TECHS[S.research.current].packs.map((p) => itemImg(p, 'ico-s')).join('')}).`;
+  { const m = missionNow(); if (m && m.how) return m.how; }
   return 'Seguí expandiendo la fábrica.';
 }
 
@@ -1370,6 +1385,7 @@ function renderResearch() {
   const cur = S.research.current;
   const labs = countType('lab');
   let top = '';
+  const pide = missionTech();
   if (cur) {
     const t = TECHS[cur];
     const units = techUnits(cur);
@@ -1386,8 +1402,9 @@ function renderResearch() {
     const done = !t.infinite && !!S.techs[id];
     if ((done && hideDoneTechs) || (t.character && !S.character)) continue;
     const avail = techAvailable(id);
+    const ask = id === pide && id !== cur;
     const state = done ? 'done' : id === cur ? 'current' : avail ? 'avail' : 'locked';
-    h += `<div class="tech ${state}">
+    const card = `<div class="tech ${state}">${ask ? '<div class="small tech-pide">Para la misión de ahora</div>' : ''}
       <div class="tech-head"><b>${t.infinite ? `♾️ ${techName(id)}` : t.name}</b>${done ? '<span class="ok">✔</span>' : ''}${t.infinite && infLevel(id) ? `<span class="ok small">nivel ${infLevel(id)} hecho</span>` : ''}</div>
       <div class="tech-desc">${t.desc}</div>
       <div class="tech-unlocks">${techUnlocksHtml(id)}</div>
@@ -1396,6 +1413,7 @@ function renderResearch() {
       ${done ? '' : `<div class="tech-cost">${t.packs.map((p) => itemImg(p, 'ico-s')).join('')} × ${techUnits(id)} <span class="muted">(${t.time} s c/u)</span></div>
         ${state === 'current' ? '<span class="ok small">En curso</span>' : `<button type="button" class="${avail ? 'primary' : ''}" data-tech="${id}" ${avail ? '' : 'disabled'}>Investigar</button>`}`}
     </div>`;
+    h = ask ? card + h : h + card;   // la que pide la misión va primera
   }
   $('research-current').innerHTML = top;
   if (!h) h = '<p class="muted">¡Ya investigaste todo lo que hay por ahora!</p>';

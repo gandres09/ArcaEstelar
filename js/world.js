@@ -308,6 +308,9 @@ function generateMap(seed) {
     patch(px, py, 2.5 + rnd() * 5, id, 380 * (1 + d / 45));
   }
 
+  // Generación 9: una sola veta chica de cuarzo a mano para empezar con los procesadores; el resto sigue lejos
+  if (gen >= 9 && K > 4 && resOpt(5).freq > 0) { const a = rnd() * Math.PI * 2, d = 75 + rnd() * 20; patch(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.75), 3.4, 5, 380); }
+
   // Un lago chico cerca de la Nave para la energía a vapor
   if (gen >= 3) { const a = rnd() * Math.PI * 2; lake(Math.round(cx + Math.cos(a) * 26), Math.round(cy + Math.sin(a) * 22), 4.5); }
   else lake(cx + 4, cy - 24, 4.5);

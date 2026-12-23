@@ -83,11 +83,20 @@ function aimAtShip(type, x, y) {
   toolDir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 0 : 2) : dy > 0 ? 1 : 3;
 }
 
+// Después de los dos primeros capítulos ya no hay paso a paso: cada misión se explica una vez, con Continuar.
+// Para volver a leerla está en Misiones.
+function missionCard() {
+  const m = missionNow();
+  if (!m || !m.how) return null;
+  const s = { leer: true, text: m.how };
+  return (S.leido || {})[stepKey(s)] ? null : s;
+}
 const openBuild = () => (catButtons['*'] ? 'Tocá <b>Construir</b> y elegí' : 'Elegí abajo');
 function guideNow() {
   const need = guideHunger();
   if (need) return need;
-  if (!playerOn() || S.player.vehicle || (S.surface && S.surface !== 'earth') || chapterIdx() > 1) return null;
+  if (!playerOn() || S.player.vehicle || (S.surface && S.surface !== 'earth')) return null;
+  if (chapterIdx() > 1) return missionCard();
   const have = (k) => Math.floor(avail(k)), all = (...t) => S.entities.filter((e) => t.includes(e.type));
   const dig = (k, n, goal, text) => { const o = nearestOre(k); return { ...(o && { x: o.x + 0.5, y: o.y + 0.5 }), name: goal ? `${ITEMS[k].name} ${n} de ${goal}` : ITEMS[k].name, text }; };
   const spot = (e, name, text, load) => { const h = sizeOf(e.type) / 2; return { x: e.x + h, y: e.y + h, h, name, text, load: load ? e : null }; };
