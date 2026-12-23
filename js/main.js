@@ -404,6 +404,7 @@ async function init() {
   initRpgUi();
   initVida();
   initSurprise();
+  initFinal();
   $('btn-gear').addEventListener('click', () => openModal('gear'));
   $('combat-bar').addEventListener('pointerdown', (ev) => {
     const b = ev.target.closest('[data-combat]');
@@ -468,7 +469,7 @@ async function init() {
     if (!document.hidden && realDt < 1 && OPT.detalle === 'auto') adaptQuality(realDt);
     time += dt;
     if (TITLE.on && (NET.on || SERVER.on)) hideTitle();   // entró a una sala sola: el mundo no se frena
-    const still = TITLE.on || INTRO.on;
+    const still = TITLE.on || (INTRO.on && !NET.on);   // en una sala el mundo no se frena por una escena
     if (TITLE.on) titleCamera(dt); else if (INTRO.on) introTick(dt); else handleKeysPan(dt);
     if (handMining) {
       handMining.prog += dt;
@@ -498,7 +499,7 @@ async function init() {
       }
     }
     sampleProduction(dt);
-    updateLaunch(dt);
+    updateLaunch(dt); tickLanding(dt);
     // En modo servidor no se dibuja el mapa (gasta menos); la simulación sigue igual
     if (SERVER.on) serverGuard(); else if (!INTRO.on || INTRO.t > INTRO_WAKE - 0.5) render(ctx);
     if (!SERVER.on) { updateAudio(activeOnScreen); hurtEdges(); if (!still) { tickErrand(); tickGuide(); radioTick(dt); } }

@@ -992,3 +992,6 @@ body:has(#sorp-btn:not([hidden]), #hist-btn:not([hidden])) #toast { top: calc(va
 body:has(#hist-btn:not([hidden]) + #sorp-btn:not([hidden])) #toast { top: calc(var(--topbar-end, 60px) + 116px); }
 #sorpresa-body i { font-style: normal; }
 .hallazgos { border-left: 6px solid #5f9a56; background: var(--panel-2); padding: 9px 13px; margin-bottom: 12px; } .hallazgos h2 { margin: 0 0 4px; font-size: 16px; } .hallazgos p { margin: 3px 0; }
+@media (max-height: 520px), (max-width: 760px) { body:has(#inspector:not([hidden])) #combat-bar { visibility: hidden; } }
+/* Escenas del final: la frase es más larga que en la caída */
+@media (max-height: 520px) { body.escena #intro-text { width: min(780px, calc(100vw - 60px)); font-size: 18px; bottom: calc(20vh + var(--sb)); } }

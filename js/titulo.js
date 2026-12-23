@@ -188,6 +188,7 @@ function startIntro() {
 }
 function endIntro() {
   if (!INTRO.on) return;
+  if (INTRO.scene) { endScene(); return; }
   INTRO.on = false;
   $('intro').hidden = true;
   document.body.classList.remove('intro');
@@ -198,6 +199,7 @@ function endIntro() {
   updateUI();
 }
 function introNext() {
+  if (INTRO.scene) { sceneNext(); return; }
   const i = INTRO.line;
   if (!INTRO.on || i < 0 || INTRO.read > i || i >= INTRO_HOLD.length) return;
   INTRO.read = i + 1;
@@ -207,6 +209,7 @@ function cue(n, at, fn) { if (INTRO.cue === n && INTRO.t >= at) { INTRO.cue++; i
 
 function introTick(dt) {
   if (!INTRO.on) return;
+  if (INTRO.scene) { sceneTick(dt); return; }
   const hold = INTRO_HOLD[INTRO.read] ?? Infinity;
   if (INTRO.t + dt > hold) { INTRO.drift += dt; INTRO.t = hold; } else INTRO.t += dt;   // espera, pero las estrellas siguen pasando
   const t = INTRO.t;

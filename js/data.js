@@ -442,6 +442,8 @@ const BUILDINGS = {
                  desc: 'Limpia la polución de su zona (hasta 4 por segundo) gastando filtros de aire. Usa 300 kW.' },
   nursery:     { name: 'Vivero',              cat: 'planeta', size: 2, power: 60, radius: 7, every: 15, hp: 200, cost: { wood: 20, steel: 5, circuit: 5 }, tech: 'air_purification',
                  desc: 'Planta un árbol cada 15 s en el pasto libre de alrededor (7 casillas). Los bosques absorben polución. Usa 60 kW.' },
+  pista:       { name: 'Plaza de aterrizaje', cat: 'planeta', size: 6, hp: 4000, cost: { steel: 150, brick: 200, circuit: 50 }, tech: 'air_purification',
+                 desc: 'Donde bajan las 312 personas que duermen en órbita, cuando el aire esté limpio. Cada cápsula se vuelve una casa.' },
   uplink:      { name: 'Enlace orbital',      cat: 'planeta', size: 3, power: 1000, reload: 12, blast: 10, hp: 800, cost: { steel: 100, control_unit: 20, processor: 30 }, tech: 'orbital_strike',
                  desc: 'Desde la estación en órbita, borra el grupo de nidos más cercano de todo el planeta. Gasta 1 carga orbital por disparo. Usa 1 MW.' },
   fusion_plant:{ name: 'Planta de fusión',    cat: 'energía', size: 3, output: 8000, hp: 1000, cost: { fusion_core: 2, steel: 100, superconductor: 40 }, tech: 'fusion',
@@ -509,7 +511,7 @@ const TOOL_ORDER = Object.keys(BUILDINGS);
 const KIND = Object.fromEntries(TOOL_ORDER.map((k) => [k, BUILDINGS[k].as || k]));   // tabla armada: se consulta miles de veces por cuadro
 const kindOf = (t) => KIND[t] || t;
 const INSERTERS = new Set(Object.keys(BUILDINGS).filter((k) => kindOf(k) === 'inserter' || k === 'fastinserter'));
-const NO_DIR = new Set(['hut', 'mesa', 'bochas', 'cantero', 'enfermeria', 'road', 'moonpad', 'vulcanpad', 'lander', 'buggy', 'car', 'truck', 'tank', 'hover', 'lightningrod', 'antenna', 'mediumpole', 'substation', 'beacon', 'gate', 'flameturret', 'artillery', 'signal', 'chainsignal', 'providerchest', 'requesterchest', 'storagechest', 'activechest', 'bufferchest', 'nursery', 'purifier', 'uplink', 'fusion_plant', 'starport', 'pipe', 'fluidtank', 'roboport', 'rail', 'train', 'receiver', 'radar', 'landfill', 'pole', 'bigpole', 'solar', 'accumulator', 'lamp', 'wall', 'turret', 'laser', 'shipyard', 'hub', 'nest', 'worm', 'lab', 'constant', 'reactor', 'heatpipe', 'landmine', 'concrete_floor', 'refined_floor']);
+const NO_DIR = new Set(['pista', 'hut', 'mesa', 'bochas', 'cantero', 'enfermeria', 'road', 'moonpad', 'vulcanpad', 'lander', 'buggy', 'car', 'truck', 'tank', 'hover', 'lightningrod', 'antenna', 'mediumpole', 'substation', 'beacon', 'gate', 'flameturret', 'artillery', 'signal', 'chainsignal', 'providerchest', 'requesterchest', 'storagechest', 'activechest', 'bufferchest', 'nursery', 'purifier', 'uplink', 'fusion_plant', 'starport', 'pipe', 'fluidtank', 'roboport', 'rail', 'train', 'receiver', 'radar', 'landfill', 'pole', 'bigpole', 'solar', 'accumulator', 'lamp', 'wall', 'turret', 'laser', 'shipyard', 'hub', 'nest', 'worm', 'lab', 'constant', 'reactor', 'heatpipe', 'landmine', 'concrete_floor', 'refined_floor']);
 const BELTS = new Set(['belt', 'fastbelt', 'expressbelt', 'turbobelt']);
 const LANED = new Set(['belt', 'fastbelt', 'expressbelt', 'turbobelt', 'underground', 'splitter', 'sorter']);   // con dos carriles
 const UNDERGROUND_REACH = 5;
@@ -754,8 +756,10 @@ const ARK_ORDERS = [
   { name: 'Últimos detalles',        icon: '🚀', need: { habitat: 14, shield: 14, nav_computer: 20, hull: 140, rocket_fuel: 350 }, desc: 'Todo listo para despegar.' },
 ];
 const arkOrderIdx = () => Math.min((S && S.arkOrder) || 0, ARK_ORDERS.length);
+// Con ingeniería naval despierta (tanda 5), los pedidos piden un 15 % menos
+const arkOrderNow = () => { const o = ARK_ORDERS[arkOrderIdx()]; return despTandas() < 5 ? o : { ...o, need: Object.fromEntries(Object.entries(o.need).map(([k, n]) => [k, Math.ceil(n * 0.85)])) }; };
 const arkDone = () => arkOrderIdx() >= ARK_ORDERS.length;
-const shipNeeds = (e) => (e.type === 'starport' ? (arkDone() ? {} : ARK_ORDERS[arkOrderIdx()].need) : SHIP);
+const shipNeeds = (e) => (e.type === 'starport' ? (arkDone() ? {} : arkOrderNow().need) : SHIP);
 
 // Las tres etapas del juego
 const STAGES = [

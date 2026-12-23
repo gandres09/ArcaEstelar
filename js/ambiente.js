@@ -28,7 +28,7 @@ const HOLE = (() => {
 })();
 
 // Color de la luz de cada edificio
-const LIGHT_COLOR = { lamp: '255,214,140', hub: '255,206,130', shipyard: '160,205,255', starport: '170,160,255', fusion_plant: '130,220,255',
+const LIGHT_COLOR = { lamp: '255,214,140', hub: '255,206,130', shipyard: '160,205,255', starport: '170,160,255', pista: '255,206,130', fusion_plant: '130,220,255',
   furnace: '255,130,50', generator: '255,150,70', boiler: '255,140,60', efurnace: '255,150,90', laser: '170,150,255', beacon: '130,180,255', lab: '110,200,255', uplink: '255,140,90', foundry: '255,120,40', reactor: '120,255,140' };
 
 // Equipo que ya bajó la calidad al mínimo para no trabarse: se le ahorran los adornos

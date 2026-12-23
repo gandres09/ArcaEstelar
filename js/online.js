@@ -83,7 +83,7 @@ function netFlush() {
 
 // Cada acción pasa en un planeta. El anfitrión la aplica en ese planeta (aunque él esté en otro);
 // los demás solo aplican las de su planeta. Las de la Nave, la investigación, etc. valen en todos.
-const SURF_FREE = new Set(['i', 'R', 'nf', 'cf', 'gift', 'hp', 'me', 'ao']);
+const SURF_FREE = new Set(['i', 'R', 'nf', 'cf', 'gift', 'hp', 'me', 'ao', 'dt']);
 function netApplyAny(a) {
   const sf = a.sf || surfName();
   if (SURF_FREE.has(a.k) || sf === surfName()) return netApply(a);
@@ -121,7 +121,7 @@ function netApply(a) {
       case 'R': if (TECHS[a.id] && techAvailable(a.id) && S.research.current !== a.id) setRes(a.id); return true;
       case 'L': {
         const y = at(a.x, a.y);
-        if (y && (y.type === 'shipyard' || y.type === 'starport') && !launchAnim) { closeInspector(); startLaunch(y); }
+        if (y && (y.type === 'shipyard' || y.type === 'starport') && !launchAnim) { closeInspector(); startLaunch(y, a.fin); }
         return true;
       }
       case 'tr': { const t = trainAt(a.x, a.y); if (t) removeTrain(t, true); return true; }
@@ -161,6 +161,7 @@ function netApply(a) {
       }
       case 'mk': netMarker(a.m); return true;
       case 'ao': if (Number.isFinite(a.n) && a.n > (S.arkOrder || 0)) S.arkOrder = Math.min(a.n, ARK_ORDERS.length); return true;
+      case 'dt': if (Number.isFinite(a.n)) setTandas(a.n); return true;   // bajó una tanda de cápsulas
       case 'mkx': ensureMarkers(); S.markers = S.markers.filter((m) => m.id !== a.id); renderMarkerList(); return true;
       // Vehículos: poner, actualizar (el que maneja manda dónde quedó) y sacar
       case 'vp': { if (!vehicleById(a.id) && isVehicle(a.t)) { const v = placeVehicle(a.t, a.x, a.y, true); if (v) v.id = a.id; } return true; }

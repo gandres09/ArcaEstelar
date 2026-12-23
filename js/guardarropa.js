@@ -102,7 +102,8 @@ const SUIT_STYLES = [
   { id: 'rojo', name: 'Bombero', light: '#ff7a66', dark: '#b8382c', visor: '#ffcf5a', unlock: 'ach:defender' },
   { id: 'blanco', name: 'Astronauta', light: '#f4f6f9', dark: '#aeb6c3', visor: '#e8963a', unlock: 'stage:2' },
   { id: 'violeta', name: 'Cósmico', light: '#c69bff', dark: '#7a4fd1', visor: '#3fe0c5', unlock: 'stage:3' },
-  { id: 'dorado', name: 'Dorado', light: '#ffe07a', dark: '#c9962a', visor: '#ff6a3d', unlock: 'cap:9' },
+  { id: 'dorado', name: 'Dorado', light: '#ffe07a', dark: '#c9962a', visor: '#ff6a3d', unlock: 'cap:10' },
+  { id: 'tripulacion', name: 'Tripulación', light: '#f0ead8', dark: '#2f6f78', visor: '#e4572e', unlock: 'cap:9' },
   { id: 'sombra', name: 'Sombra', light: '#4a505e', dark: '#1f232b', visor: '#ff3d6b', unlock: 'cap:5' },
   { id: 'neon', name: 'Neón', light: '#7dffd4', dark: '#1fae83', visor: '#b06bff', unlock: 'cap:2' },
   { id: 'pirata', name: 'Pirata espacial', light: '#a5744b', dark: '#5c3a1f', visor: '#ffd34d', unlock: 'cap:4' },
@@ -112,7 +113,7 @@ const SHIP_STYLES = [
   { id: 'azul', name: 'Patrulla', stripe: '#3d8bff', hull: ['#e3eaf3', '#9fb0c6', '#5d6e86'], unlock: 'ach:electric' },
   { id: 'roja', name: 'Bomberos', stripe: '#e5534b', hull: ['#f1e6e3', '#c4a8a3', '#7f6560'], unlock: 'ach:launch' },
   { id: 'verde', name: 'Reciclada', stripe: '#5cc47a', hull: ['#dfe8dc', '#a3b59c', '#62755c'], unlock: 'ach:clean' },
-  { id: 'dorada', name: 'De lujo', stripe: '#8a2be2', hull: ['#fff0b8', '#e2b84d', '#9c7420'], unlock: 'cap:9' },
+  { id: 'dorada', name: 'De lujo', stripe: '#8a2be2', hull: ['#fff0b8', '#e2b84d', '#9c7420'], unlock: 'cap:10' },
   { id: 'negra', name: 'Furtiva', stripe: '#ff3d6b', hull: ['#5a606c', '#353a44', '#1b1e24'], unlock: 'cap:5' },
 ];
 
