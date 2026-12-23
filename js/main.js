@@ -5,15 +5,18 @@
 
 // Calidad adaptable: como mucho 2 píxeles por punto, y si va lento se baja sola
 let quality = 2;
-const fpsMeter = { frames: 0, t: 0, good: 0 };
+const fpsMeter = { frames: 0, t: 0, good: 0, off: 0 };   // off: cuántas veces hubo que apagar los adornos
 function adaptQuality(dt) {
   fpsMeter.frames++; fpsMeter.t += dt;
   if (fpsMeter.t < 2) return;
   const fps = fpsMeter.frames / fpsMeter.t;
   fpsMeter.frames = 0; fpsMeter.t = 0;
   const max = Math.min(2, window.devicePixelRatio || 1);
-  if (fps < 40 && quality > 0.75) { quality = Math.max(0.75, Math.min(quality, dpr) - 0.5); fpsMeter.good = 0; resize(); }
+  // Primero se apagan los adornos; se prueban de nuevo una sola vez, para que no estén yendo y viniendo
+  if (fps < 40 && adorn) { adorn = false; fpsMeter.good = 0; fpsMeter.off++; }
+  else if (fps < 40 && quality > 0.75) { quality = Math.max(0.75, Math.min(quality, dpr) - 0.5); fpsMeter.good = 0; resize(); }
   else if (fps > 56 && quality < max) { if (++fpsMeter.good >= 3) { quality = Math.min(max, quality + 0.25); fpsMeter.good = 0; resize(); } }
+  else if (fps > 56 && !adorn && fpsMeter.off < 2) { if (++fpsMeter.good >= 30) { adorn = true; fpsMeter.good = 0; } }
   else fpsMeter.good = 0;
 }
 
@@ -464,7 +467,7 @@ async function init() {
   let last = performance.now();
   function frame(now) {
     const realDt = (now - last) / 1000;
-    const dt = Math.min(0.1, realDt);
+    const dt = hitPace(Math.min(0.1, realDt));
     last = now;
     if (!document.hidden && realDt < 1 && OPT.detalle === 'auto') adaptQuality(realDt);
     time += dt;

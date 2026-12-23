@@ -104,7 +104,7 @@ function buildBeltPlan() {
   for (const p of pts) (placeOrGhost(tool, p.x, p.y, p.dir) ? ok++ : fail++);
   endBatch();
   toolDir = pts[pts.length - 1].dir;
-  if (ok) sfx('place');
+  if (ok) placeSound(tool);
   if (fail) toast(`Se construyeron ${ok} de ${pts.length} cintas. ${canAfford(BUILDINGS[tool].cost) ? 'Algunas casillas estaban ocupadas.' : 'Faltan materiales.'}`);
   beltPlan = null;
   updateConfirm();
@@ -270,7 +270,7 @@ function tryPlaceSingle(t) {
   }
   if (!res.ok) { sfx('error'); toast(res.why === 'Faltan materiales' ? `Faltan materiales: ${costText(BUILDINGS[tool].cost)}` : res.why); return null; }
   const e = userPlace(tool, a.x, a.y, toolDir);
-  if (e && !e.queued) sfx('place');
+  if (e && !e.queued) placeSound(tool);
   return e && !e.queued ? e : null;
 }
 
@@ -675,6 +675,7 @@ function handGround(t) {
   followCam = true;
 }
 
+const camLead = { x: 0, y: 0 };
 let followCam = true;     // la cámara sigue al personaje (se suelta al arrastrar)
 function handleKeysPan(dt) {
   if (launchAnim) return;
@@ -684,9 +685,11 @@ function handleKeysPan(dt) {
     S.player.input = { x: ix, y: iy };
     if (ix || iy) { followCam = true; S.player.queue.length = 0; }
     if (followCam && !panning) {
-      const k = Math.min(1, dt * 8);
-      view.x += wdx(S.player.x - view.x / TILE) * TILE * k;
-      view.y += wdy(S.player.y - view.y / TILE) * TILE * k;
+      // La cámara se adelanta un poco hacia donde vas
+      const k = Math.min(1, dt * 8), p = S.player, go = p.moving && !p.vehicle ? 1.1 : 0, q = Math.min(1, dt * 2.2);
+      camLead.x += (Math.cos(p.ang || 0) * go - camLead.x) * q; camLead.y += (Math.sin(p.ang || 0) * go - camLead.y) * q;
+      view.x += wdx(p.x + camLead.x - view.x / TILE) * TILE * k;
+      view.y += wdy(p.y + camLead.y - view.y / TILE) * TILE * k;
       clampView();
     }
     if (!isTouch() && mouseOnMap) hover = screenToTile(mouse.x, mouse.y);

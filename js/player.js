@@ -210,7 +210,7 @@ function processQueue() {
       if (res.ok) {
         const e = place(q.type, q.x, q.y, q.dir);
         if (e && q.extra) { if (q.extra.recipe && e.recipe !== undefined) e.recipe = q.extra.recipe; if (q.extra.filter && e.filter !== undefined) e.filter = q.extra.filter; }
-        sfx('place', q.x, q.y);
+        placeSound(q.type, q.x, q.y);
       } else if (res.why === 'Faltan materiales' && !warned) {
         warned = true;
         toast(`Faltan materiales para seguir: ${costText(BUILDINGS[q.type].cost)}`);
@@ -381,7 +381,7 @@ function updatePlayer(dt) {
     const bx = p.x, by = p.y;
     moveBy(p, vx * dt, vy * dt);
     p.ang = Math.atan2(vy, vx);
-    if (Math.floor((p.step + dt * 10) / Math.PI) !== Math.floor(p.step / Math.PI)) sfx('step');
+    if (Math.floor((p.step + dt * 10) / Math.PI) !== Math.floor(p.step / Math.PI)) stepFx(p);
     p.step += dt * 10;
     // Atascado contra algo: abandona el camino
     if (Math.hypot(p.x - bx, p.y - by) < pspd * dt * 0.2) { if ((p.stuck += dt) > 0.6) { p.path = null; p.stuck = 0; } }
@@ -394,6 +394,7 @@ function updatePlayer(dt) {
 
   // Extracción a mano
   p.mining = false;
+  if (!p.mine) pickRun = 0;
   if (p.mine && !p.moving && (p.mine.bush || p.mine.drink)) vidaMine(p, dt);
   else if (p.mine && !p.moving && p.mine.tree) {
     // Talar: da madera y sigue con el árbol más cercano
@@ -401,7 +402,7 @@ function updatePlayer(dt) {
     else if (inReach(p.mine.x, p.mine.y, MINE_REACH)) {
       p.mining = true;
       p.ang = Math.atan2(wdy(p.mine.y + 0.5 - p.y), wdx(p.mine.x + 0.5 - p.x));
-      p.mineT += dt;
+      const was = p.mineT; p.mineT += dt; chopFeel(p, was);
       if (p.mineT >= handTime(CHOP_TIME)) {
         p.mineT = 0;
         chopTree(p.mine.x, p.mine.y);
@@ -422,7 +423,7 @@ function updatePlayer(dt) {
         p.mineT = 0;
         const got = mineOre(p.mine.x, p.mine.y);
         if (got) netPush({ k: 'm', x: p.mine.x, y: p.mine.y });
-        if (got) { const n = handYield(); giveItem(got, n); countProduced(got, n); sfx('pick', p.mine.x, p.mine.y); chipsAt(p.mine.x + 0.5, p.mine.y + 0.5, got); gainFx(got, n, p.mine.x + 0.5, p.mine.y + 0.5); }
+        if (got) { const n = handYield(); giveItem(got, n); countProduced(got, n); oreFeel(p.mine.x, p.mine.y); chipsAt(p.mine.x + 0.5, p.mine.y + 0.5, got); gainFx(got, n, p.mine.x + 0.5, p.mine.y + 0.5); }
       }
     } else if (!p.path) walkTo(p.mine.x, p.mine.y, MINE_REACH - 0.6);
   }

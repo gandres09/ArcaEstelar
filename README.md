@@ -131,6 +131,7 @@ lubricante), baterías, procesadores con silicio y titanio.
 - `js/edificios.js`: dibujo de edificios, cintas en curva, personaje y mascotas.
 - `js/suelo.js`: pasto, orillas, barrancos y árboles.
 - `js/iconos.js`: íconos propios de la interfaz y del mapa.
+- `js/planeta.js`: sombras según la hora, viento, olas, animales, lluvia y suelo que se ensucia o florece.
 - `js/ambiente.js`: luces de noche, nubes, chispas, brillo del agua y cables prolijos.
 - `js/misiones.js`: capítulos, misiones y premios.
 - `js/guardarropa.js`: estilos, velocidad y el envío de la Nave.

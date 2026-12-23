@@ -608,7 +608,8 @@ function playerCombat(dt) {
   if (!w.melee) {
     shots.push({ x1: p.x, y1: p.y, x2: p.x + wdx(t.x - p.x), y2: p.y + wdy(t.y - p.y), t: 0, flame: w === GEAR.flamer || (w.gear && w.gear.b === 'flamer') });
     sfx('shot', p.x, p.y);
-  } else sfx('click', p.x, p.y);
+  }
+  strikeFx(p, t, crit, !!w.melee);
 }
 
 // El perrito muerde lo que se acerca a su dueño

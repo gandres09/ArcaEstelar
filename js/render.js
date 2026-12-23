@@ -1403,9 +1403,10 @@ function drawWires(g, visible) {
 
 function drawBiter(g, b, t) {
   const k = BITERS[b.kind];
-  const px = b.x * TILE, py = b.y * TILE, s = k.size;
+  const px = b.x * TILE, py = b.y * TILE, s = k.size, kb = knock(b);
   g.save();
-  g.translate(px, py);
+  g.translate(px + (kb ? kb[0] : 0), py + (kb ? kb[1] : 0));
+  g.fillStyle = 'rgba(12,16,10,0.28)'; g.beginPath(); g.ellipse(2, 4, s, s * 0.6, 0, 0, 7); g.fill();
   g.rotate(b.ang || 0);
   const walk = Math.sin(t * 18 + px) * 0.5;
   g.strokeStyle = '#2a1a10'; g.lineWidth = 1.5;
@@ -1445,6 +1446,7 @@ function spawnStrike(x, y) {
 }
 function spawnSplat(x, y, color) {
   effects.push({ x, y, t: 0, life: 4, kind: 'splat', scale: 1, color });
+  gibs(x, y, color);
 }
 
 function drawEffects(g, dt) {
@@ -1517,6 +1519,7 @@ function lightRadius(e) {
     case 'fusion_plant': return 4;
     case 'uplink': return 2;
     case 'furnace': case 'efurnace': case 'generator': case 'boiler': return e.active ? 1.6 : 0;
+    case 'miner': case 'eminer': case 'assembler': case 'assembler2': return e.active && !lowEnd() ? 1.3 : 0;   // la fábrica trabajando se ve de noche
     case 'radar': return 1.5;
     case 'laser': case 'turret': case 'flameturret': return 1.2;
     case 'beacon': return e.active ? 2 : 0;
@@ -1527,7 +1530,7 @@ function lightRadius(e) {
 function drawNight(ctx2, visible) {
   const dark = darkness() * (nightVisionOn() ? 0.3 : 1);
   const tint = skyTint();
-  if (dark < 0.02 && !tint && (view.zoom < 0.3 || !surfaceIsEarth() || lowEnd())) return;
+  if (dark < 0.02 && !tint && lowEnd()) return;
   const scale = 0.25;   // la luz es borrosa: con un cuarto de tamaño alcanza
   const lw = Math.ceil(canvas.width * scale), lh = Math.ceil(canvas.height * scale);
   if (lightCanvas.width !== lw || lightCanvas.height !== lh) { lightCanvas.width = lw; lightCanvas.height = lh; }
@@ -1550,23 +1553,25 @@ function drawNight(ctx2, visible) {
     if (sx + rad < 0 || sy + rad < 0 || sx - rad > lw || sy - rad > lh) continue;
     g.drawImage(HOLE, sx - rad, sy - rad, rad * 2, rad * 2);
   }
+  if (dark >= 0.02 && fireLeft() > 0) for (const [e, ox, oy] of visible) if (e.type === 'hub') for (const [dx, dy, s] of FIRES) {
+    const rad = 3 * TILE * k * s * fireLeft() * (0.95 + 0.05 * Math.sin(time * 9 + dx)), sx = ((e.x + 1.5 + dx) * TILE + ox - view.x) * k + lw / 2, sy = ((e.y + 1.5 + dy) * TILE + oy - view.y) * k + lh / 2;
+    g.drawImage(HOLE, sx - rad, sy - rad, rad * 2, rad * 2);
+  }
   // Linternas: la tuya y las de tus amigos alumbran hacia donde miran
   const torches = [];
   if (dark >= 0.02 && playerOn() && S.player.torch !== false) torches.push(S.player);
   if (dark >= 0.02 && NET.on) for (const a of NET.avatars.values()) if (a.torch !== 0) torches.push(a);
   for (const p of torches) {
     const sx = (wdx(p.x - view.x / TILE) * TILE) * k + lw / 2, sy = (wdy(p.y - view.y / TILE) * TILE) * k + lh / 2;
-    const len = 10 * TILE * k, half = 0.5, ang = p.ang || 0;
-    const cone = g.createRadialGradient(sx, sy, 0, sx, sy, len);
-    cone.addColorStop(0, 'rgba(0,0,0,1)'); cone.addColorStop(0.7, 'rgba(0,0,0,0.85)'); cone.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = cone;
-    g.beginPath(); g.moveTo(sx, sy); g.arc(sx, sy, len, ang - half, ang + half); g.closePath(); g.fill();
+    drawBeam(g, sx, sy, 11 * TILE * k, p.ang || 0);
     // Un poco de luz alrededor, para verte los pies
     const r = 2.5 * TILE * k, glow = g.createRadialGradient(sx, sy, 0, sx, sy, r);
     glow.addColorStop(0, 'rgba(0,0,0,0.9)'); glow.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = glow; g.fillRect(sx - r, sy - r, r * 2, r * 2);
   }
   if (dark >= 0.05) drawGlows(g, visible, dark, k, lw, lh);
+  g.globalCompositeOperation = 'source-over';
+  if (!lowEnd()) drawLens(g, lw, lh, k);
   ctx2.setTransform(1, 0, 0, 1, 0, 0);
   ctx2.imageSmoothingEnabled = true;
   ctx2.drawImage(lightCanvas, 0, 0, canvas.width, canvas.height);
@@ -1574,10 +1579,7 @@ function drawNight(ctx2, visible) {
   if (playerOn() && S.player.torch !== false && dark > 0.2) {
     const p = S.player, z = view.zoom * dpr;
     const sx = (wdx(p.x - view.x / TILE) * TILE) * z + canvas.width / 2, sy = (wdy(p.y - view.y / TILE) * TILE) * z + canvas.height / 2;
-    const len = 10 * TILE * z, grd = ctx2.createRadialGradient(sx, sy, 0, sx, sy, len);
-    grd.addColorStop(0, `rgba(255,230,160,${0.12 * dark})`); grd.addColorStop(1, 'rgba(255,230,160,0)');
-    ctx2.fillStyle = grd;
-    ctx2.beginPath(); ctx2.moveTo(sx, sy); ctx2.arc(sx, sy, len, (p.ang || 0) - 0.5, (p.ang || 0) + 0.5); ctx2.closePath(); ctx2.fill();
+    ctx2.globalAlpha = 0.2 * dark; drawBeam(ctx2, sx, sy, 11 * TILE * z, p.ang || 0); ctx2.globalAlpha = 1;
   }
 }
 
@@ -1589,20 +1591,7 @@ let showPollution = false;
 let activeOnScreen = 0;
 let lastRender = 0;
 
-// --------------------------- Árboles y humo ---------------------------
-
-// Sprites de árboles hechos una sola vez: 3 frondosos y 3 pinos
-function drawTrees(g, vx0, vy0, vx1, vy1) {
-  const c0 = Math.max(0, Math.floor((vx0 - TILE) / (CHUNK * TILE))), c1 = Math.min(Math.ceil(W / CHUNK) - 1, Math.floor((vx1 + TILE) / (CHUNK * TILE)));
-  const r0 = Math.max(0, Math.floor((vy0 - TILE) / (CHUNK * TILE))), r1 = Math.min(Math.ceil(H / CHUNK) - 1, Math.floor((vy1 + TILE) / (CHUNK * TILE)));
-  for (let cy = r0; cy <= r1; cy++) for (let cx = c0; cx <= c1; cx++) {
-    for (const [x, y, v, sc, dx, dy] of chunkTrees(cx, cy)) {
-      if (at(x, y) || !tileExplored(x, y)) continue;
-      const s = 64 * sc;
-      g.drawImage(TREE_SPRITES[v], x * TILE + 16 + dx - s / 2, y * TILE + 16 + dy - s / 2, s, s);
-    }
-  }
-}
+// --------------------------- Grilla y humo ---------------------------
 
 // Grilla suave solo mientras se construye
 function drawGrid(g, vx0, vy0, vx1, vy1) {
@@ -1653,8 +1642,8 @@ function render(ctx) {
     shakeX = (Math.random() - 0.5) * k; shakeY = (Math.random() - 0.5) * k;
   }
   if (shake > 0.05 && OPT.temblor) { shakeX += (Math.random() - 0.5) * shake; shakeY += (Math.random() - 0.5) * shake; }
-  const z = view.zoom * dpr;
-  const worldTransform = () => ctx.setTransform(z, 0, 0, z, dpr * (cw / 2 - view.x * view.zoom + shakeX), dpr * (ch / 2 - view.y * view.zoom + shakeY));
+  const z = view.zoom * dpr * punchNow();
+  const worldTransform = () => ctx.setTransform(z, 0, 0, z, dpr * (cw / 2 + shakeX) - view.x * z, dpr * (ch / 2 + shakeY) - view.y * z);
 
   const gx0 = view.x - cw / 2 / view.zoom, gx1 = view.x + cw / 2 / view.zoom;
   const gy0 = view.y - ch / 2 / view.zoom, gy1 = view.y + ch / 2 / view.zoom;
@@ -1666,6 +1655,7 @@ function render(ctx) {
   for (let ky = Math.floor(gy0 / mh); ky <= Math.floor(gy1 / mh); ky++) {
     for (let kx = Math.floor(gx0 / mw); kx <= Math.floor(gx1 / mw); kx++) passes.push([kx * mw, ky * mh]);
   }
+  updateSun(); checkBloom();
   const lights = [];
   const seen = new Set();
   activeOnScreen = 0;
@@ -1680,6 +1670,7 @@ function render(ctx) {
   });
   updateSmoke(lod ? [] : seen, rdt);
   updateSparks(lod ? [] : seen, rdt);
+  updateAir(rdt); updateCritters(rdt);
 
   drawNight(ctx, lights);
   drawWeather(ctx);
@@ -1707,7 +1698,7 @@ function drawWorld(ctx, vx0, vy0, vx1, vy1, lod, rdt) {
     }
   }
 
-  if (!lod && !lowEnd()) drawWaterShine(ctx, vx0, vy0, vx1, vy1);
+  if (!lod && !lowEnd()) { drawSea(ctx, vx0, vy0, vx1, vy1); drawWaterShine(ctx, vx0, vy0, vx1, vy1); }
 
   const building = BUILDINGS[tool] || tool === 'delete' || tool === 'copy' || tool === 'move' || tool === 'paste';
   if (!lod && building) drawGrid(ctx, vx0, vy0, vx1, vy1);
@@ -1723,7 +1714,10 @@ function drawWorld(ctx, vx0, vy0, vx1, vy1, lod, rdt) {
     }
   }
 
-  if (!lod) drawBushes(ctx, vx0, vy0, vx1, vy1);
+  if (!lod) {
+    drawTufts(ctx, vx0, vy0, vx1, vy1); drawBushes(ctx, vx0, vy0, vx1, vy1); drawTrees(ctx, vx0, vy0, vx1, vy1);
+    drawSmog(ctx, vx0, vy0, vx1, vy1); drawRipples(ctx); drawCritters(ctx, false);
+  }
 
   const visible = [];
   for (const e of S.entities) {
@@ -1742,7 +1736,7 @@ function drawWorld(ctx, vx0, vy0, vx1, vy1, lod, rdt) {
     for (const b of S.biters) if (biterVisible(b)) ctx.fillRect(b.x * TILE - 6, b.y * TILE - 6, 12, 12);
   } else {
     const ship = visible.find((e) => e.type === 'hub');
-    if (ship && !S.launched && (!S.surface || S.surface === 'earth')) { drawWreck(ctx, ship); if (rdt) wreckSmoke(ship, rdt); }
+    if (ship && !S.launched && (!S.surface || S.surface === 'earth')) { drawWreck(ctx, ship); drawFires(ctx, ship, rdt); if (rdt) wreckSmoke(ship, rdt); }
     for (const e of visible) drawPopped(ctx, e, () => drawBuilding(ctx, e, e.x * TILE, e.y * TILE, time));
     for (const e of visible) drawItemsOn(ctx, e);
     drawWires(ctx, visible);
@@ -1780,6 +1774,7 @@ function drawWorld(ctx, vx0, vy0, vx1, vy1, lod, rdt) {
   drawVehicles(ctx, lod, time);
   if (playerOn()) drawPlayer(ctx, lod);
   if (NET.on) drawRemotePlayers(ctx, lod);
+  if (!lod) { drawTreesFront(ctx); drawFalling(ctx, rdt); drawCritters(ctx, true); }
   if (!lod) drawGhostsAndRobots(ctx, vx0, vy0, vx1, vy1);
   drawEffects(ctx, rdt);
   drawShots(ctx);

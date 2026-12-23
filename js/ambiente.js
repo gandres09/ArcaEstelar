@@ -29,7 +29,7 @@ const HOLE = (() => {
 
 // Color de la luz de cada edificio
 const LIGHT_COLOR = { lamp: '255,214,140', hub: '255,206,130', shipyard: '160,205,255', starport: '170,160,255', pista: '255,206,130', fusion_plant: '130,220,255',
-  furnace: '255,130,50', generator: '255,150,70', boiler: '255,140,60', efurnace: '255,150,90', laser: '170,150,255', beacon: '130,180,255', lab: '110,200,255', uplink: '255,140,90', foundry: '255,120,40', reactor: '120,255,140' };
+  miner: '255,196,110', eminer: '150,205,255', assembler: '255,214,150', assembler2: '255,214,150', furnace: '255,130,50', generator: '255,150,70', boiler: '255,140,60', efurnace: '255,150,90', laser: '170,150,255', beacon: '130,180,255', lab: '110,200,255', uplink: '255,140,90', foundry: '255,120,40', reactor: '120,255,140' };
 
 // Equipo que ya bajó la calidad al mínimo para no trabarse: se le ahorran los adornos
 const lowEnd = () => quality <= 0.75;
@@ -182,11 +182,17 @@ function updateSparks(visible, dt) {
     if (p.grow) p.r += p.grow * dt;
   }
   sparks = sparks.filter((p) => p.t < p.life);
-  shake = Math.max(0, shake - dt * 14);
+  shake = Math.max(0, shake - dt * 14); punch = Math.max(0, punch - dt * 2.4);
 }
 function drawSparks(g) {
   for (const p of sparks) {
     const k = p.t / p.life, r = p.r * (p.add ? 2.4 : 1);
+    if (p.flat !== undefined) {   // hojas y pedazos: dan vueltas mientras caen
+      g.globalCompositeOperation = 'source-over';
+      g.globalAlpha = Math.min(1, (1 - k) * 2.5); g.fillStyle = `rgb(${p.col})`;
+      g.beginPath(); g.ellipse(p.x, p.y, p.r, p.r * (0.25 + 0.6 * Math.abs(Math.sin(p.t * 6 + p.flat))), p.flat + p.t * 3, 0, 7); g.fill();
+      continue;
+    }
     g.globalAlpha = Math.max(0, p.fly !== undefined ? Math.sin(k * Math.PI) * (0.6 + 0.4 * Math.sin(p.t * 5)) : (1 - k) * (p.a || 1));
     g.globalCompositeOperation = p.add ? 'lighter' : 'source-over';
     g.drawImage(glowSprite(p.col), p.x - r, p.y - r, r * 2, r * 2);
@@ -253,12 +259,13 @@ function drawItemSprite(g, item, x, y) {
 const STILL = new Set(['pole', 'mediumpole', 'bigpole', 'lamp', 'solar']);
 const stillCache = new Map();
 function drawStill(g, e, x0, y0, art) {
-  const z = view.zoom * dpr, res = z > 1.8 ? 4 : z > 0.9 ? 2.5 : 1.5, key = `${e.type}${e.lit ? 1 : 0}|${res}`;
+  const z = view.zoom * dpr, res = z > 1.8 ? 4 : z > 0.9 ? 2.5 : 1.5, key = `${e.type}${e.lit ? 1 : 0}|${res}|${SUN.key}`;
   let c = stillCache.get(key);
   if (!c) {
-    c = document.createElement('canvas'); c.width = c.height = 52 * res;
-    const q = c.getContext('2d'); q.scale(res, res); q.translate(10, 12);
+    if (stillCache.size > 60) stillCache.clear();   // la sombra cambia con la hora: lo viejo ya no sirve
+    c = document.createElement('canvas'); c.width = 84 * res; c.height = 56 * res;
+    const q = c.getContext('2d'); q.scale(res, res); q.translate(26, 12);
     art(q, e, 0); stillCache.set(key, c);
   }
-  g.drawImage(c, x0 - 10, y0 - 12, 52, 52);
+  g.drawImage(c, x0 - 26, y0 - 12, 84, 56);
 }

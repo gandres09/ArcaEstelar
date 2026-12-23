@@ -12,10 +12,15 @@ const PAL = {
   turquesa: ['#4f9b93', '#2f6761'], madera: ['#b07c46', '#75502c'], oscuro: ['#3b4146', '#24282c'], oliva: ['#7d8260', '#535740'],
 };
 
-// Sombra en el piso, hacia abajo a la derecha
+// Sombra en el piso: gira y se estira con la hora (SUN, en planeta.js)
 function castShadow(g, x, y, w, h, off = 5) {
-  g.fillStyle = 'rgba(12,16,10,0.3)';
-  g.beginPath(); g.moveTo(x + 2, y + h); g.lineTo(x + w, y + 3); g.lineTo(x + w + off, y + 3 + off); g.lineTo(x + w + off, y + h + off - 2); g.lineTo(x + off, y + h + off - 2); g.closePath(); g.fill();
+  // La base del edificio, corrida hacia donde el sol la estira
+  const k = off * 2.6, dx = SUN.x * k, dy = SUN.y * k, yb = y + h * 0.35, l = x + 0.5, r = x + w - 0.5, b = y + h - 0.5;
+  g.fillStyle = shadeInk();
+  g.beginPath();
+  if (dx >= 0) { g.moveTo(l, b); g.lineTo(l + dx, b + dy); g.lineTo(r + dx, b + dy); g.lineTo(r + dx, yb + dy); g.lineTo(r, yb); }
+  else { g.moveTo(r, b); g.lineTo(r + dx, b + dy); g.lineTo(l + dx, b + dy); g.lineTo(l + dx, yb + dy); g.lineTo(l, yb); }
+  g.closePath(); g.fill();
 }
 
 // Cuerpo: techo claro arriba y frente oscuro abajo. alto = cuánto frente se ve
@@ -198,7 +203,7 @@ const BUILD_ART = {
     for (let i = 0; i < 4; i++) { const on = f * 4 > i + 0.05; g.fillStyle = on ? (f > 0.25 ? '#a5e05f' : '#efb02e') : '#30383a'; g.fillRect(9 + i * 3.7, 16.7, 2.9, 9.6); }
   },
   lamp(g, e) {
-    g.fillStyle = 'rgba(12,16,10,0.3)'; g.beginPath(); g.ellipse(20, 28, 9, 3, 0, 0, 7); g.fill();
+    g.strokeStyle = shadeInk(); g.lineWidth = 4; g.beginPath(); g.moveTo(16, 28.5); g.lineTo(16 + SUN.x * 17, 28.5 + SUN.y * 17); g.stroke();
     g.fillStyle = INK; g.fillRect(14.2, 8, 3.8, 20); g.fillStyle = '#6d7473'; g.fillRect(15, 9, 2.2, 18.5);
     g.fillStyle = INK; rrect(g, 11, 26, 10, 3.6, 1.5); g.fill();
     if (e.lit) { g.globalAlpha *= 0.8; g.drawImage(glowSprite('255,226,150'), 0, -9, 32, 32); g.globalAlpha /= 0.8; }
@@ -232,14 +237,14 @@ const BUILD_ART = {
   },
   pole(g, e) {
     const med = e.type === 'mediumpole';
-    g.strokeStyle = 'rgba(12,16,10,0.3)'; g.lineWidth = 3; g.beginPath(); g.moveTo(16, 29); g.lineTo(28, 21); g.stroke();
+    g.strokeStyle = shadeInk(); g.lineWidth = 3; g.beginPath(); g.moveTo(16, 29); g.lineTo(16 + SUN.x * 19, 29 + SUN.y * 19); g.stroke();
     const beam = (x, y, w, h, c) => { g.fillStyle = INK; g.fillRect(x - 0.8, y - 0.8, w + 1.6, h + 1.6); g.fillStyle = c; g.fillRect(x, y, w, h); g.fillStyle = 'rgba(255,255,255,0.25)'; g.fillRect(x, y, w > h ? w : 1, w > h ? 1 : h); };
     const c = med ? '#a4aaa8' : '#96683a';
     beam(14.4, -4, 3.2, 33, c); beam(5.5, 5.5, 21, 2.8, c); if (med) beam(8.5, 11, 15, 2.2, c);
     for (const x of [7, 25]) { g.fillStyle = INK; g.fillRect(x - 2.2, 1.6, 4.4, 4.4); g.fillStyle = med ? '#efb02e' : '#cfe3dc'; g.fillRect(x - 1.4, 2.3, 2.8, 3); }
   },
   bigpole(g) {
-    g.strokeStyle = 'rgba(12,16,10,0.3)'; g.lineWidth = 4; g.beginPath(); g.moveTo(16, 30); g.lineTo(32, 20); g.stroke();
+    g.strokeStyle = shadeInk(); g.lineWidth = 4; g.beginPath(); g.moveTo(16, 30); g.lineTo(16 + SUN.x * 20, 30 + SUN.y * 20); g.stroke();
     const l = (pts, w) => { for (const [col, ww] of [[INK, w + 1.6], ['#a4aaa8', w]]) { g.strokeStyle = col; g.lineWidth = ww; g.beginPath(); for (const [a, b, c, d] of pts) { g.moveTo(a, b); g.lineTo(c, d); } g.stroke(); } };
     l([[6, 30, 13.5, -4], [26, 30, 18.5, -4], [8, 21, 24.5, 21], [10, 12, 22, 12], [8, 21, 22, 12], [24.5, 21, 10, 12], [13, -4, 19, -4], [3, 4, 29, 4]], 1.5);
     for (const x of [4.5, 27.5]) lamp8(g, x, 6.5, '#efb02e', 1.5);
@@ -385,7 +390,8 @@ function drawAvatar(g, p, x, y, light, dark, visor) {
   const O = 1.1;
   const part = (fill, fn) => { g.beginPath(); fn(); g.fillStyle = fill; g.fill(); g.strokeStyle = INK; g.lineWidth = O; g.stroke(); };
   g.save(); g.translate(x, y + 9);
-  g.fillStyle = 'rgba(12,16,10,0.32)'; g.beginPath(); g.ellipse(2, 0.5, 9, 3.6, 0, 0, 7); g.fill();
+  g.fillStyle = 'rgba(12,16,10,0.24)'; g.beginPath(); g.ellipse(0, 0.5, 7.5, 3.2, 0, 0, 7); g.fill();
+  g.save(); g.fillStyle = shadeInk(); g.transform(1, 0, -SUN.x, -SUN.y, 0, 0); g.beginPath(); rrect(g, -6, -17, 12, 17, 4); g.fill(); g.beginPath(); g.arc(0, -19.6, 7, 0, 7); g.fill(); g.restore();
   g.scale(flip, 1);
   // Piernas
   const boot = '#4a4038';
@@ -401,7 +407,7 @@ function drawAvatar(g, p, x, y, light, dark, visor) {
   if (!side && !back) { g.fillStyle = '#efe8d6'; g.fillRect(-2.6, -12.4, 5.2, 3.4); g.fillStyle = '#e4572e'; g.fillRect(-1.8, -11.6, 1.4, 1.4); g.fillStyle = '#4d9c8c'; g.fillRect(0.6, -11.6, 1.4, 1.4); }
   if (back) pack();
   if (p.mining) {
-    const w = -1.3 + Math.sin(time * 13) * 0.75;
+    const w = pickAngle(p);
     g.save(); g.translate(side ? 1 : 5, -12); g.rotate(w);
     part('#96683a', () => g.rect(0, -1, 13, 2)); g.strokeStyle = INK; g.lineWidth = 3.8; g.beginPath(); g.moveTo(10.6, -6); g.quadraticCurveTo(14.6, 0, 10.6, 6); g.stroke(); g.strokeStyle = '#c4cac8'; g.lineWidth = 2; g.stroke();
     part(dark, () => rrect(g, -1, -1.9, 7, 3.8, 1.9)); g.restore();

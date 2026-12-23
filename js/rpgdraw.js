@@ -20,8 +20,9 @@ function drawCreature(g, c, t) {
   const d = CREATURES[c.k];
   const s = d.size * TILE;
   const px = c.x * TILE, py = c.y * TILE;
+  const kb = knock(c);
   g.save();
-  g.translate(px, py);
+  g.translate(px + (kb ? kb[0] : 0), py + (kb ? kb[1] : 0));
   // Sombra
   g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(3, 4, s * 0.55, s * 0.4, 0, 0, Math.PI * 2); g.fill();
   g.rotate(c.ang || 0);
@@ -168,7 +169,8 @@ function drawLair(g, l, t) {
 }
 
 function drawDrop(g, d, t) {
-  const px = d.x * TILE, py = d.y * TILE - 3 + Math.sin(t * 3 + d.id) * 2;
+  const px = d.x * TILE, age = (S.playTime - d.t) * 1.9, hop = age >= 0 && age < 1.5 ? Math.abs(Math.sin(age * Math.PI)) * (age < 1 ? 22 : 7) : 0;   // salta al caer
+  const py = d.y * TILE - 3 - hop + Math.sin(t * 3 + d.id) * 2;
   const glow = d.g ? RARITY[d.g.r || 0].color : '#ffffff';
   const gr = g.createRadialGradient(px, py, 1, px, py, 14);
   gr.addColorStop(0, glow + '88'); gr.addColorStop(1, glow + '00');
@@ -270,9 +272,7 @@ function drawPlayerCombat(g, p, x, y) {
   const st = playerStats(p);
   // Golpe cuerpo a cuerpo: un arco delante
   if (p.swing > 0 && p.swingMelee) {
-    const k = p.swing / 0.22;
-    g.strokeStyle = `rgba(255,255,255,${0.7 * k})`; g.lineWidth = 3;
-    g.beginPath(); g.arc(x, y, 22, p.ang - 0.9 * k, p.ang + 0.9 * k); g.stroke();
+    drawSlash(g, p, x, y);
   }
   if (p.hurtT > 0) { g.fillStyle = `rgba(255,60,60,${p.hurtT * 1.6})`; g.beginPath(); g.arc(x, y, 14, 0, 7); g.fill(); }
   if (p.hp < st.maxHp) hpBar(g, x, y + 16, 30, p.hp / st.maxHp, p.hp / st.maxHp > 0.35 ? '#5cc47a' : '#e5534b');

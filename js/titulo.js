@@ -23,6 +23,7 @@ function initOptions() {
   $('btn-options').addEventListener('click', () => openModal('opciones'));
 }
 function applyDetail() {
+  adorn = true; fpsMeter.off = 0;
   if (OPT.detalle === 'bajo') quality = 0.75;
   else quality = Math.min(2, window.devicePixelRatio || 1);
   resize();

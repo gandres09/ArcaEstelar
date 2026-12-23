@@ -356,7 +356,7 @@ function place(type, x, y, dir, opts = {}) {
   if (S.factions && curF && curF !== 'f0') e.f = curF;   // de quién es (bases separadas)
   if (type === 'underground') e.mode = undergroundModeFor(x, y, dir);
   S.entities.push(e);
-  if (!simBg) { dustAt(e); e._pop = time; }
+  if (!simBg) { if (!heavy(e)) dustAt(e); e._pop = time; }   // lo pesado levanta polvo recién al caer
   occupy(e, e);
   if (RAILISH.has(type)) railDirty = true;
   if (type === 'station') e.name = `Estación ${S.entities.filter((x) => x.type === 'station').length}`;
@@ -597,7 +597,7 @@ function accept(t, item, src, dry = false, lane = -1) {
       // El receptor necesita energía para mandar las cosas a la Nave
       if (t.type === 'receiver' && !(t.sat > 0.3)) return false;
       // Va a la Nave del dueño (con bases separadas, cada uno tiene la suya)
-      return ok(() => { add(factionInv(t), item, 1); add(S.factions ? S.factions[fOf(t)].delivered : S.delivered, item, 1); if (t.type === 'receiver') t.busyT = 1; });
+      return ok(() => { add(factionInv(t), item, 1); add(S.factions ? S.factions[fOf(t)].delivered : S.delivered, item, 1); if (t.type === 'receiver') t.busyT = 1; if (!simBg) hubGot(t, item); });
     case 'belt': case 'fastbelt': case 'expressbelt': case 'underground': case 'splitter': case 'sorter': {
       if (t.type === 'underground' && t.mode !== 'in') return false;
       const [dx, dy] = DIRS[t.dir];
@@ -1013,7 +1013,7 @@ function update(dt) {
             if (e.type === 'miner') e.burn--;
             if (uran && e.buf) e.acid--;
             if (e.buf) {
-              countProduced(e.buf);
+              countProduced(e.buf); workDone(e);
               emit(e, def.poll * def.time * fx.poll / 60);
               // Productividad: mineral extra sin gastar el yacimiento
               e.mb = (e.mb || 0) + fx.prod + 0.1 * infLevel('inf_mining');
@@ -1049,7 +1049,7 @@ function update(dt) {
               e.inCount -= r.n;
               if (e.inCount === 0) e.inType = null;
               e.outType = r.out; e.outCount++;
-              countProduced(r.out);
+              countProduced(r.out); workDone(e);
               e.bonus = (e.bonus || 0) + fx.prod;
               if (e.bonus >= 1 && e.outCount < 10) { e.bonus -= 1; e.outCount++; countProduced(r.out); }
             }
@@ -1082,6 +1082,7 @@ function update(dt) {
               const alt = rc.alt && Math.random() < rc.alt.p;
               if (alt) { e.out2 = (e.out2 || 0) + rc.alt.n; countProduced(rc.alt.out, rc.alt.n); }
               if (!(alt && rc.alt.replace)) { e.out += rc.n; countProduced(rc.out, rc.n); }
+              workDone(e);
               e.bonus = (e.bonus || 0) + fx.prod + (def.prod || 0);
               if (e.bonus >= 1) { e.bonus -= 1; e.out += rc.n; countProduced(rc.out, rc.n); }
             }
