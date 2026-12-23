@@ -2,7 +2,7 @@ import { chromium } from '/home/user/pruebas/tools/node_modules/playwright/index
 import { writeFileSync } from 'node:fs';
 const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
 const p = await b.newPage();
-await p.goto('http://localhost:8765/index.html'); await p.waitForTimeout(1500);
+await p.goto('http://localhost:8765/index.html?directo'); await p.waitForTimeout(1500);
 const d = await p.evaluate(() => {
   const nm = (k) => (ITEMS[k] ? ITEMS[k].name : (BUILDINGS[k] ? BUILDINGS[k].name : k));
   const unl = {};

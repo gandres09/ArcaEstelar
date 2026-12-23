@@ -29,7 +29,7 @@ async function cloudInit(fresh) {
       CLOUD.slot = meta.slot === 'b' ? 'b' : 'a';
       CLOUD.at = meta.at || 0;
       const localAt = fresh ? 0 : (S.savedAt || 0);
-      if (!NET.on && meta.v === SAVE_VERSION && CLOUD.at > localAt + 2000) {
+      if (!NET.on && !saveSlot && meta.v === SAVE_VERSION && CLOUD.at > localAt + 2000) {
         const raw = await cloudFetch(meta);
         loadFrom(raw);
         S.savedAt = CLOUD.at;
@@ -54,7 +54,7 @@ async function cloudInit(fresh) {
 }
 
 async function cloudSave(force = false) {
-  if (!CLOUD.on || CLOUD.busy || (NET.on && !netInMyWorld()) || NET.busy) return false;
+  if (!CLOUD.on || saveSlot || CLOUD.busy || (NET.on && !netInMyWorld()) || NET.busy) return false;
   const now = Date.now();
   if (!force && now - CLOUD.lastTry < CLOUD_EVERY * 1000 * 0.8) return false;
   CLOUD.busy = true;
@@ -92,7 +92,7 @@ async function cloudSave(force = false) {
 // Hay una copia más nueva hecha desde otro aparato (o pestaña): se carga esa,
 // así nunca se pisa lo que jugaste en otro lado.
 async function cloudAdoptNewer(meta) {
-  if (CLOUD.busy || NET.on || NET.busy) return;
+  if (saveSlot || CLOUD.busy || NET.on || NET.busy) return;
   CLOUD.busy = true;
   try {
     const raw = await cloudFetch(meta);
@@ -115,7 +115,7 @@ async function cloudAdoptNewer(meta) {
 
 // Al volver a la pestaña: ¿alguien jugó en otro aparato mientras tanto?
 async function cloudCheckNewer() {
-  if (!CLOUD.on || CLOUD.busy || NET.on) return;
+  if (!CLOUD.on || saveSlot || CLOUD.busy || NET.on) return;
   try {
     const m = await cloudDoc('meta').get();
     if (m.exists && (m.data().at || 0) > CLOUD.at + 1000 && m.data().v === SAVE_VERSION) await cloudAdoptNewer(m.data());
@@ -124,6 +124,7 @@ async function cloudCheckNewer() {
 
 async function cloudRestore() {
   if (!CLOUD.on) return;
+  if (saveSlot) { toast('La nube guarda la Partida 1. Abrila desde el título para recuperar su copia.'); return; }
   try {
     const m = await cloudDoc('meta').get();
     if (!m.exists) { toast('Todavía no hay ninguna copia en la nube.'); return; }

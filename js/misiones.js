@@ -128,6 +128,7 @@ function rewardMission(m) {
 }
 
 function celebrateChapter(i) {
+  cheerFx(true);
   const c = CHAPTERS[i], next = CHAPTERS[i + 1];
   banner(`Capítulo ${i + 1} completo`, `${c.icon} ${c.name}`, `<div>Ganaste: <b>${c.prize}</b></div>` + (next ? `<div class="muted small">Sigue: ${next.icon} ${next.name}</div>` : ''), 'chapter');
 }
