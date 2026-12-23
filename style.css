@@ -938,10 +938,38 @@ body.hud-in #topbar, body.hud-in #toolbar { animation: tTexto 0.8s; }
 .v-comida .ficha { height: 70px; padding-bottom: 22px; }
 .v-comida .ficha b { bottom: 21px; }
 .v-comida .ficha i { position: absolute; left: 2px; right: 2px; bottom: 4px; font-size: 11.5px; font-weight: 600; line-height: 1.1; font-style: normal; color: var(--muted); text-align: center; }
-.v-persona { display: grid; grid-template-columns: 54px 1fr auto; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--border); }
-.v-persona canvas { width: 54px; height: 54px; background: var(--well); border: 2px solid var(--ink); }
+.v-persona { display: grid; grid-template-columns: 54px 1fr auto; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--border); width: 100%; text-align: left; }
+button.v-persona, button.v-rel { background: var(--panel-2); color: var(--text); border: 2px solid var(--border); box-shadow: none; padding: 6px 9px 6px 6px; margin-top: 6px; border-radius: 4px; font-weight: 400; }
+#vida canvas { width: 54px; height: 54px; background: var(--well); border: 2px solid var(--ink); }
+#vida canvas.grande { width: 92px; height: 92px; }
 .v-persona div > span { display: block; }
-.v-persona .bar { margin-top: 5px; }
+.v-persona .bar { margin: 5px 0 0; }
 .v-bot { display: flex; flex-direction: column; gap: 5px; }
 .v-bot button { min-height: 36px; }
 .v-sec .row { display: flex; justify-content: space-between; gap: 10px; }
+.v-tabs { margin: 0 0 10px; padding: 0; }
+.v-tabs button { min-height: 40px; font-size: 14.5px; }
+.v-ficha { display: grid; grid-template-columns: 92px 1fr; gap: 13px; align-items: center; margin: 10px 0; }
+.v-ficha h2, .v-ficha p { margin: 0 0 4px; }
+.v-rasgo { margin: 0 0 5px; }
+.v-ideas { list-style: none; margin: 8px 0 0; padding: 0; }
+.v-ideas li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-top: 1px solid var(--border); }
+.v-oficio { display: grid; grid-template-columns: 1fr 30px 92px; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--border); }
+.v-oficio div > span { display: block; }
+.v-oficio button { min-height: 40px; }
+.v-oficio .p0 { color: var(--muted); background: var(--well); }
+.v-oficio .p3 { border-color: var(--signal); }
+.v-nivel { font: 800 19px/1 var(--title); text-align: center; }
+.gusta { display: inline-block; width: 9px; height: 9px; background: var(--signal); margin-left: 3px; }
+.gusta.mucho { box-shadow: 12px 0 0 var(--signal); margin-right: 12px; }
+.v-rel { display: grid; grid-template-columns: 38px 1fr auto; gap: 10px; align-items: center; width: 100%; text-align: left; }
+#vida .v-rel canvas { width: 38px; height: 38px; }
+.v-linea { margin: 0 0 6px; }
+.v-hist { border: 2px solid var(--ink); border-left: 7px solid var(--signal); background: var(--panel-2); padding: 11px 13px; margin-bottom: 13px; }
+.v-hist h2 { margin: 0 0 7px; }
+.v-hcuerpo { display: flex; gap: 10px; align-items: center; margin-bottom: 9px; }
+.v-hcuerpo canvas { flex: none; } .v-hcuerpo p { margin: 0; }
+.v-opts { display: grid; gap: 7px; }
+.v-opts button { min-height: 44px; text-align: left; } .v-opts button span { display: block; font-weight: 400; margin-top: 2px; }
+#hist-btn { position: fixed; z-index: 3; left: 50%; transform: translateX(-50%); top: calc(var(--topbar-end, 60px) + 10px); min-height: 44px; border-left: 6px solid var(--signal); max-width: calc(100vw - 28px); }
+.v-corte { margin-top: 12px; padding-top: 10px; border-top: 2px solid var(--border); }

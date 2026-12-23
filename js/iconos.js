@@ -8,7 +8,6 @@
 // Cada dibujo ocupa 24 × 24. f: relleno, a: relleno con el color de acento, s: línea
 const ICONS = {
   manzana: 'f:M12 6.500C9.500 4.500 3.500 5 3.500 12c0 5 3.500 10.500 6.500 10.500 1 0 1.300-.5 2-.5s1 .5 2 .5c3 0 6.500-5.500 6.500-10.500 0-7-6-7.500-8.500-5.500z|s:M12 6.500C12 4 13 2 15 1.500',
-  casa: 'f:M12 2L1.500 11.500h3V22h15V11.500h3zM10 22v-7h4v7z',
   nave: 'a:M7 14l-4 5 5-1zM17 14l4 5-5-1z|f:M12 1c4 3 6 7 6 11l-2 6H8l-2-6c0-4 2-8 6-11zm0 6.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z|a:M9.5 19h5L12 23.5z',
   mundo: 's:M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18',
   espadas: 'f:M2 2h4l11 11-2.5 2.5L3.5 6zM22 2h-4l-4.5 4.5 2.5 2.5L22 5zM10.5 11.5L7 15l2.5 2.5 3.5-3.5z|a:M4 15l5 5-2 2-1.5-1.5L3 23l-2-2 2.500-2.500L2 17zM20 15l-5 5 2 2 1.500-1.500L21 23l2-2-2.500-2.500L22 17z',
@@ -116,7 +115,7 @@ const ICONS = {
   esquina: 's3:M5 3v14h13|f:M15 11.500L22.500 17 15 22.500z',
 };
 const EMOJI = {
-  '🍎': 'manzana', '🏠': 'casa', '💧': 'gota',
+  '🍎': 'manzana', '💧': 'gota',
   '🚀': 'nave', '⚙️': 'perillas', '🌐': 'mundo', '🌍': 'mundo', '⚔️': 'espadas', '🔒': 'candado', '☁️': 'nube', '🌧️': 'lluvia', '⛈️': 'tormenta', '🌫️': 'niebla', '☀️': 'sol', '🌅': 'solbajo', '🌇': 'solbajo', '🌙': 'luna', '🌕': 'luna',
   '🐕': 'huella', '🐾': 'huella', '🐈': 'huella', '🐇': 'huella', '🦊': 'huella', '🐉': 'huella', '🐧': 'huella', '🪑': 'huella', '🐌': 'bicho', '🐛': 'bicho', '🦴': 'hueso', '🔬': 'micro', '📦': 'caja', '📣': 'megafono', '🌱': 'brote',
   '💀': 'calavera', '☠️': 'calavera', '✔': 'ok', '✔️': 'ok', '✅': 'ok', '✓': 'ok', '✕': 'x', '❌': 'x', '💾': 'disco', '☰': 'menu', '🌌': 'estrellas', '✨': 'estrellas', '🎆': 'estrellas', '🏆': 'copa', '⬆️': 'subir', '📋': 'lista', '🧭': 'brujula',
