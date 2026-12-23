@@ -300,7 +300,7 @@ function percusion(t, s, m, lv, era, furia, calm) {
 }
 
 // La música se corre un momento cuando pasa algo importante
-const CORRE = { boom: [0.6, 0.2], thunder: [0.55, 1.2], research: [0.45, 0.7], mission: [0.5, 0.6], levelup: [0.4, 0.7], chapter: [0.12, 2.8], win: [0.08, 4.2], launch: [0.5, 5], alarm: [0.55, 1] };
+const CORRE = { boom: [0.6, 0.2], thunder: [0.55, 1.2], research: [0.45, 0.7], mission: [0.5, 0.6], levelup: [0.4, 0.7], chapter: [0.12, 2.8], win: [0.08, 4.2], launch: [0.5, 5], alarm: [0.55, 1], rugido: [0.4, 1.2] };
 function duckMusic(name, near = 1) {
   const d = CORRE[name];
   if (!d || !audio.duck) return;

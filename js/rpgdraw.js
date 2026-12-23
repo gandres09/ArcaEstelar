@@ -24,8 +24,9 @@ function drawCreature(g, c, t) {
   g.save();
   g.translate(px + (kb ? kb[0] : 0), py + (kb ? kb[1] : 0));
   // Sombra
-  g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(3, 4, s * 0.55, s * 0.4, 0, 0, Math.PI * 2); g.fill();
+  if (!c.hid) { g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(3, 4, s * 0.55, s * 0.4, 0, 0, Math.PI * 2); g.fill(); }
   g.rotate(c.ang || 0);
+  if (d.boss && !jefePose(g, c, s)) { g.restore(); return; }
   const walk = c.mv ? Math.sin((c.step || 0) + t * 10) : 0;
   const lunge = c.atk ? Math.sin((0.25 - c.atk) / 0.25 * Math.PI) * s * 0.15 : 0;
   g.translate(lunge, 0);
@@ -97,12 +98,16 @@ function drawCreature(g, c, t) {
       break;
     }
   }
+  if (d.boss) jefeMarcas(g, c, s);
   // Destello al recibir un golpe
   if (c.hitT > 0) { g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(255,255,255,${c.hitT})`; g.beginPath(); g.arc(0, 0, s * 0.4, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over'; }
   g.restore();
   // Vida y nivel
   const top = py - s * 0.6 - 8;
   if (d.boss) {
+    if (c._cae) return;
+    if (c.stun > 0) drawMareo(g, px, top - 14);
+    if (c.id === JEFE.id) return;   // ya tiene su barra arriba de la pantalla
     g.font = '700 12px Overpass, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'bottom';
     g.fillStyle = 'rgba(10,10,14,0.75)'; const w = g.measureText(`${d.name} · Nivel ${c.L}`).width + 12;
     rrect(g, px - w / 2, top - 20, w, 16, 5); g.fill();
@@ -293,6 +298,7 @@ function drawAdventure(g, vx0, vy0, vx1, vy1, lod, t) {
   for (const r of S.ruins || []) if (inView(r.x, r.y, 80) && seen(r.x, r.y)) drawRuin(g, r, t);
   for (const d of S.drops) if (inView(d.x, d.y)) drawDrop(g, d, t);
   if (playerOn() && S.player.bag && inView(S.player.bag.x, S.player.bag.y)) drawBagMark(g, S.player.bag, t);
+  drawAvisos(g);
   for (const c of S.creatures) if (inView(c.x, c.y, 120) && seen(c.x, c.y)) drawCreature(g, c, t);
 }
 

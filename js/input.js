@@ -688,8 +688,9 @@ function handleKeysPan(dt) {
       // La cámara se adelanta un poco hacia donde vas
       const k = Math.min(1, dt * 8), p = S.player, go = p.moving && !p.vehicle ? 1.1 : 0, q = Math.min(1, dt * 2.2);
       camLead.x += (Math.cos(p.ang || 0) * go - camLead.x) * q; camLead.y += (Math.sin(p.ang || 0) * go - camLead.y) * q;
-      view.x += wdx(p.x + camLead.x - view.x / TILE) * TILE * k;
-      view.y += wdy(p.y + camLead.y - view.y / TILE) * TILE * k;
+      const j = jefeCam(), tx = j ? j.x : p.x + camLead.x, ty = j ? j.y : p.y + camLead.y, q2 = j ? Math.min(1, dt * 3.4) : k;
+      view.x += wdx(tx - view.x / TILE) * TILE * q2;
+      view.y += wdy(ty - view.y / TILE) * TILE * q2;
       clampView();
     }
     if (!isTouch() && mouseOnMap) hover = screenToTile(mouse.x, mouse.y);
