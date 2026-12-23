@@ -346,7 +346,7 @@ function turretStep(e, dt) {
   // También las criaturas salvajes (escarabajos, arañas, jefes…)
   let tc = false;
   for (const c of S.creatures || []) {
-    if (c.dead) continue;
+    if (c.dead || c.hid) continue;
     const d = wdist(tx, ty, c.x, c.y);
     if (d < bd) { bd = d; target = c; tc = true; }
   }
@@ -400,7 +400,7 @@ function flameStep(e, dt) {
   const tx = e.x + 0.5, ty = e.y + 0.5;
   let target = null, bd = def.range * weatherRange();
   for (const b of S.biters) { if (b.dead) continue; const d = wdist(tx, ty, b.x, b.y); if (d < bd) { bd = d; target = b; } }
-  for (const c of S.creatures || []) { if (c.dead) continue; const d = wdist(tx, ty, c.x, c.y); if (d < bd) { bd = d; target = c; } }
+  for (const c of S.creatures || []) { if (c.dead || c.hid) continue; const d = wdist(tx, ty, c.x, c.y); if (d < bd) { bd = d; target = c; } }
   if (!target) return;
   e.aim = Math.atan2(wdy(target.y - ty), wdx(target.x - tx));
   if (!(e.flames > 0)) { e.fuel--; e.flames = 12; }   // 1 barril de petróleo = 12 llamaradas

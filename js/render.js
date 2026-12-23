@@ -1736,7 +1736,7 @@ function drawWorld(ctx, vx0, vy0, vx1, vy1, lod, rdt) {
     for (const b of S.biters) if (biterVisible(b)) ctx.fillRect(b.x * TILE - 6, b.y * TILE - 6, 12, 12);
   } else {
     const ship = visible.find((e) => e.type === 'hub');
-    if (ship && !S.launched && (!S.surface || S.surface === 'earth')) { drawWreck(ctx, ship); drawFires(ctx, ship, rdt); if (rdt) wreckSmoke(ship, rdt); }
+    if (ship && !S.launched && (!S.surface || S.surface === 'earth')) { drawWreck(ctx, ship); drawTrofeos(ctx, ship); drawFires(ctx, ship, rdt); if (rdt) wreckSmoke(ship, rdt); }
     for (const e of visible) drawPopped(ctx, e, () => drawBuilding(ctx, e, e.x * TILE, e.y * TILE, time));
     for (const e of visible) drawItemsOn(ctx, e);
     drawWires(ctx, visible);
@@ -1766,6 +1766,7 @@ function drawWorld(ctx, vx0, vy0, vx1, vy1, lod, rdt) {
   }
   if (!lod) { drawSurprise(ctx, time); drawLanding(ctx); }
   drawAdventure(ctx, vx0, vy0, vx1, vy1, lod, time);
+  if (!lod) drawCaida(ctx, time, rdt);
   drawTrains(ctx, lod);
   if (!lod && playerOn() && S.player.pet && !S.player.pet.gone) drawPet(ctx, S.player.pet, true);
   if (!lod && NET.on) for (const a of NET.avatars.values()) if (a.pet) drawPet(ctx, a.pet, true);

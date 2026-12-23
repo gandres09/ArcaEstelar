@@ -28,7 +28,7 @@ Si sos Claude: leé este archivo entero antes de empezar.
 Juego de fábricas, automatización y supervivencia en JavaScript puro (scripts clásicos que comparten variables globales, sin bundler).
 Archivos principales en `js/`: `data.js` (ítems, edificios, recetas, tecnologías), `sim.js`, `render.js`, `ui.js`, `input.js`,
 `player.js`, `rpg.js` (combate, criaturas, jefes), `pet.js` (mascotas), `guardarropa.js` (estilos, velocidad, regalo),
-`habilidades.js` (árbol de habilidades), `final.js` (la gente en órbita y los finales), `misiones.js` (capítulos, misiones y premios), `edificios.js`, `suelo.js`, `iconos.js` (dibujos), `ambiente.js` (luces, nubes, chispas, cables prolijos), `planeta.js` (sol, viento, agua, animales), `audio.js` (mezcla y efectos), `musica.js` (la música), `entorno.js` (cómo suena cada lugar); todo el sonido se hace por código,
+`habilidades.js` (árbol de habilidades), `final.js` (la gente en órbita y los finales), `jefes.js` (peleas con jefes), `recuerdos.js` (escenas de la capitana), `misiones.js` (capítulos, misiones y premios), `edificios.js`, `suelo.js`, `iconos.js` (dibujos), `ambiente.js` (luces, nubes, chispas, cables prolijos), `planeta.js` (sol, viento, agua, animales), `audio.js` (mezcla y efectos), `musica.js` (la música), `entorno.js` (cómo suena cada lugar); todo el sonido se hace por código,
 `online.js` + `p2p.js` + `server.js` (multijugador), `factions.js` (bases aliadas/enemigas), `surfaces.js` (planetas), `moon.js`, `vulcan.js`, `markers.js`, `weather.js`.
 
 Tiene: 3 etapas con dos finales, Luna y Vulcano, personaje con nivel y equipo, 7 especies de mascota, multijugador por código de sala
@@ -37,6 +37,10 @@ Tiene: 3 etapas con dos finales, Luna y Vulcano, personaje con nivel y equipo, 7
 **Regla:** no mencionar Factorio ni otros juegos en ningún texto (se sacaron todas las menciones a pedido del dueño).
 
 ### Últimos cambios
+- **A otro nivel, tanda 4: momentos memorables** (`jefes.js`, `recuerdos.js`):
+  - `JEFES` (tres fases con su lista de ataques y pausas) y `ATAQUES` (cuánto dura el aviso, forma, daño, mareo). Un ataque nuevo es una entrada en `ATAQUES`; un jefe nuevo, una en `JEFES` y otra en `CREATURES` con `boss: true`. El ataque en curso va en `c.bt` y viaja en la foto: solo lo empieza quien abrió la sala, y `JEFE.hits` evita que pegue dos veces. Balance: quedarse quieto duele como antes; esquivando, entre 2 y 10 veces menos.
+  - Entrada con nombre (`c.wake`), barra de vida (`#jefe`), caída en cámara lenta (`jefeCae`, `slowFor`) y trofeos al lado de la Nave (`S.trofeos`).
+  - Grabaciones de la capitana Inés Quiroga: `RECUERDOS` dice cuándo sale cada una (`S.recu`), una por vez, en un momento tranquilo y con cuatro minutos de separación. En una sala no salen solas. Se vuelven a ver desde Misiones.
 - **A otro nivel, tanda 3: música y ambiente** (`musica.js`, `entorno.js`):
   - Hay un tema propio (`TEMA`, melodías A y B en grados de escala). Cada ánimo de `MOODS` lo toca con su escala, acordes, velocidad e instrumentos (`INST`) siguiendo un `plan` de momentos. Un ánimo nuevo es una entrada en `MOODS` y su caso en `musicMood()`. Los festejos (`chapter`, `win`, `mission`) usan el comienzo del mismo tema.
   - Suena por capas (`CAPAS`, `setLayer`). `scanDanger` mira dos veces por segundo si hay bichos cerca, pelea o jefe (`MUS.danger`, `MUS.boss`, `MUS.bossK`); las máquinas andando arman el ritmo (`MUS.factory`). Al terminar una pelea suena `alivio`, y al vencer a un jefe, `triunfo`. `MUS.trailer` fuerza un ánimo para probar.

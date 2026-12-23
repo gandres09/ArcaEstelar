@@ -83,7 +83,14 @@ function placeSound(type, x, y) {
 // Freno cortísimo al pegar fuerte: el golpe se siente. En una sala no, porque el mundo es de todos
 let hitStop = 0;
 const stopFor = (t) => { if (!NET.on && OPT.temblor) hitStop = Math.max(hitStop, t); };
-function hitPace(dt) { if (hitStop <= 0) return dt; hitStop -= dt; return dt * 0.08; }
+function hitPace(dt) {
+  if (hitStop > 0) { hitStop -= dt; return dt * 0.08; }
+  if (slowT > 0) { slowT -= dt; return dt * 0.3; }
+  return dt;
+}
+// Cámara lenta cuando cae un jefe
+let slowT = 0;
+const slowFor = (t) => { if (!NET.on && OPT.temblor) slowT = t; };
 
 // Un zoom chiquito que vuelve solo, para los momentos grandes
 let punch = 0;

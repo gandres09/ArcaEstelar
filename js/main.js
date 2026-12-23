@@ -507,7 +507,7 @@ async function init() {
     updateLaunch(dt); tickLanding(dt);
     // En modo servidor no se dibuja el mapa (gasta menos); la simulación sigue igual
     if (SERVER.on) serverGuard(); else if (!INTRO.on || INTRO.t > INTRO_WAKE - 0.5) render(ctx);
-    if (!SERVER.on) { updateAudio(activeOnScreen); hurtEdges(); if (!still) { tickErrand(); tickGuide(); radioTick(dt); } }
+    if (!SERVER.on) { updateAudio(activeOnScreen); hurtEdges(); jefeUI(Math.min(0.1, realDt)); if (!still) { tickErrand(); tickGuide(); radioTick(dt); recuTick(dt); } }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

@@ -74,7 +74,7 @@ const CREATURES = {
   spitter: { name: 'Escupidor',      hp: 35,  dmg: 7,  speed: 1.5, range: 5,   cd: 1.6, xp: 10, size: 0.5,  color: '#7f9a2e', minL: 2, ranged: true, drops: [['quitina', 0.5, 1, 2], ['colmillo', 0.25, 1, 1]] },
   golem:   { name: 'Gólem de roca',  hp: 180, dmg: 18, speed: 1.0, range: 1.4, cd: 1.6, xp: 30, size: 0.85, color: '#7d7468', minL: 4, drops: [['cristal', 0.35, 1, 1], ['stone', 1, 4, 8]] },
   // Jefes: viven en guaridas
-  queen:   { name: 'Reina de la colmena', boss: true, hp: 1500, dmg: 22, speed: 1.6, range: 1.8, cd: 1.2, xp: 400, size: 1.5, color: '#8b3f7a', summon: 'beetle' },
+  queen:   { name: 'Reina de la colmena', boss: true, hp: 1500, dmg: 22, speed: 1.6, range: 1.8, cd: 1.2, xp: 400, size: 1.5, color: '#8b3f7a' },
   colossus:{ name: 'Coloso de piedra',    boss: true, hp: 2600, dmg: 40, speed: 1.1, range: 2.2, cd: 2.2, xp: 600, size: 1.9, color: '#6f665b', slam: 3 },
   cavador: { name: 'El Cavador',          boss: true, hp: 850,  dmg: 24, speed: 2.2, range: 2.0, cd: 1.8, xp: 380, size: 1.8, color: '#7d5a40', slam: 3 },   // sorpresa del capítulo 5
 };
@@ -253,7 +253,7 @@ function generatePods() {
 function spawnCreature(k, x, y, L, extra) {
   const d = CREATURES[k];
   const hp = Math.round(d.hp * 1.15 * (1 + 0.5 * (L - 1)));
-  const c = { id: S.nextId++, k, x: wrapX(x), y: wrapY(y), hx: x, hy: y, L, hp, mh: hp, ang: rnd01() * 6.28, cd: 0, ...extra };
+  const c = { id: S.nextId++, k, x: wrapX(x), y: wrapY(y), hx: x, hy: y, L, hp, mh: hp, ang: rnd01() * 6.28, cd: 0, ...(d.boss ? { wake: 3 } : null), ...extra };
   S.creatures.push(c);
   return c;
 }
@@ -296,8 +296,6 @@ function spawnAround(dt) {
       if (wdist(h.x, h.y, l.x, l.y) > 16 || S.creatures.some((k) => k.lair === l.id)) continue;
       spawnCreature(l.b, l.x + 0.5, l.y + 0.5, l.L, { lair: l.id });
       for (let i = 0; i < 4; i++) spawnCreature(pickCreature(l.L), l.x + (rnd01() - 0.5) * 6, l.y + (rnd01() - 0.5) * 6, l.L, { lair: l.id, guard: true });
-      toast(`💀 <b>${CREATURES[l.b].name}</b> (nivel ${l.L}) despertó en su guarida.`);
-      sfx('alarm');
     }
     // Ruinas: tienen guardianes la primera vez que alguien se acerca
     for (const r of S.ruins) {
@@ -329,6 +327,7 @@ function creatureStep(c, dt, hs) {
   const d = CREATURES[c.k];
   c.cd -= dt;
   if (c.hitT) c.hitT = Math.max(0, c.hitT - dt);
+  if (d.boss && jefeStep(c, dt, hs)) return;
   // A quién persigue: el personaje más cercano dentro de su olfato
   const smell = d.boss ? 14 : 9 + (c.angry ? 6 : 0);
   let tgt = null, bd = smell;
@@ -356,13 +355,12 @@ function creatureStep(c, dt, hs) {
     if (c.cd <= 0) {
       c.cd = d.cd;
       c.atk = 0.25;
-      const dmg = d.dmg * (1 + 0.3 * (c.L - 1));
+      const dmg = d.dmg * (1 + 0.3 * (c.L - 1)) * (d.boss ? 0.7 : 1);   // el peligro de un jefe está en sus ataques
       if (d.ranged) shots.push({ x1: c.x, y1: c.y, x2: c.x + dx, y2: c.y + dy, t: 0, spit: true });
       if (d.slam) { spawnExplosion(c.x + Math.cos(c.ang) * 1.2, c.y + Math.sin(c.ang) * 1.2, 1.2); }
       // El daño lo calcula cada uno para su propio personaje
       for (const h of hs) if (h.me && wdist(c.x, c.y, h.x, h.y) <= reach + (d.slam ? 1.5 : 0.3)) hurtPlayer(dmg, d.name);
       if (tgt.folk) hurtFolk(tgt.folk, dmg / 90);
-      if (d.summon && rnd01() < 0.35 && S.creatures.length < 170 && !(NET.on && NET.role !== 'host')) spawnCreature(d.summon, c.x + (rnd01() - 0.5) * 2, c.y + (rnd01() - 0.5) * 2, c.L, { lair: c.lair, guard: true });
     }
     // Los jefes llegan más lejos que una espada: siguen acercándose, así también se los pelea de cerca
     if (!d.boss || dist <= reach - 0.8) return;
@@ -381,7 +379,7 @@ function creatureStep(c, dt, hs) {
 // Algo que se puede atacar: criatura, bicho o nido
 function targetsNear(x, y, r) {
   const out = [];
-  for (const c of S.creatures) { const d = wdist(x, y, c.x, c.y); if (d <= r + CREATURES[c.k].size * 0.5) out.push({ kind: 'c', o: c, d, x: c.x, y: c.y }); }
+  for (const c of S.creatures) { if (c.hid) continue; const d = wdist(x, y, c.x, c.y); if (d <= r + CREATURES[c.k].size * 0.5) out.push({ kind: 'c', o: c, d, x: c.x, y: c.y }); }
   for (const b of S.biters) { if (b.dead) continue; const d = wdist(x, y, b.x, b.y); if (d <= r + 0.3) out.push({ kind: 'b', o: b, d, x: b.x, y: b.y }); }
   const pvp = multiBase();
   for (const n of S.entities) { if (!isEnemyB(n) && !(pvp && n.type !== 'hub' && n.type !== 'lander' && isFoeE(n))) continue; const h = sizeOf(n.type) / 2, d = wdist(x, y, n.x + h, n.y + h); if (d <= r + h) out.push({ kind: 'n', o: n, d, x: n.x + h, y: n.y + h }); }
@@ -403,6 +401,7 @@ function hitTarget(t, dmg, byMe) {
   }
   if (t.kind === 'c') {
     const c = t.o;
+    if (c.stun > 0) dmg *= MAREO;
     c.hp -= dmg; c.hitT = 0.3; c.angry = true;
     if (NET.on && NET.role !== 'host' && byMe) netPush({ k: 'hc', id: c.id, d: Math.round(dmg) });
     if (c.hp <= 0 && !c.dead) killCreature(c, byMe);
@@ -432,6 +431,7 @@ function killCreature(c, byMe) {
   spawnSplat(c.x, c.y, d.color);
   sfx('splat', c.x, c.y);
   if (byMe) gainXp(d.xp * (1 + 0.5 * (c.L - 1)));
+  if (d.boss) jefeCae(c);
   S.kills = (S.kills || 0) + 1;
   // El botín lo decide el anfitrión (o el que juega solo)
   if (NET.on && NET.role !== 'host') return;
@@ -441,7 +441,7 @@ function killCreature(c, byMe) {
     if (l) { l.alive = false; l.at = S.playTime + 1800; }
     dropLoot(c.x, c.y, [['corazon', 1, 2, 3], ['cristal', 1, 3, 5], ['colmillo', 1, 4, 8]], c.L);
     dropGear(c.x, c.y, c.L, 2 + (rnd01() < 0.35 ? 1 : 0));
-    toast(`🏆 ¡Derrotaron a <b>${d.name}</b>! Dejó botín especial.`);
+    if (S.trofeos && S.trofeos[c.k] > 1) toast(`🏆 ¡Derrotaron a <b>${d.name}</b>! Dejó botín especial.`);   // la primera vez sale el cartel del trofeo
     return;
   }
   dropLoot(c.x, c.y, d.drops, c.L);
@@ -738,6 +738,7 @@ function updateRpg(dt) {
   const hs = folkOn() ? [...heroes(), ...S.folk.list.filter((v) => !v.away && !v.in).map((v) => ({ x: v.x, y: v.y, folk: v }))] : heroes();
   for (const c of S.creatures.slice()) if (!c.dead) creatureStep(c, dt, hs);
   for (const c of S.creatures) if (c.atk) c.atk = Math.max(0, c.atk - dt);
+  stepCharcos(dt);
   updateWeapons(dt);
   if (!playerOn()) return;
   suitStep(dt);
