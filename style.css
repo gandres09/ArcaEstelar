@@ -406,7 +406,8 @@ textarea {
   #era { display: none; }
   #ship-mini { max-width: none; }
   /* En el celular el panel lateral arranca cerrado */
-  #side { display: none; top: calc(96px + env(safe-area-inset-top, 0px)); left: 8px; width: auto; max-height: calc(100vh - 200px); }
+  /* Empieza donde termina la barra de arriba, que puede tener dos o tres renglones (--topbar-end la mide main.js) */
+  #side { display: none; top: calc(var(--topbar-end, 96px) + 6px); left: 8px; width: auto; max-height: calc(100vh - var(--topbar-end, 96px) - 110px); }
   body.side-open #side { display: block; }
   #inspector { width: auto; right: 8px; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); max-height: 45vh; }
   #confirm { width: calc(100vw - 16px); }
@@ -573,7 +574,7 @@ img { -webkit-user-drag: none; }
   #menu-buttons button { padding: 4px 9px; font-size: 15px; }
   #era { display: none; }
   .chip, .btn-chip { padding: 2px 7px; font-size: 11.5px; }
-  #side { top: calc(48px + var(--st)); max-height: calc(100vh - 140px); max-height: calc(100dvh - 140px); width: 240px; }
+  #side { top: calc(var(--topbar-end, 48px) + 4px); max-height: calc(100vh - var(--topbar-end, 48px) - 76px); max-height: calc(100dvh - var(--topbar-end, 48px) - 76px); width: 240px; }
   #toolbar { bottom: calc(4px + var(--sb)); padding: 3px; gap: 3px; }
   .tool { width: 50px; font-size: 9px; padding: 2px 1px; }
   .tool img { width: 24px; height: 24px; }

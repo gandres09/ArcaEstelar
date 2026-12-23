@@ -348,9 +348,9 @@ function updateInventory() {
     const near = nearStorage();
     $('storage-note').textContent = near ? '📡 Tenés señal de la Nave: construís y fabricás con lo guardado ahí, sin sacarlo. Tocá un objeto para pasarlo de un lado al otro.' : 'Sin señal de la Nave: construís solo con lo que llevás en la mochila. Acercate a la Nave o a una antena.';
     $('storage-note').classList.toggle('ok', near);
-    updateCraftUI();
     updatePersonalRequests();
   }
+  updateCraftUI();
 }
 
 // Pasar objetos entre la mochila y la Nave (solo cerca de la Nave)
@@ -370,7 +370,7 @@ function transferItem(k, toHub) {
 
 let craftHtml = '';
 function updateCraftUI() {
-  const p = S.player;
+  const queue = craftQueue();
   let h = '<div class="picker">';
   for (const id of handRecipes()) {
     const r = RECIPES[id];
@@ -379,9 +379,9 @@ function updateCraftUI() {
     h += `<button type="button" class="pick craft-btn" data-craft="${id}" ${ok ? '' : 'disabled'} title="${ITEMS[r.out].name}${r.n > 1 ? ' ×' + r.n : ''}: ${ins} (${r.time} s)">${itemImg(r.out)}</button>`;
   }
   h += '</div>';
-  if (p.craft.length) {
-    const c = p.craft[0];
-    h += `<div class="craft-queue">${p.craft.slice(0, 8).map((q, i) => `<button type="button" class="pick" data-cancel="${i}" title="Cancelar">${itemImg(RECIPES[q.id].out, 'ico-s')}</button>`).join('')}${p.craft.length > 8 ? `<span class="muted small">+${p.craft.length - 8}</span>` : ''}</div>` +
+  if (queue.length) {
+    const c = queue[0];
+    h += `<div class="craft-queue">${queue.slice(0, 8).map((q, i) => `<button type="button" class="pick" data-cancel="${i}" title="Cancelar">${itemImg(RECIPES[q.id].out, 'ico-s')}</button>`).join('')}${queue.length > 8 ? `<span class="muted small">+${queue.length - 8}</span>` : ''}</div>` +
       bar(1 - c.t / RECIPES[c.id].time);
   }
   if (h !== craftHtml) { craftHtml = h; $('craft').innerHTML = h; }
@@ -439,6 +439,7 @@ function currentHint() {
     }
     return 'Con 3 placas de hierro, 3 engranajes (hacelos a mano) y 5 piedras armá un <b>Taladro</b> sobre el hierro, con un horno delante de su flecha, y cargale carbón. ¡Ya no vas a tener que extraer a mano!';
   }
+  if (!playerOn() && !countType('miner') && !countType('eminer') && (S.inv.gear || 0) < 3) return 'Los taladros llevan engranajes: hacé <b>3 engranajes</b> en <b>Fabricar a mano</b> (📦 Inventario), con 2 placas de hierro cada uno.';
   if (!hasMinerOn('iron_ore')) return 'Elegí el <b>Taladro</b> y ponelo sobre el mineral de hierro (gris azulado). Girá la flecha para que apunte a donde va el mineral.';
   if (S.entities.some((e) => e.type === 'miner' && !e.fuel && e.burn <= 0 && !e.depleted)) return 'Hay un <b>Taladro</b> sin combustible: tocalo y usá <b>Cargar carbón</b> (1 carbón = 8 minerales), o poné un brazo que le lleve carbón.';
   if (!countType('furnace') && !countType('efurnace')) return 'Poné un <b>Horno</b> justo delante de la flecha del taladro.';

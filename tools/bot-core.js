@@ -686,6 +686,11 @@
   };
   // Extracción a mano (como hace un jugador al principio): piedra y carbón si faltan
   let handTile = null, handTimer = 0;
+  // Engranajes a mano hasta tener la primera ensambladora (como un jugador en modo clásico)
+  function handCraft() {
+    if (S.entities.some((e) => e.type === 'assembler' && e.recipe === 'gear') || craftQueue().length) return;
+    if ((S.inv.gear || 0) < 20) craft('gear', 1);
+  }
   function handMine(dt) {
     const need = ['stone', 'coal', 'iron_ore'].find((k) => (k === 'stone' && ((want.stone || 0) > (S.inv.stone || 0) || (S.inv.stone || 0) < 10)) ||
       (k === 'coal' && (S.inv.coal || 0) < 5 && !BOT.lines.some((l) => l.ore === 'coal')));
@@ -707,6 +712,7 @@
     while (S.playTime < end && !BOT.launched) {
       update(dt);
       handMine(dt);
+      handCraft();
       if (S.playTime - lastFeed >= 1) { lastFeed = S.playTime; feedAll(); shipStep(); }
       if (S.playTime - lastAssign >= 15) {
         lastAssign = S.playTime;

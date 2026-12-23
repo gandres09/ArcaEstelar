@@ -38,6 +38,9 @@ Tiene: 3 etapas con final, Luna y Vulcano, personaje con nivel y equipo, 7 espec
 **Regla:** no mencionar Factorio ni otros juegos en ningún texto (se sacaron todas las menciones a pedido del dueño).
 
 ### Últimos cambios
+- Modo Clásico: ahora se puede **fabricar a mano** (`player.js`: `craftQueue`, `updateCraft`); antes faltaban engranajes y no se podía avanzar.
+- Celular: el panel del inventario empieza debajo de la barra de arriba (`--topbar-end`, la mide `main.js`).
+- `tools/bot-core.js` fabrica engranajes a mano al principio (el bot se quedaba trabado).
 - Botón ⚔️ Auto / 🎯 Manual para el ataque automático (`rpg.js`: `autoAttack`, `toggleAutoAttack`, `pickAtkTarget`).
 - Marca 💀 en el mapa donde moriste (`markers.js`: `markDeath`).
 - Botón para ocultar investigaciones ya hechas (`ui.js`: `hideDoneTechs`).
@@ -67,4 +70,5 @@ Tiene: 3 etapas con final, Luna y Vulcano, personaje con nivel y equipo, 7 espec
 1. Editar y probar.
 2. Commit y `git push origin main` → GitHub Pages actualiza el juego y Actions arma la app sola.
 3. Para el artefacto de Claude: armar la página desde `index.html` sin las líneas de meta/manifest/íconos y publicar los JS que cambiaron.
-4. Si cambian tecnologías, edificios o mascotas, regenerar el sitio: extraer datos con `tools/sitio/extraer-datos.mjs` y correr `tools/sitio/generar.py <datos.json> <carpeta del repo gandres09.github.io>`.
+4. Rehacer `itchio/arca-estelar-web.zip` con los mismos archivos que ya trae (index, estilos, `js/`, íconos).
+5. Si cambian tecnologías, edificios o mascotas, regenerar el sitio: extraer datos con `tools/sitio/extraer-datos.mjs` y correr `tools/sitio/generar.py <datos.json> <carpeta del repo gandres09.github.io>`.

@@ -172,6 +172,7 @@ function startNewGame(seed, peaceful, character = true, opts = null) {
   const sz = (opts && MAP_SIZES[opts.size]) || MAP_SIZE;
   setMapSize(sz[0], sz[1]);
   S = newState(seed, peaceful, character);
+  classicQueue = [];
   S.powerRules = 1;
   S.mapGen = 8;
   S.mapOpts = opts || defaultMapOpts();
@@ -316,6 +317,13 @@ async function init() {
   } catch (_) { /* sin almacenamiento */ }
   buildInventory();
   updateUI();
+
+  // En el celular la barra de arriba cambia de alto: el panel del inventario va justo debajo
+  const topbar = $('topbar');
+  const measureTopbar = () => document.documentElement.style.setProperty('--topbar-end', Math.ceil(topbar.getBoundingClientRect().bottom) + 'px');
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(measureTopbar).observe(topbar);
+  window.addEventListener('resize', measureTopbar);
+  measureTopbar();
 
   $('btn-research').addEventListener('click', () => openModal('research'));
   $('pocket').addEventListener('click', (ev) => { const b = ev.target.closest('[data-item]'); if (b) transferItem(b.dataset.item, true); });
