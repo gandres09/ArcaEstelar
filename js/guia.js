@@ -378,8 +378,13 @@ const RADIO = [
   ['cap7', cap(7), 'mal', 'Pueden bajar, pero no a un planeta con este aire. Antes de despertarlos hay que limpiarlo.'],
   ['luna', () => S.surface === 'moon', 'ok', 'La Luna. Sin viento y sin bichos. La señal tarda un segundo en llegar, así que no te apures.'],
   ['vulcano', () => S.surface === 'vulcan', 'mal', 'Vulcano. Todo lo que ves naranja quema. Lo que no ves naranja, también.'],
-  ['cap8', cap(8), 'feliz', 'El aire está limpio. Abrí las primeras cápsulas. Preguntaron quién construyó todo esto y les dije tu nombre.'],
-  ['cap9', cap(9), 'feliz', 'El Arca salió. Los llevás a todos. Yo me quedo a cuidar la luz, por si alguien más se cae.'],
+  ['cap8', cap(8), 'feliz', 'El aire está limpio. Ahora sí pueden bajar. Construí una plaza donde aterricen las cápsulas, que yo les marco el camino.'],
+  ['desp1', () => despTandas() >= 1, 'feliz', 'Bajaron las primeras cincuenta y dos personas. Preguntaron quién construyó todo esto y les dije tu nombre.'],
+  ['desp5', () => despTandas() >= 5, 'ok', 'La Constancia. La busqué en mis registros: su última señal viene de otro sol. El Arca puede llegar hasta ahí.'],
+  ['desp6', () => allAwake(), 'feliz', 'Se apagó la última luz de arriba. Trescientas doce. Me quedé sin nadie a quien cuidar dormido, y es la mejor noticia que tuve.'],
+  ['arcalista', () => stageOf() === 3 && arkDone() && allAwake(), 'ok', 'El Arca está lista. No hay apuro: despedite de quien quieras y después tocá el Dique.'],
+  ['finida', () => S.fin === 'ida', 'feliz', 'Volviste. Te guardé el lugar y dejé la luz prendida.'],
+  ['finquedar', () => S.fin === 'quedar', 'feliz', 'El Arca va bien. Todas las noches mandan saludos para {perro}.'],
 ];
 const radio = { queue: [], on: null, n: 0, t: 0, wait: 0 };
 

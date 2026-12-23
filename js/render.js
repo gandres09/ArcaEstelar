@@ -1513,7 +1513,7 @@ function lightRadius(e) {
     case 'lamp': return e.lit ? 7 : 0;
     case 'hub': return 6;
     case 'shipyard': return 5;
-    case 'starport': return 7;
+    case 'starport': case 'pista': return 7;
     case 'fusion_plant': return 4;
     case 'uplink': return 2;
     case 'furnace': case 'efurnace': case 'generator': case 'boiler': return e.active ? 1.6 : 0;
@@ -1770,7 +1770,7 @@ function drawWorld(ctx, vx0, vy0, vx1, vy1, lod, rdt) {
     }
     drawWeapons(ctx, time);
   }
-  if (!lod) drawSurprise(ctx, time);
+  if (!lod) { drawSurprise(ctx, time); drawLanding(ctx); }
   drawAdventure(ctx, vx0, vy0, vx1, vy1, lod, time);
   drawTrains(ctx, lod);
   if (!lod && playerOn() && S.player.pet && !S.player.pet.gone) drawPet(ctx, S.player.pet, true);
@@ -1980,9 +1980,9 @@ function g_reach(g, p) {
 
 // --------------------------- Despegue ---------------------------
 
-function startLaunch(yard) {
-  netPush({ k: 'L', x: yard.x, y: yard.y });
-  launchAnim = { yard, t: 0 };
+function startLaunch(yard, fin) {
+  netPush({ k: 'L', x: yard.x, y: yard.y, fin });
+  launchAnim = { yard, t: 0, fin };
   sfx('launch');
   const h = sizeOf(yard.type) / 2;
   view.x = (yard.x + h) * TILE;
@@ -2010,10 +2010,7 @@ function updateLaunch(dt) {
     particles.length = 0;
     for (const k in y.parts) y.parts[k] = 0;
     if (y.type === 'starport') {
-      S.arkLaunched = (S.arkLaunched || 0) + 1;
-      if (stageOf() < 4) { S.stage = 4; S.stageTimes = S.stageTimes || {}; S.stageTimes[3] = S.playTime; }
-      save();
-      showWin(true);
+      finishArk(a.fin);
     } else {
       S.launched = (S.launched || 0) + 1;
       if (!S.launchTime) S.launchTime = S.playTime;

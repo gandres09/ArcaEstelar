@@ -17,7 +17,8 @@ const PERKS = {
 };
 const perk = (k) => !!(S.perks && S.perks[k]);
 const winPerk = (k) => { (S.perks || (S.perks = {}))[k] = 1; };
-function perkMult(e) {
+const perkMult = (e) => perkOnly(e) * despMult(e);
+function perkOnly(e) {
   if (!S.perks) return 1;
   const k = kindOf(e.type);
   if (k === 'miner' || k === 'eminer') return S.perks.cavador ? 1.12 : 1;

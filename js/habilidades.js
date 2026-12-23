@@ -206,7 +206,7 @@ function hullOf(pts) {
 // --------------------------- Puntos y efectos ---------------------------
 
 function treeOf(p) { return p.tree || (p.tree = []); }
-const treePoints = (p) => ((p.lvl || 1) - 1) * POINTS_LEVEL + CHAPTERS.filter(chapterDone).length * POINTS_CHAPTER + townLevel() * TOWN_STARS;
+const treePoints = (p) => ((p.lvl || 1) - 1) * POINTS_LEVEL + CHAPTERS.filter(chapterDone).length * POINTS_CHAPTER + townLevel() * TOWN_STARS + (allAwake() ? 6 : 0);
 const treeFree = (p) => Math.max(0, treePoints(p) - treeOf(p).length);
 
 // Suma de todo lo aprendido. Se recalcula solo cuando cambia la lista (siempre se reemplaza entera)

@@ -69,12 +69,18 @@ const CHAPTERS = [
     { id: 'nidos', name: 'Dejá el mapa sin nidos', test: () => stageOf() >= 3 || (stageOf() === 2 && countOf('nest') === 0), give: { processor: 30 } },
     { id: 'limpio', name: 'Aire limpio durante 5 minutos', test: () => stageOf() >= 3, prog: () => [Math.min(CLEAN_TIME, S.cleanTime || 0), CLEAN_TIME], give: { circuit: 200 } },
   ] },
+  { name: 'Trescientas doce luces', icon: '🛰️', intro: 'Arriba duermen 312 personas. Ya hay aire, comida y techo: es hora de que bajen.', prize: '🧑‍🚀 Traje Tripulación', missions: [
+    { id: 'plaza', name: 'Construí la Plaza de aterrizaje', test: () => despTandas() > 0 || countOf('pista') > 0, give: { steel: 100 } },
+    { id: 'bajan1', name: 'Que bajen las primeras 52 personas', test: () => despTandas() >= 1, give: { plastic: 100 } },
+    { id: 'bajan3', name: 'Llegá a 156 personas despiertas', test: () => despTandas() >= 3, prog: () => [despTandas() * TANDA, 3 * TANDA], give: { gear: 150 } },
+    { id: 'bajan6', name: 'Despertá a las 312', test: () => allAwake(), prog: () => [despTandas() * TANDA, DURMIENTES], give: { processor: 40 } },
+  ] },
   { name: 'Más allá de las estrellas', icon: '🌌', intro: 'El Arca espera. El último viaje se construye entre dos mundos.', prize: '👑 Traje Dorado y Nave De lujo', missions: [
     { id: 'superc', name: 'Investigá Superconductores', ...mTech('superconductors'), give: { processor: 40 } },
     { id: 'dique', name: 'Construí el Dique estelar', test: () => stageOf() >= 4 || countOf('starport') > 0, give: { steel: 200 } },
     { id: 'pedidos3', name: 'Entregá 3 pedidos del Arca', ...mOrders(3), give: { processor: 50 } },
     { id: 'pedidos6', name: 'Entregá 6 pedidos del Arca', ...mOrders(6), give: { processor: 80 } },
-    { id: 'arca', name: 'Escapá del sistema solar', test: () => stageOf() >= 4, give: {} },
+    { id: 'arca', name: 'Despedí al Arca', test: () => stageOf() >= 4, give: {} },
   ] },
 ];
 
@@ -89,7 +95,11 @@ function chapterIdx() { const i = CHAPTERS.findIndex((c) => !chapterDone(c)); re
 
 const CAP_KEY = 'arca-capitulos';
 let capsWon = 0;
-try { capsWon = +localStorage.getItem(CAP_KEY) || 0; } catch (_) { /* nada */ }
+try {
+  capsWon = +localStorage.getItem(CAP_KEY) || 0;
+  // Antes había 9 capítulos: el del Arca pasó a ser el 10 y nadie pierde sus premios
+  if (!localStorage.getItem(CAP_KEY + '-v')) { if (capsWon === 9) localStorage.setItem(CAP_KEY, String(capsWon = 10)); localStorage.setItem(CAP_KEY + '-v', '2'); }
+} catch (_) { /* nada */ }
 const chapterWon = (n) => capsWon >= n;
 function winChapter(n) {
   if (n <= capsWon) return;
@@ -203,7 +213,7 @@ function renderMissions(force) {
     h += `<details class="cap${n === c.missions.length ? ' done' : ''}${open ? ' on' : ''}"${open ? ' open' : ''}><summary><span class="cap-ico">${c.icon}</span><span class="grow"><b>${i + 1}. ${c.name}</b><span class="bar"><span style="width:${100 * n / c.missions.length}%"></span></span></span><span class="small muted">${n}/${c.missions.length}</span></summary>
       <p class="muted small">${c.intro}</p>${c.missions.map((m) => missionRow(m)).join('')}<p class="small cap-prize">🎁 Al completarlo: <b>${c.prize}</b></p></details>`;
   });
-  h = perksHtml() + h;
+  h = perksHtml() + finalesHtml() + h;
   if (!force && h === missionsHtml) return;
   // Al refrescar se respeta lo que la persona abrió o cerró
   const box = $('misiones-body'), was = force ? null : [...box.querySelectorAll('details')].map((d) => d.open);

@@ -28,15 +28,19 @@ Si sos Claude: leé este archivo entero antes de empezar.
 Juego de fábricas, automatización y supervivencia en JavaScript puro (scripts clásicos que comparten variables globales, sin bundler).
 Archivos principales en `js/`: `data.js` (ítems, edificios, recetas, tecnologías), `sim.js`, `render.js`, `ui.js`, `input.js`,
 `player.js`, `rpg.js` (combate, criaturas, jefes), `pet.js` (mascotas), `guardarropa.js` (estilos, velocidad, regalo),
-`habilidades.js` (árbol de habilidades), `misiones.js` (capítulos, misiones y premios), `edificios.js`, `suelo.js`, `iconos.js` (dibujos), `ambiente.js` (luces, nubes, chispas, cables prolijos), `audio.js` (música y sonidos hechos por código),
+`habilidades.js` (árbol de habilidades), `final.js` (la gente en órbita y los finales), `misiones.js` (capítulos, misiones y premios), `edificios.js`, `suelo.js`, `iconos.js` (dibujos), `ambiente.js` (luces, nubes, chispas, cables prolijos), `audio.js` (música y sonidos hechos por código),
 `online.js` + `p2p.js` + `server.js` (multijugador), `factions.js` (bases aliadas/enemigas), `surfaces.js` (planetas), `moon.js`, `vulcan.js`, `markers.js`, `weather.js`.
 
-Tiene: 3 etapas con final, Luna y Vulcano, personaje con nivel y equipo, 7 especies de mascota, multijugador por código de sala
-(PeerJS) o servidor dedicado, guardarropa, 9 capítulos de misiones y un regalo gratis cada 8 minutos.
+Tiene: 3 etapas con dos finales, Luna y Vulcano, personaje con nivel y equipo, 7 especies de mascota, multijugador por código de sala
+(PeerJS) o servidor dedicado, guardarropa, 10 capítulos de misiones y un regalo gratis cada 8 minutos.
 
 **Regla:** no mencionar Factorio ni otros juegos en ningún texto (se sacaron todas las menciones a pedido del dueño).
 
 ### Últimos cambios
+- **El final** (`final.js`; pedido de Andy: "que den ganas de llegar"): capítulo 9 nuevo, "Trescientas doce luces". Con el aire limpio se construye la **Plaza de aterrizaje** (`pista`) y la gente en órbita baja en 6 tandas de 52 (`TANDAS`, `S.desp`): cada una pide cosas de la fábrica, deja una ventaja para siempre y se queda a vivir en la plaza. El Arca pasó a ser el capítulo 10 y no sale hasta que estén los 312 despiertos.
+  - Al despegar se elige entre dos finales (`FINALES`: `ida` y `quedar`; vistos en `S.finals`). Se vuelve al Dique para ver el otro, y desde Misiones se ven de nuevo.
+  - Las escenas (`SCENES`, `SCENE_ART`) usan la pantalla de la caída (`INTRO.scene`); cada frase espera Continuar. También hay una al llegar a la órbita. En una sala el mundo sigue mientras tanto.
+  - Premios por capítulo: quien tenía 9 pasa a 10 una sola vez (`arca-capitulos-v`), así nadie pierde el traje dorado. Una partida vieja terminada tiene el capítulo 9 para jugar.
 - **Fábrica, árbol y aldea se necesitan** (`aldea.js`; pedido de Andy):
   - Oficio `operar`: la gente atiende máquinas y las acelera (`operMult`, `operBonus`). Desde la ficha de una máquina se pide que la atiendan primero.
   - `KITS`: herramientas, ropa y radio que salen de la fábrica y se le dan a cada persona.

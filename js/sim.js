@@ -814,7 +814,7 @@ function techAvailable(id) {
   if (TECHS[id].character && !S.character) return false;
   return (TECHS[id].infinite || !S.techs[id]) && TECHS[id].req.every((r) => S.techs[r]) && stageOf() >= (TECHS[id].stage || 1);
 }
-function labSpeedMult() { return (1 + 0.1 * infLevel('inf_lab')) * (1 + folkFx().lab) * perkLab(); }
+function labSpeedMult() { return (1 + 0.1 * infLevel('inf_lab')) * (1 + folkFx().lab) * perkLab() * (despTandas() >= 3 ? 1.1 : 1); }
 
 function setResearch(id) {
   if (!techAvailable(id)) return;
@@ -1281,7 +1281,7 @@ function update(dt) {
         if (e.filters <= 0 && e.left <= 0) break;
         const sp = drawPower(e, def.power);
         if (sp < 0.1) break;
-        e.rate = purify(e.x + 1, e.y + 1, def.absorb * sp * dt) / dt;
+        e.rate = purify(e.x + 1, e.y + 1, def.absorb * (despTandas() >= 1 ? 1.5 : 1) * sp * dt) / dt;
         e.left -= e.rate * dt;
         if (e.left <= 0 && e.filters > 0) { e.filters--; e.left += FILTER_LIFE; }
         e.active = e.rate > 0.05;
@@ -1370,7 +1370,7 @@ function shipProgress(type = stageOf() >= 3 ? 'starport' : 'shipyard') {
   if (type === 'starport') {
     // Pedidos completos + lo que va del pedido actual
     let frac = arkOrderIdx();
-    if (!arkDone()) { const n = ARK_ORDERS[arkOrderIdx()].need; let h = 0, t = 0; for (const k in n) { t += n[k]; h += Math.min(n[k], S.inv[k] || 0); } frac += 0.99 * h / t; }
+    if (!arkDone()) { const n = arkOrderNow().need; let h = 0, t = 0; for (const k in n) { t += n[k]; h += Math.min(n[k], S.inv[k] || 0); } frac += 0.99 * h / t; }
     return { yard, have: frac, need: ARK_ORDERS.length, frac: frac / ARK_ORDERS.length };
   }
   const needs = type === 'starport' ? ARK : SHIP;
@@ -1592,7 +1592,7 @@ function heatStep(dt) {
 const MK_MAX = 3;
 const MK_BONUS = 0.35;   // +35 % por nivel
 const MK_TECH = { 2: 'mk2', 3: 'mk3' };
-const MK_SKIP = new Set(['road', 'hub', 'lander', 'moonpad', 'vulcanpad', 'shipyard', 'starport', 'landfill', 'rail', 'signal', 'chainsignal', 'station', 'train', 'pipe', 'fluidtank', 'sensor', 'lamp', 'armory', 'nest', 'worm', 'constant', 'arith', 'decider', 'heatpipe', 'reactor', 'concrete_floor', 'refined_floor', 'landmine']);
+const MK_SKIP = new Set(['pista', 'road', 'hub', 'lander', 'moonpad', 'vulcanpad', 'shipyard', 'starport', 'landfill', 'rail', 'signal', 'chainsignal', 'station', 'train', 'pipe', 'fluidtank', 'sensor', 'lamp', 'armory', 'nest', 'worm', 'constant', 'arith', 'decider', 'heatpipe', 'reactor', 'concrete_floor', 'refined_floor', 'landmine']);
 const MK_TYPES = new Set(Object.keys(BUILDINGS).filter((k) => !MK_SKIP.has(k) && !BUILDINGS[k].vehicle && !BUILDINGS[k].hidden));
 const mkMult = (e) => 1 + MK_BONUS * (((e && e.mk) || 1) - 1);
 const MK_ROMAN = ['', 'Mk1', 'Mk2', 'Mk3'];
@@ -1632,13 +1632,13 @@ function mkUpgrade(e) {
 // Entregar el pedido actual del Arca (con el botón): se paga todo junto y pasa al siguiente
 function arkCanDeliver() {
   if (arkDone()) return false;
-  const need = ARK_ORDERS[arkOrderIdx()].need;
+  const need = arkOrderNow().need;
   for (const k in need) if (avail(k) < need[k]) return false;
   return true;
 }
 function arkDeliver(e) {
   if (!e || e.type !== 'starport' || arkDone()) return false;
-  const o = ARK_ORDERS[arkOrderIdx()];
+  const o = arkOrderNow();
   if (!arkCanDeliver()) { toast(`Te falta: ${missingText(o.need)}`); return false; }
   for (const k in o.need) takeItem(k, o.need[k]);
   S.arkOrder = arkOrderIdx() + 1;
@@ -1646,7 +1646,7 @@ function arkDeliver(e) {
   sfx('research');
   netPush({ k: 'ao', n: S.arkOrder });
   if (arkDone()) toast('🚀 ¡Entregaste todos los pedidos de la Nave! El Arca estelar está lista para despegar.');
-  else { const nx = ARK_ORDERS[arkOrderIdx()]; toast(`${o.icon} Entregaste <b>${o.name}</b>. Siguiente pedido: ${nx.icon} <b>${nx.name}</b>.`); }
+  else { const nx = arkOrderNow(); toast(`${o.icon} Entregaste <b>${o.name}</b>. Siguiente pedido: ${nx.icon} <b>${nx.name}</b>.`); }
   return true;
 }
 

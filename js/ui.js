@@ -19,7 +19,7 @@ const KEY_GROUPS = [
   ['wall', 'gate', 'turret', 'flameturret', 'laser', 'artillery'],
 ];
 const keyOf = (type) => { const i = KEY_GROUPS.findIndex((g) => g.includes(type)); return i < 0 ? '' : i === 9 ? 0 : i + 1; };
-const MODALS = ['help', 'research', 'stats', 'win', 'menu', 'newgame', 'ach', 'online', 'planos', 'gear', 'misiones', 'ropero', 'regalo', 'arbol', 'opciones', 'vida', 'sorpresa'];
+const MODALS = ['help', 'research', 'stats', 'win', 'menu', 'newgame', 'ach', 'online', 'planos', 'gear', 'misiones', 'ropero', 'regalo', 'arbol', 'opciones', 'vida', 'sorpresa', 'adios'];
 
 // --------------------------- Íconos ---------------------------
 
@@ -405,7 +405,8 @@ function currentHint() {
   const st = stageOf();
   if (S.surface === 'vulcan') return '🌋 <b>Estás en Vulcano.</b> Poné una <b>bomba de agua</b> al lado de la lava para sacar lava, y con calcita la <b>Fundición</b> hace placas. El <b>tungsteno</b> va al horno o a la ensambladora (carburo). Llevá todo al módulo: llega a la Nave. Para volver, tocá el módulo.';
   if (S.surface === 'moon') return '🌙 <b>Estás en la Luna.</b> Poné taladros sobre el <b>regolito</b> y fundilo en aleación lunar; el <b>Helio-3</b> está lejos del módulo. Llevá todo al <b>Módulo lunar</b>: llega a la Nave. Para volver, tocá el módulo.';
-  if (st >= 4) return '🌌 ¡El Arca salió del sistema solar! Ganaste. Podés seguir jugando todo lo que quieras.';
+  if (st >= 3 && !allAwake()) return awakeHint();
+  if (st >= 4) return S.finals && S.finals.ida && S.finals.quedar ? 'El Arca llegó y viste los dos finales. La fábrica sigue siendo tuya: quedan logros, investigaciones infinitas y la aldea.' : 'El Arca partió. Podés seguir jugando todo lo que quieras, y si volvés al <b>Dique estelar</b> hay otro final.';
   if (st === 3) {
     const sp = shipProgress('starport');
     if (!S.techs.superconductors) return '<b>Etapa 3: escapar del sistema solar.</b> Investigá <b>Superconductores</b> (cobre + titanio + lubricante en la planta química) para empezar la cadena del Arca.';
@@ -413,7 +414,7 @@ function currentHint() {
     if (!S.techs.starship) return 'Seguí investigando hasta el <b>Arca estelar</b>: Fusión → Motor de curvatura → Arca. La <b>Planta de fusión</b> da 8 MW limpios.';
     if (!sp.yard) return 'Construí el <b>Dique estelar</b> (7×7) para armar el Arca.';
     if (shipReady(sp.yard)) return '¡El Arca está completa! Tocá el Dique estelar y apretá <b>Despegar</b>.';
-    { const o = ARK_ORDERS[arkOrderIdx()]; return `📋 Pedido ${arkOrderIdx() + 1} de ${ARK_ORDERS.length} de la Nave: ${o.icon} <b>${o.name}</b> — ${Object.entries(o.need).map(([k, n]) => `${n} ${ITEMS[k].name.toLowerCase()}`).join(', ')}. Cuando lo tengas en la Nave, tocá el <b>Dique estelar</b> y apretá <b>Entregar pedido</b>.${o.need.helio3 || o.need.aleacion_lunar ? ' Esto se consigue en la <b>Luna</b>.' : ''}`; }
+    { const o = arkOrderNow(); return `📋 Pedido ${arkOrderIdx() + 1} de ${ARK_ORDERS.length} de la Nave: ${o.icon} <b>${o.name}</b> — ${Object.entries(o.need).map(([k, n]) => `${n} ${ITEMS[k].name.toLowerCase()}`).join(', ')}. Cuando lo tengas en la Nave, tocá el <b>Dique estelar</b> y apretá <b>Entregar pedido</b>.${o.need.helio3 || o.need.aleacion_lunar ? ' Esto se consigue en la <b>Luna</b>.' : ''}`; }
   }
   if (st === 2) {
     const c = cleanupProgress();
@@ -919,18 +920,19 @@ function inspectorContent(e) {
       h += row('Máquinas alcanzadas', n) + (e.modules && e.modules.length ? powerRow(e) : '<p class="muted small">Ponele módulos de velocidad o eficiencia (los de productividad no sirven en el faro).</p>');
       break;
     }
+    case 'pista': h += pistaHtml(); break;
     case 'shipyard': case 'starport': {
       const needs = shipNeeds(e);
       if (e.type === 'starport') {
         h += `<p>📋 <b>Pedidos de la Nave</b> para armar el Arca: ${arkOrderIdx()} de ${ARK_ORDERS.length} entregados.</p>`;
         h += '<div class="ark-orders">' + ARK_ORDERS.map((o, i) => `<span class="${i < arkOrderIdx() ? 'ok' : i === arkOrderIdx() ? 'cur' : 'muted'}" title="${o.name}">${o.icon}</span>`).join('') + '</div>';
         if (!arkDone()) {
-          const o = ARK_ORDERS[arkOrderIdx()];
+          const o = arkOrderNow();
           h += `<p><b>${o.icon} ${o.name}</b><br><span class="muted small">${o.desc}</span></p>`;
           for (const k in o.need) { const have = Math.floor(avail(k)); h += `<div class="row">${itemLabel(k)}<span class="${have >= o.need[k] ? 'ok' : ''}">${have} / ${o.need[k]}</span></div>` + bar(have / o.need[k]); }
           h += '<p class="muted small">Se paga con lo que hay en la Nave (y tu mochila) cuando aprietes el botón: así podés usar esas cosas en otra cosa hasta que decidas entregar.</p>';
           h += `<div class="actions"><button type="button" class="primary" data-act="arkpay" ${arkCanDeliver() ? '' : 'disabled'}>📦 Entregar pedido</button></div>`;
-        } else h += '<div class="actions"><button type="button" class="primary" data-act="launch">🚀 ¡Despegar!</button></div>';
+        } else h += (allAwake() ? '' : `<p>El Arca está lista, pero todavía hay ${DURMIENTES - despTandas() * TANDA} personas durmiendo en órbita. Bajan en la <b>Plaza de aterrizaje</b>.</p>`) + `<div class="actions"><button type="button" class="primary" data-act="launch" ${allAwake() ? '' : 'disabled'}>🚀 ¡Despegar!</button></div>`;
         break;
       }
       h += '<p>Piezas de la nave:</p>';
@@ -1241,7 +1243,7 @@ function inspectorAct(act, v) {
   const e = inspected;
   if (!e) return;
   // Mover objetos o desarmar exige estar cerca
-  const NEEDS_REACH = ['arkpay', 'travel', 'remove', 'transfer', 'mod', 'unmod', 'tfuel', 'tremove'];
+  const NEEDS_REACH = ['tanda', 'arkpay', 'travel', 'remove', 'transfer', 'mod', 'unmod', 'tfuel', 'tremove'];
   if (LOAD_ACTS.has(act) && !isVehicle(e.type) && !inReach(Math.floor(e.x), Math.floor(e.y))) { goAndDo(e, act, v); return; }
   if (NEEDS_REACH.includes(act) && !inReach(Math.floor(e.x), Math.floor(e.y))) {
     toast('Está lejos: el personaje va para allá.');
@@ -1268,6 +1270,7 @@ function inspectorAct(act, v) {
     case 'mkup': mkUpgrade(e); break;
     case 'mkall': mkUpgradeAll(e); break;
     case 'arkpay': arkDeliver(e); break;
+    case 'tanda': if (callTanda()) closeInspector(); break;
     case 'travel': travel(v); return;
     case 'rotate': rotateEntity(e, 1); break;
     case 'remove': removeEntity(e); closeInspector(); updateUI(); return;
@@ -1340,7 +1343,7 @@ function inspectorAct(act, v) {
       break;
     }
     case 'launch':
-      if (shipReady(e)) { closeInspector(); startLaunch(e); }
+      if (e.type === 'starport') askFinal(e); else if (shipReady(e)) { closeInspector(); startLaunch(e); }
       return;
   }
   if (e.type !== 'train') netTouch(e);   // en línea: los demás ven el cambio
@@ -1590,7 +1593,8 @@ function updateTooltip() {
 }
 
 // Cartel de cada etapa (y del final)
-function showStage(n) {
+function showStage(n, seen) {
+  if (n === 2 && !seen && !SERVER.on) { playScene('orbita', () => showStage(2, true)); return; }
   sfx('win');
   if (n === 2) {
     $('win-title').textContent = '🚀 ¡Llegaste al espacio!';
@@ -1599,6 +1603,7 @@ function showStage(n) {
   } else {
     $('win-title').textContent = '🌱 ¡El planeta está limpio!';
     $('win-text').innerHTML = '<p>Sin nidos y con el aire limpio, el planeta respira de nuevo.</p>' +
+      '<p>Las 312 personas que duermen en órbita ya pueden bajar: construí la <b>Plaza de aterrizaje</b>.</p>' +
       '<p><b>Etapa 3 de 3: escapar del sistema solar.</b> Superconductores, ciencia estelar, fusión y motores de curvatura para armar el <b>Arca estelar</b>.</p>';
   }
   $('win-stats').innerHTML = '';
@@ -1607,9 +1612,9 @@ function showStage(n) {
 
 function showWin(final = true) {
   sfx('win');
-  $('win-title').textContent = final ? '🌌 ¡Escapaste del sistema solar!' : '🚀 ¡Otra nave en órbita!';
+  $('win-title').textContent = final ? `Fin: ${FINALES[S.fin || 'quedar'].name}` : '🚀 ¡Otra nave en órbita!';
   $('win-text').innerHTML = final
-    ? '<p>El Arca estelar encendió los motores de curvatura y dejó atrás el sistema solar. Empezaste sin nada y terminaste cruzando las estrellas.</p><p class="muted">Podés seguir jugando, expandir la fábrica y armar otra arca.</p>'
+    ? finalText()
     : '<p>La estación en órbita suma otra nave.</p>';
   const total = Object.values(S.produced).reduce((a, b) => a + b, 0);
   const t = S.stageTimes || {};
