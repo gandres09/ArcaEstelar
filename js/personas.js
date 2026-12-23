@@ -244,7 +244,8 @@ function chatPair(a, b) {
   say(a, pick(RUDE)); bond(a, b, -0.09);
   remember(a, 'insulto'); remember(b, 'insulto');
   if (partnerOf(a) === b && rel(a, b) < 0.35) { delete S.folk.pairs[relKey(a, b)]; remember(a, 'ruptura'); remember(b, 'ruptura'); folkLog(`${a.name} y ${b.name} se separaron.`, true); }
-  if ((has(a, 'peleador') || has(b, 'peleador') || rel(a, b) < -0.6) && Math.random() < 0.28) {
+  if ((has(a, 'peleador') || has(b, 'peleador') || rel(a, b) < -0.6) && !(S.folk.fought > S.playTime) && Math.random() < 0.28) {
+    S.folk.fought = S.playTime + 480;   // como mucho una pelea por día en toda la base
     for (const v of [a, b]) { hurtFolk(v, 0.08 + Math.random() * 0.1, 'golpe'); remember(v, 'pelea'); }
     bond(a, b, -0.12); folkLog(`${a.name} y ${b.name} se agarraron a golpes.`, true);
   }

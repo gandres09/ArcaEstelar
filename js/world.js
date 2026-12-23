@@ -74,10 +74,11 @@ function computeBiomes(seed) {
   biomeDry = new Uint8Array(n); biomeDesert = new Uint8Array(n); biomeRed = new Uint8Array(n);
   if (!(S && S.mapGen >= 7 && !offEarth() && mapOpts().biomes)) return;
   const sk = (seed >>> 0) % 997, cx = W >> 1, cy = H >> 1;
+  const n170 = noiseGrid(170, 200 + sk), n47 = noiseGrid(47, 201 + sk), n230 = noiseGrid(230, 202 + sk);
   // Cambian muy suave: se calculan de a bloques de 2×2
   for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) {
-    let m = vnoise(x, y, 170, 200 + sk) * 0.75 + vnoise(x, y, 47, 201 + sk) * 0.25;
-    const t = vnoise(x, y, 230, 202 + sk);
+    let m = n170(x, y) * 0.75 + n47(x, y) * 0.25;
+    const t = n230(x, y);
     const near = smooth01((wdist(x, y, cx, cy) - 60) / 90);
     m = 0.68 + (m - 0.68) * near;
     const de = Math.round(255 * smooth01((0.4 - m) / 0.1)), dr = Math.round(255 * smooth01((0.5 - m) / 0.1)), re = Math.round(255 * smooth01((t - 0.56) / 0.1));
@@ -103,8 +104,9 @@ function computeCliffs(seed) {
   const levels = 4 + 3 * amt;                 // más niveles, más líneas
   const gapT = Math.min(0.8, 0.36 + 0.12 * amt); // más alto, menos huecos
   const lvl = new Uint8Array(W * H);
+  const n95 = noiseGrid(95, 210 + sk), n31 = noiseGrid(31, 211 + sk), n13 = noiseGrid(13, 212 + sk);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const e = vnoise(x, y, 95, 210 + sk) * 0.72 + vnoise(x, y, 31, 211 + sk) * 0.28;
+    const e = n95(x, y) * 0.72 + n31(x, y) * 0.28;
     lvl[y * W + x] = Math.floor(e * levels);
   }
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -112,7 +114,7 @@ function computeCliffs(seed) {
     const r = lvl[y * W + wrapX(x + 1)], b = lvl[wrapY(y + 1) * W + x];
     if (lvl[i] === r && lvl[i] === b) continue;
     if (oreType[i] !== 0) continue;
-    if (vnoise(x, y, 13, 212 + sk) > gapT) continue;   // huecos para pasar
+    if (n13(x, y) > gapT) continue;   // huecos para pasar
     if (wdist(x, y, cx, cy) < 48) continue;            // la zona de la Nave queda libre
     cliffs[i] = 1;
   }
@@ -399,6 +401,27 @@ function vnoise(x, y, scale, k) {
   return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
 }
 
+// El mismo ruido para casillas enteras del mapa, con las cuentas repetidas ya hechas:
+// da exactamente lo mismo que vnoise, pero armar un planeta tarda mucho menos
+const noiseGrids = new Map();
+function noiseGrid(scale, k) {
+  const key = `${W},${H},${scale},${k}`, old = noiseGrids.get(key);
+  if (old) return old;
+  const nx = Math.max(1, Math.round(W / scale)), ny = Math.max(1, Math.round(H / scale));
+  const xi = new Uint16Array(W), sx = new Float64Array(W), yi = new Uint16Array(H), sy = new Float64Array(H);
+  for (let x = 0; x < W; x++) { const f = x * nx / W, i = Math.floor(f), t = f - i; xi[x] = i % nx; sx[x] = t * t * (3 - 2 * t); }
+  for (let y = 0; y < H; y++) { const f = y * ny / H, i = Math.floor(f), t = f - i; yi[y] = i % ny; sy[y] = t * t * (3 - 2 * t); }
+  const row = nx + 1, dots = new Float64Array(row * (ny + 1));
+  for (let y = 0; y <= ny; y++) for (let x = 0; x <= nx; x++) dots[y * row + x] = hash(x % nx, y % ny, k);
+  const at = (x, y) => {
+    const i = yi[y] * row + xi[x], a = dots[i], b = dots[i + 1], c = dots[i + row], d = dots[i + row + 1], u = sx[x], v = sy[y];
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  };
+  if (noiseGrids.size > 24) noiseGrids.clear();
+  noiseGrids.set(key, at);
+  return at;
+}
+
 const lerp = (a, b, t) => a + (b - a) * t;
 const mixRgb = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 const rgbStr = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
@@ -613,8 +636,10 @@ function drawTile(g, x, y, px, py) {
 }
 
 // Densidad de bosque (los árboles se dibujan aparte, ver render.js)
-function treeDensity(x, y) {
-  return vnoise(x, y, 17, 9) * 0.75 + vnoise(x, y, 5, 10) * 0.25;
+let treeNoise = null;
+function treeDensity(x, y) {   // casillas enteras, dentro del mapa
+  if (!treeNoise || treeNoise.w !== W || treeNoise.h !== H) treeNoise = { w: W, h: H, a: noiseGrid(17, 9), b: noiseGrid(5, 10) };
+  return treeNoise.a(x, y) * 0.75 + treeNoise.b(x, y) * 0.25;
 }
 
 // --------------------------- Árboles ---------------------------
@@ -637,8 +662,9 @@ function naturalTreeAt(x, y) {
   if (cliffs[i] === 1) return null;
   const d = treeDensity(x, y);
   let p = d > 0.5 ? (d - 0.5) * 2.6 : d > 0.36 ? 0.03 : 0;
+  if (!p) return null;
   if (S && S.mapGen >= 7) p *= biomeTrees(i) * mapOpts().trees;
-  if (!p || hash(x, y, 40) >= p) return null;
+  if (hash(x, y, 40) >= p) return null;
   return makeTree(x, y);
 }
 

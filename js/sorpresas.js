@@ -1,6 +1,6 @@
 'use strict';
 // =====================================================================
-//  Sorpresas: una por capítulo en la mitad del juego (del 3 al 7).
+//  Sorpresas: una por capítulo en la mitad del juego (del 3 al 7, contando desde 1).
 //  Cada una pasa una sola vez, un rato después de empezar el capítulo.
 //  S.surp  = { at, done: {id: 1}, cur: { id, st, x, y, ... } }
 //  S.perks = { id: 1 }  mejoras que quedan para siempre
@@ -40,10 +40,12 @@ const surpLevel = () => Math.max(1, Math.min(11, Math.round(((S.player && S.play
 function surpSpot(near, far) {
   const h = shipCenter(), c = h;
   const clear = (x, y) => { for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const tx = wrapX(x + dx), ty = wrapY(y + dy); if (at(tx, ty) || oreAt(tx, ty) || treeAt(tx, ty) || cliffAt(tx, ty) || campSolid(tx, ty)) return false; } return true; };
-  for (let i = 0; i < 260; i++) {
+  let tries = 0;   // buscar un camino que no existe cuesta: pocas veces por intento, y si no, prueba al minuto
+  for (let i = 0; i < 260 && tries < 10; i++) {
     const a = Math.random() * Math.PI * 2, d = near + (far - near) * Math.random() + i * 0.12, x = wrapX(Math.round(c.x + Math.cos(a) * d)), y = wrapY(Math.round(c.y + Math.sin(a) * d));
     if (wdist(x, y, h.x, h.y) < near * 0.7 || !clear(x, y) || S.entities.some((e) => isEnemyB(e) && wdist(e.x, e.y, x, y) < 22)) continue;
     if (S.folk && S.folk.camp && wdist(S.folk.camp.x, S.folk.camp.y, x, y) < 14) continue;
+    tries++;
     if (walkPath(Math.floor(h.x), Math.floor(h.y) + 3, x, y, 2, 14000)) return { x, y };
   }
   return null;
@@ -126,7 +128,7 @@ const SURPRISES = {
   capsula: { ch: 5, name: 'La cápsula 313', far: true,
     start(c) {
       const p = surpSpot(48, 72); if (!p) return false;
-      Object.assign(c, p, { v: { id: 'v313', name: 'Vega', look: 313 } }); surpMark(c, 'Cápsula 313', '⭐');
+      Object.assign(c, p, { v: { id: 'vega', name: 'Vega', look: 313 } }); surpMark(c, 'Cápsula 313', '⭐');
       shipSays('ok', 'La lista decía trescientas doce cápsulas. Acaba de encenderse la trescientas trece, y está en tierra. Alguien viajaba sin anotarse.');
     },
     goal: (c) => (c.st ? 'Vega despertó' : 'La cápsula 313'),

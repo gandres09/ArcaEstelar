@@ -364,7 +364,8 @@ function creatureStep(c, dt, hs) {
       if (tgt.folk) hurtFolk(tgt.folk, dmg / 90);
       if (d.summon && rnd01() < 0.35 && S.creatures.length < 170 && !(NET.on && NET.role !== 'host')) spawnCreature(d.summon, c.x + (rnd01() - 0.5) * 2, c.y + (rnd01() - 0.5) * 2, c.L, { lair: c.lair, guard: true });
     }
-    return;
+    // Los jefes llegan más lejos que una espada: siguen acercándose, así también se los pelea de cerca
+    if (!d.boss || dist <= reach - 0.8) return;
   }
   const sp = d.speed * dt * (c.hitT ? 0.6 : 1) * slowMul(c);
   const nx = c.x + dx / dist * sp, ny = c.y + dy / dist * sp;
@@ -495,7 +496,10 @@ function playerDie(from) {
   markDeath(p.x, p.y, from);
   const items = { ...S.pinv };
   const has = Object.values(items).some((n) => n > 0);
-  if (has) { p.bag = { x: p.x, y: p.y, items }; S.pinv = {}; }
+  if (has) {
+    if (p.bag) for (const k in p.bag.items) add(items, k, p.bag.items[k]);   // si quedaba otra mochila tirada, no se pierde: se junta con esta
+    p.bag = { x: p.x, y: p.y, items }; S.pinv = {};
+  }
   const c = shipCenter();
   p.x = c.x; p.y = c.y + 2.5;
   p.path = null; p.mine = null; p.queue.length = 0;

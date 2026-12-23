@@ -32,7 +32,11 @@ function newOffer(day, i) {
   const n = i < 3 ? day * 3 + i : 90000 + day, used = new Set([...S.folk.list, ...S.folk.offers].map((v) => v.name)), free = FOLK_NAMES.filter((v) => !used.has(v));
   return fillPerson({ id: 'v' + n, name: free[Math.floor(roll(n, 1) * free.length)] || 'Sami', look: Math.floor(roll(n, 3) * 1000), plus: [0, 1, 1, 2, 3, 4][townLevel()] });
 }
-function newOffers() { S.folk.offers = []; for (let i = 0; i < (townLevel() >= 3 ? 4 : 3); i++) S.folk.offers.push(newOffer(S.day, i)); S.folk.day = S.day; }
+function newOffers() {
+  S.folk.offers = [];
+  for (let i = 0; i < (townLevel() >= 3 ? 4 : 3); i++) { const o = newOffer(S.day, i); if (!S.folk.list.some((v) => v.id === o.id)) S.folk.offers.push(o); }   // quien ya se contrató hoy no vuelve a ofrecerse
+  S.folk.day = S.day;
+}
 
 // Un claro para la aldea: ni muy cerca ni muy lejos de la Nave. También en partidas de antes.
 function ensureFolk() {
@@ -89,7 +93,7 @@ function folkCache() {
     const t = e.type;
     if (t === 'hub') { if (!c.hub) c.hub = e; } else if (t === 'hut') c.huts.push(e); else if (t === 'campfire' || t === 'kitchen') c.fires.push(e);
     else if (t === 'mesa') c.tables.push(e); else if (t === 'bochas') c.games.push(e); else if (t === 'lab') c.labs.push(e); else if (t === 'cantero') c.flowers++; else if (t === 'enfermeria') c.infirmary = c.infirmary || e;
-    if (OPER_KINDS.has(kindOf(t)) && !BUILDINGS[t].cook && !BUILDINGS[t].farm) c.machines.push(e);
+    if (OPER_KINDS.has(kindOf(t)) && isPlayer(e) && !BUILDINGS[t].cook && !BUILDINGS[t].farm) c.machines.push(e);
     if (e.hp !== undefined && e.hp < maxHp(e) - 1 && isPlayer(e)) c.hurt.push(e);
     if (e.fuel !== undefined && e.fuel < 3 && !BUILDINGS[t].power && BURN_KINDS.has(kindOf(t)) && !BUILDINGS[t].cook && (!e.fuelType || e.fuelType === 'coal')) c.fuel.push(e);
   }

@@ -18,7 +18,7 @@ const folkHere = () => S.folk.list.filter((v) => !v.away && !v.crisis);
 const byId = (id) => S.folk.list.find((v) => v.id === id);
 const repAdd = (n) => { S.folk.rep = Math.max(0, Math.min(100, folkRep() + n)); };
 const stockHas = (c) => Object.entries(c).every(([k, n]) => folkStock(k) + (playerOn() ? S.pinv[k] || 0 : 0) >= n);
-function stockPay(c) { for (const k in c) { const a = Math.min(folkStock(k), c[k]); S.inv[k] -= a; if (a < c[k]) S.pinv[k] -= c[k] - a; } }
+function stockPay(c) { for (const k in c) { const a = Math.min(folkStock(k), c[k]); if (a > 0) S.inv[k] -= a; if (a < c[k]) S.pinv[k] -= c[k] - a; } }
 const stockGive = (c) => { for (const k in c) { add(S.inv, k, c[k]); countProduced(k, c[k]); } };
 const listTxt = (c) => Object.entries(c).map(([k, n]) => `${n} de ${ITEMS[k].name.toLowerCase()}`).join(' y ');
 const luck = (p) => Math.random() < p;

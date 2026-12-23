@@ -47,10 +47,12 @@ const KITS = {
   ropa:   { name: 'Ropa de trabajo', cost: { quitina: 3, cable: 12 }, desc: 'Se lastima y se enferma la mitad' },
   radio:  { name: 'Radio a pilas', cost: { circuit: 6, copper_plate: 8 }, desc: 'Se aburre la mitad y le alegra el día' },
 };
+// Se paga con lo de la Nave y lo de la mochila, estés donde estés
+const stockHtml = (c) => Object.entries(c).map(([k, n]) => `<span class="${stockHas({ [k]: n }) ? '' : 'bad'}">${itemLabel(k, n)}</span>`).join(' ');
 const hasKit = (v, k) => !!(v.kit && v.kit[k]);
 const kitHtml = (v) => `<section class="v-sec"><h2>Equipo</h2><p class="muted small">Cosas de tu fábrica que le mejoran la vida.</p>${Object.keys(KITS).map((k) => {
   const d = KITS[k], got = hasKit(v, k);
-  return `<div class="v-kit"><div><b>${d.name}</b><span class="small muted">${d.desc}</span>${got ? '' : `<span class="small">${priceHtml(d.cost)}</span>`}</div>${got ? '<span class="ok">Ya tiene</span>' : `<button type="button" class="small-btn" data-v="kit:${v.id},${k}"${stockHas(d.cost) ? '' : ' disabled'}>Darle</button>`}</div>`;
+  return `<div class="v-kit"><div><b>${d.name}</b><span class="small muted">${d.desc}</span>${got ? '' : `<span class="small">${stockHtml(d.cost)}</span>`}</div>${got ? '<span class="ok">Ya tiene</span>' : `<button type="button" class="small-btn" data-v="kit:${v.id},${k}"${stockHas(d.cost) ? '' : ' disabled'}>Darle</button>`}</div>`;
 }).join('')}</section>`;
 function giveKit(v, k) {
   const d = KITS[k];
@@ -132,7 +134,7 @@ function townHtml() {
   let h = '<section class="v-sec"><h2>Lo que piden</h2>';
   if (o) {
     h += `<p>Quieren ${o.why} y te piden:</p>${Object.entries(o.need).map(([k, q]) => { const got = Math.min(q, folkStock(k) + Math.floor((S.pinv && S.pinv[k]) || 0)); return `<div class="row"><span>${itemLabel(k)}</span><span class="${got >= q ? 'ok' : ''}">${fmt(got)} de ${fmt(q)}</span></div>${bar(got / q)}`; }).join('')}
-      <p class="small">A cambio: ${priceHtml(orderGift())} y ${orderXp()} de experiencia.</p>
+      <p class="small">A cambio: ${Object.entries(orderGift()).map(([k, n]) => itemLabel(k, n)).join(' ')} y ${orderXp()} de experiencia.</p>
       <div class="actions"><button type="button" class="primary" data-v="order"${stockHas(o.need) && folkHost() ? '' : ' disabled'}>Entregar</button>${o.day < S.day ? '<button type="button" data-v="reorder">Pedirles otra cosa</button>' : ''}</div>
       <p class="muted small">Cuenta lo que está guardado en la Nave y lo que llevás encima.</p>`;
   } else h += chapterIdx() > 0 ? '<p>Están viendo qué les hace falta. Enseguida avisan.</p>' : '<p>Cuando termines el primer capítulo, la aldea va a empezar a pedirte cosas de tu fábrica.</p>';
