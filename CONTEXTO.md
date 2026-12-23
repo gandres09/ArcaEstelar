@@ -28,7 +28,7 @@ Si sos Claude: leé este archivo entero antes de empezar.
 Juego de fábricas, automatización y supervivencia en JavaScript puro (scripts clásicos que comparten variables globales, sin bundler).
 Archivos principales en `js/`: `data.js` (ítems, edificios, recetas, tecnologías), `sim.js`, `render.js`, `ui.js`, `input.js`,
 `player.js`, `rpg.js` (combate, criaturas, jefes), `pet.js` (mascotas), `guardarropa.js` (estilos, velocidad, regalo),
-`misiones.js` (capítulos, misiones y premios), `ambiente.js` (luces, nubes, chispas, cables prolijos), `audio.js` (música y sonidos hechos por código),
+`misiones.js` (capítulos, misiones y premios), `edificios.js`, `suelo.js`, `iconos.js` (dibujos), `ambiente.js` (luces, nubes, chispas, cables prolijos), `audio.js` (música y sonidos hechos por código),
 `online.js` + `p2p.js` + `server.js` (multijugador), `factions.js` (bases aliadas/enemigas), `surfaces.js` (planetas), `moon.js`, `vulcan.js`, `markers.js`, `weather.js`.
 
 Tiene: 3 etapas con final, Luna y Vulcano, personaje con nivel y equipo, 7 especies de mascota, multijugador por código de sala
@@ -37,6 +37,12 @@ Tiene: 3 etapas con final, Luna y Vulcano, personaje con nivel y equipo, 7 espec
 **Regla:** no mencionar Factorio ni otros juegos en ningún texto (se sacaron todas las menciones a pedido del dueño).
 
 ### Últimos cambios
+- **Segunda vuelta de gráficos e interfaz** (Andy la pidió "mucho menos IA"):
+  - `edificios.js`: edificios con techo y frente (`BUILD_ART`, `block`), cintas que doblan, personaje y mascotas de costado.
+  - `suelo.js`: pasto, orillas redondeadas, flores, barrancos y árboles (`drawGround`).
+  - `iconos.js`: íconos propios. En los textos se escribe el emoji de siempre y se cambia solo por el dibujo (`EMOJI`, `ICONS`); en el mapa, `drawIcon`. Un emoji nuevo hay que agregarlo a `EMOJI`.
+  - `style.css`: aspecto de equipo de a bordo. Chapa gris hueso, borde de tinta, naranja solo para lo elegido o urgente. Sin degradés, brillos, pastillas redondas ni emojis. De noche la chapa se oscurece (`body.noche`). Las lecturas usan `.placa`.
+  - Panel lateral con solapas Misión, Mochila y Nave (`showSideTab`); menú ordenado por secciones; lo que se investiga se ve en el botón de arriba.
 - **Relanzamiento**: capítulos con misiones y recompensas, música que cambia según lo que pasa, sonidos de ambiente, luz de noche con color, atardeceres, nubes, chispas y cables sin enredos.
 - Se sacaron la tienda, las compras y los anuncios. Los estilos y mascotas se ganan completando capítulos. Quien tenía un pack lo conserva (`hadPack`).
 - Vulcano y la velocidad x2/x3 (jugando solo) son para todos.

@@ -42,7 +42,8 @@ function buildingIcon(type) {
     const c = document.createElement('canvas');
     c.width = c.height = 80;
     const g = c.getContext('2d');
-    g.scale(80 / (TILE * s), 80 / (TILE * s));
+    const k = 80 / (TILE * s + 8);   // con aire arriba, para chimeneas y torres
+    g.scale(k, k); g.translate(4, 6.5);
     drawBuilding(g, makeEntity(type, 0, 0, 0), 0, 0, 0);
     iconCache[key] = c.toDataURL();
   }
@@ -80,6 +81,7 @@ const toolButtons = {};
 let toolbarKey = '';
 
 // Barra de abajo: herramientas fijas + un botón por categoría que despliega sus edificios
+const capital = (s) => s[0].toUpperCase() + s.slice(1);
 const CAT_ICONS = { 'logística': '📦', 'producción': '🏭', 'energía': '⚡', 'defensa': '🛡️', 'nave': '🚀', 'planeta': '🌱', 'robots': '🤖', 'trenes': '🚂', 'vehículos': '🚗', 'terreno': '🏝️' };
 const catButtons = {};
 const lastInCat = {};
@@ -114,7 +116,7 @@ function buildToolbar() {
   mk(bar, null, 'Girar', 'R', '<span class="emoji">🔄</span>', () => rotateAction(1));
   mk(bar, null, 'Deshacer', 'Ctrl Z', '<span class="emoji">↶</span>', undoAction);
   mk(bar, 'move', 'Mover', 'M', '<span class="emoji">🚚</span>');
-  mk(bar, 'copy', 'Copiar', 'C', '<span class="emoji">📋</span>');
+  mk(bar, 'copy', 'Copiar', 'C', '<span class="emoji">' + icon('copiar') + '</span>');
   if (clipboard) mk(bar, 'paste', 'Pegar', 'V', '<span class="emoji">📌</span>');
   const sep = document.createElement('div');
   sep.className = 'sep';
@@ -135,7 +137,7 @@ function buildToolbar() {
     for (const cat of cats) {
       const t = document.createElement('button');
       t.type = 'button'; t.className = 'small-btn'; t.dataset.tab = cat;
-      t.textContent = `${CAT_ICONS[cat] || ''} ${cat}`;
+      t.textContent = `${CAT_ICONS[cat] || ''} ${capital(cat)}`;
       t.addEventListener('click', () => showToolTab(cat));
       tabs.appendChild(t);
       const grid = document.createElement('div');
@@ -148,7 +150,7 @@ function buildToolbar() {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'tool cat'; b.dataset.cat = '*';
     b.addEventListener('click', () => toggleToolPop('*'));
-    bar.appendChild(b);
+    bar.insertBefore(b, bar.children[1]);   // en el celular, construir va a mano: segundo botón
     catButtons['*'] = { b, ids: unlocked.filter((i) => BUILDINGS[i].cat), all: true };
     showToolTab(toolTab && cats.includes(toolTab) ? toolTab : cats[0]);
   } else for (const cat of cats) {
@@ -157,7 +159,7 @@ function buildToolbar() {
     pop.className = 'tool-pop panel';
     pop.dataset.cat = cat;
     pop.hidden = true;
-    pop.innerHTML = `<div class="tool-pop-title">${CAT_ICONS[cat] || ''} ${cat}</div>`;
+    pop.innerHTML = `<div class="tool-pop-title">${CAT_ICONS[cat] || ''} ${capital(cat)}</div>`;
     const grid = document.createElement('div');
     grid.className = 'tool-pop-grid';
     pop.appendChild(grid);
@@ -190,7 +192,7 @@ function paintCatButtons() {
     const { b, ids, all } = catButtons[cat];
     const cur = all ? (ids.includes(tool) ? tool : null) : ids.includes(tool) ? tool : (ids.includes(lastInCat[cat]) ? lastInCat[cat] : null);
     const icon = cur ? `<img src="${buildingIcon(cur)}" alt="">` : `<span class="emoji">${all ? '🏗️' : CAT_ICONS[cat] || '•'}</span>`;
-    const html = `<span class="key">${all ? '' : ids.length}</span>${icon}<span class="label">${cur ? BUILDINGS[cur].name : all ? 'Construir' : cat} ▾</span>`;
+    const html = `<span class="key">${all ? '' : ids.length}</span>${icon}<span class="label">${cur ? BUILDINGS[cur].name : all ? 'Construir' : capital(cat)}</span>`;
     if (b.dataset.html !== html) { b.innerHTML = html; b.dataset.html = html; }
     b.classList.toggle('selected', ids.includes(tool));
     b.classList.toggle('open', openCat === cat);
@@ -483,6 +485,15 @@ function toggleSide(force) {
   try { localStorage.setItem('mini-fabrica-side', open ? '1' : '0'); } catch (_) { /* sin almacenamiento */ }
 }
 
+// Solapas del panel: misión, mochila y nave
+let sideTab = 'mision';
+function showSideTab(id) {
+  sideTab = id;
+  for (const b of $('side-tabs').children) b.classList.toggle('on', b.dataset.side === id);
+  for (const p of document.querySelectorAll('#side [data-pane]')) p.hidden = p.dataset.pane !== id;
+}
+$('side-tabs').addEventListener('click', (ev) => { const b = ev.target.closest('[data-side]'); if (b) { showSideTab(b.dataset.side); updateUI(); } });
+
 function togglePollution() {
   showPollution = !showPollution;
   $('btn-pollution').classList.toggle('on', showPollution);
@@ -498,39 +509,41 @@ function updateTopbar() {
     if (signalWas !== null && near !== signalWas && S.playTime > 5) toast(near ? '📡 Volviste a la señal de la Nave: podés usar lo guardado ahí.' : 'Saliste de la señal de la Nave: ahora usás solo tu mochila.');
     signalWas = near;
   }
-  $('era').textContent = ERAS[eraIndex()].name;
+  document.body.classList.toggle('noche', S.surface === 'earth' || !S.surface ? darkness() > 0.45 : false);
   const ph = dayPhase();
   const hours = Math.floor(((S.dayTime + 0.25) % 1) * 24);
-  $('clock').textContent = `${ph.icon} Día ${S.day} · ${String(hours).padStart(2, '0')} h`;
-  $('clock').title = `${ph.name}: paneles solares al ${Math.round(sunLevel() * weatherSolar() * 100)} %`;
+  setText($('clock'), `Día ${S.day}, ${String(hours).padStart(2, '0')} h`);
+  $('clock').title = `${ERAS[eraIndex()].name}. ${ph.name}: paneles solares al ${Math.round(sunLevel() * weatherSolar() * 100)} %`;
   const wn = weatherNow();
-  $('weather').textContent = wn.w.icon;
-  $('weather').title = `${wn.w.name}. ${wn.w.desc} Después: ${WEATHERS[wn.next].icon} ${WEATHERS[wn.next].name} (en ${Math.ceil(wn.left / 60)} min).`;
+  setText($('weather'), wn.w.icon === '☀️' ? ph.icon : wn.w.icon);   // despejado: sol, atardecer o luna
+  $('weather').title = `${wn.w.name}. ${wn.w.desc} Después: ${WEATHERS[wn.next].name} (en ${Math.ceil(wn.left / 60)} min).`;
   weatherNotice();
   $('evo').hidden = S.peaceful;
-  $('evo').textContent = `🐛 ${(S.evo * 100).toFixed(1)} %`;
+  setText($('evo'), `🐛 ${(S.evo * 100).toFixed(1)} %`);
   const r = S.research.current;
-  $('research-chip').textContent = r ? `🔬 ${techName(r)} ${Math.floor(100 * S.research.progress / techUnits(r))} %` : '🔬 Elegí investigación';
-  $('research-chip').classList.toggle('warn', !r && !!nextTech());
+  // El botón de investigar muestra qué se está investigando y cuánto falta
+  const rp = r ? S.research.progress / techUnits(r) : 0;
+  setText($('research-lbl'), r ? ` ${techName(r)} ${Math.floor(100 * rp)} %` : ' Investigar');
+  $('research-fill').style.width = (rp * 100).toFixed(1) + '%';
+  $('btn-research').classList.toggle('warn', !r && !!nextTech());
   $('alert').hidden = !(lastAttack && S.playTime - lastAttack.t < 30);
   if (playerOn()) {
     const p = S.player;
-    $('hero-chip').textContent = heroChipText();
+    setText($('hero-chip'), heroChipText());
     // La linterna se ve de noche (o si está apagada, para poder prenderla)
     $('torch-chip').hidden = darkness() < 0.2;
     $('torch-chip').classList.toggle('off', p.torch === false);
-    $('torch-chip').textContent = p.torch === false ? '🔦 apagada' : '🔦';
+    setText($('torch-chip'), p.torch === false ? '🔦 apagada' : '🔦');
     $('hero-chip').classList.toggle('warn', p.hp < playerStats(p).maxHp * 0.35);
     if (!$('gear').hidden) renderGearModalSoft();
   }
   const st = Math.min(3, stageOf()), frac = stageProgress();
-  $('stage-icon').textContent = STAGES[st - 1].icon;
   // La barra muestra el capítulo de ahora: siempre hay algo cerca para completar
   const ci = chapterIdx(), chap = CHAPTERS[ci], n = chap ? chap.missions.filter(misDone).length : 1, of = chap ? chap.missions.length : 1;
-  if (chap) $('stage-icon').textContent = chap.icon;
+  setText($('stage-icon'), chap ? chap.icon : STAGES[st - 1].icon);
   $('ship-mini').title = `Etapa ${st} de 3: ${STAGES[st - 1].name} (${Math.floor(frac * 100)} %). Tocá para ver las misiones.`;
   $('ship-mini-bar').style.width = (n / of * 100).toFixed(1) + '%';
-  $('ship-mini-pct').textContent = chap ? `Cap. ${ci + 1} · ${n}/${of}` : '¡Completo!';
+  setText($('ship-mini-pct'), chap ? `Capítulo ${ci + 1}: ${n} de ${of}` : '¡Completo!');
 }
 
 // --------------------------- Inspector ---------------------------

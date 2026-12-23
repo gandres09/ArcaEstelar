@@ -790,7 +790,7 @@ function chatRender() {
   const box = $('chat-log');
   if (!box || !CHAT.open) return;
   box.innerHTML = CHAT.log.length
-    ? CHAT.log.map((m) => `<div class="chat-msg${m.me ? ' me' : ''}"><b style="color:${m.col}">${escapeHtml(m.who)}</b> ${escapeHtml(m.text)}</div>`).join('')
+    ? CHAT.log.map((m) => `<div class="chat-msg${m.me ? ' me' : ''}"><b style="color:color-mix(in srgb, ${m.col} 65%, #14201f)">${escapeHtml(m.who)}</b> ${escapeHtml(m.text)}</div>`).join('')
     : '<p class="muted small">Todavía no hay mensajes. ¡Saludá!</p>';
   box.scrollTop = box.scrollHeight;
 }

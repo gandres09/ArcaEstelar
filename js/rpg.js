@@ -128,7 +128,7 @@ const gearById = (p, id) => (id && p.gear ? p.gear.find((g) => g.id === id) : nu
 function gearName(g) { return `${GEAR[g.b].name} ${TIERS[g.t].mat}`; }
 function gearLabel(g) {
   const r = RARITY[g.r || 0];
-  return `<span style="color:${r.color}">${escapeHtml(gearName(g))}</span> <span class="muted">${TIERS[g.t].roman}</span>`;
+  return `<span style="color:color-mix(in srgb, ${r.color} 50%, #14201f)">${escapeHtml(gearName(g))}</span> <span class="muted">${TIERS[g.t].roman}</span>`;
 }
 function bonusText(x) {
   return Object.entries(x || {}).map(([k, v]) => { const b = BONUS[k]; return b[3] === 'pct' ? `+${Math.round(v * 100)} % ${b[0]}` : `+${Math.round(v)} ${b[0]}`; }).join(' · ');
@@ -507,7 +507,7 @@ function toggleAutoAttack() {
 function updateAtkChip() {
   const c = $('atk-chip');
   if (!c) return;
-  c.textContent = autoAttack ? '⚔️ Auto' : '🎯 Manual';
+  c.innerHTML = autoAttack ? '⚔️<span class="lbl"> Auto</span>' : '🎯<span class="lbl"> Manual</span>';
   c.classList.toggle('off', !autoAttack);
 }
 // ¿Sigue vivo el enemigo marcado?
@@ -843,7 +843,7 @@ function heroChipText() {
   const p = S.player;
   ensureRpg(p);
   const st = playerStats(p);
-  return `❤️ ${Math.ceil(p.hp)}/${st.maxHp} · ⭐ ${p.lvl}`;
+  return `❤️ ${Math.ceil(p.hp)}/${st.maxHp} ⭐ ${p.lvl}`;
 }
 
 // --- Ventana de equipo: casillas del cuerpo + bolso, con arrastrar y soltar ---
@@ -900,7 +900,7 @@ function gearDetailHtml() {
   const on = wornSlot(p, g.id), lowLvl = p.lvl < TIERS[g.t].lvl, d = GEAR[g.b];
   return `<div class="gdetail">${gearCell(g, '', 'big')}<div class="gear-info"><div>${gearLabel(g)}${on ? ' <span class="ok small">· puesto</span>' : ''}</div>` +
     `<div class="muted small">${SLOTS[slotsFor(g.b)[0]].name} · ${gearStatText(g)}</div>` +
-    (g.r ? `<div class="small" style="color:${RARITY[g.r].color}">${RARITY[g.r].name}: ${bonusText(g.x)}</div>` : `<div class="muted small">${d.desc}</div>`) +
+    (g.r ? `<div class="small" style="color:color-mix(in srgb, ${RARITY[g.r].color} 50%, #14201f)">${RARITY[g.r].name}: ${bonusText(g.x)}</div>` : `<div class="muted small">${d.desc}</div>`) +
     (lowLvl ? `<div class="bad small">Necesitás nivel ${TIERS[g.t].lvl}</div>` : gearCompare(g)) +
     `<div class="gear-btns"><button type="button" class="small-btn${on ? '' : ' primary'}" data-geq="${g.id}" ${lowLvl && !on ? 'disabled' : ''}>${on ? 'Sacármelo' : 'Ponérmelo'}</button>` +
     `<button type="button" class="small-btn" data-gsal="${g.id}" title="Desarmar: devuelve la mitad de los materiales">♻️ Desarmar</button></div></div></div>`;

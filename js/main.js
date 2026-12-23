@@ -56,7 +56,7 @@ function save() {
     if (!saveBusy) {
       saveBusy = true;
       gzipBase64(raw).then((z) => {
-        try { localStorage.setItem(SAVE_KEY, z); } catch (_) { toast('⚠️ La partida ya no entra en el navegador. Usá ☰ → Copiar código de partida para no perderla.'); }
+        try { localStorage.setItem(SAVE_KEY, z); } catch (_) { toast('⚠️ La partida ya no entra en el navegador. Usá ☰ → Copiar código para no perderla.'); }
       }).finally(() => { saveBusy = false; });
     }
     return true;
@@ -254,7 +254,7 @@ async function downloadGame() {
   if (window.claude && !NET.p2p) { try { dl = await claude.use('downloads'); } catch (_) { dl = null; } }
   if (dl) {
     try { await dl.save({ filename, data: code }); toast('⬇️ Partida descargada: ' + filename); }
-    catch (e) { if (!e || e.code !== 'declined') toast('No se pudo descargar. Usá “Copiar código de partida”.'); }
+    catch (e) { if (!e || e.code !== 'declined') toast('No se pudo descargar. Usá “Copiar código”.'); }
     return;
   }
   try {
@@ -265,7 +265,7 @@ async function downloadGame() {
     setTimeout(() => URL.revokeObjectURL(url), 5000);
     toast('⬇️ Partida descargada: ' + filename);
   } catch (_) {
-    toast('Este navegador no deja descargar. Usá “Copiar código de partida”.');
+    toast('Este navegador no deja descargar. Usá “Copiar código”.');
   }
 }
 
@@ -336,7 +336,6 @@ async function init() {
     if (c) { cancelCraft(+c.dataset.cancel); updateCraftUI(); }
   });
   $('btn-center').addEventListener('click', () => { followCam = true; });
-  $('research-chip').addEventListener('click', () => openModal('research'));
   $('btn-side').addEventListener('click', () => { toggleSide(); updateUI(); });
   $('side-close').addEventListener('click', () => toggleSide(false));
   $('btn-pollution').addEventListener('click', togglePollution);
@@ -354,8 +353,8 @@ async function init() {
   $('btn-win-close').addEventListener('click', closeModals);
   $('btn-save').addEventListener('click', async () => {
     const ok = save();
-    if (CLOUD.on && (!NET.on || netInMyWorld())) toast((await cloudSave(true)) ? '💾 Partida guardada en este navegador y en la nube.' : (ok ? '💾 Guardada en el navegador. La nube no respondió; se reintenta sola.' : 'No se pudo guardar. Usá “Copiar código de partida”.'));
-    else toast(ok ? '💾 Partida guardada.' : 'No se pudo guardar en este navegador. Usá “Copiar código de partida”.');
+    if (CLOUD.on && (!NET.on || netInMyWorld())) toast((await cloudSave(true)) ? '💾 Partida guardada en este navegador y en la nube.' : (ok ? '💾 Guardada en el navegador. La nube no respondió; se reintenta sola.' : 'No se pudo guardar. Usá “Copiar código”.'));
+    else toast(ok ? '💾 Partida guardada.' : 'No se pudo guardar en este navegador. Usá “Copiar código”.');
   });
   $('btn-export').addEventListener('click', exportGame);
   $('btn-file-save').addEventListener('click', downloadGame);

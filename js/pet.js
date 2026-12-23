@@ -112,7 +112,7 @@ function petRunAway(p) {
   d.gone = true;
   d.goneLevel = d.level;
   sfx('alarm');
-  toast(`💔 <b>${escapeHtml(d.name)}</b> se escapó porque nadie le daba de comer. Podés adoptar otro perrito desde ☰ → Perrito.`);
+  toast(`💔 <b>${escapeHtml(d.name)}</b> se escapó porque nadie le daba de comer. Podés adoptar otro perrito desde ☰ → 🐾 Mascota.`);
   if (!$('pet-panel').hidden) renderPetPanel();
 }
 
@@ -170,11 +170,11 @@ function openPetPanel() {
 function renderPetPanel() {
   const box = $('pet-panel');
   if (box.hidden) return;
-  if (!S.player) { box.innerHTML = '<div class="insp-head"><b>🐕 Perrito</b><button type="button" class="close" data-pet="close">✕</button></div><p>El perrito acompaña a tu personaje. Empezá un juego nuevo en modo personaje para tener uno.</p>'; return; }
+  if (!S.player) { box.innerHTML = '<div class="insp-head"><b>🐾 Mascota</b><button type="button" class="close" data-pet="close">✕</button></div><p>El perrito acompaña a tu personaje. Empezá un juego nuevo en modo personaje para tener uno.</p>'; return; }
   ensurePet(S.player);
   const d = S.player.pet;
   if (d.gone) {
-    box.innerHTML = `<div class="insp-head"><b>🐕 Perrito</b><button type="button" class="close" data-pet="close">✕</button></div>
+    box.innerHTML = `<div class="insp-head"><b>🐾 Mascota</b><button type="button" class="close" data-pet="close">✕</button></div>
       <p>💔 <b>${escapeHtml(d.name)}</b> (nivel ${d.goneLevel || 1}) se escapó porque pasó mucho tiempo sin comer.</p>
       <p class="muted small">Podés adoptar otro. Arranca en nivel 1: alimentalo cuando tenga hambre y mimalo para que suba.</p>
       <div class="actions"><button type="button" class="primary" data-pet="adopt">🐾 Adoptar un perrito</button></div>`;
@@ -248,7 +248,8 @@ function initPet() {
 
 // --------------------------- Dibujo ---------------------------
 
-// Un perrito visto de arriba. st: { x, y, ang, color, anim, step, name }
+const petFlip = new Map();   // para qué lado miraba cada mascota
+// Una mascota vista de costado. st: { x, y, ang, color, anim, step, name }
 function drawPet(g, st, showName) {
   const kd = petKind(st), K = kd.id;
   const c = kd.pal || PET_COLORS[st.color] || PET_COLORS[0];
@@ -266,144 +267,30 @@ function drawPet(g, st, showName) {
   const hop = K === 'conejo' && anim === 'walk' ? Math.abs(Math.sin((st.step || 0) * 0.6)) * 3 : K === 'dragon' && !sitting ? 1.5 + Math.sin(time * 5) * 1 : 0;
   g.save();
   g.translate(x, y);
-  g.fillStyle = 'rgba(0,0,0,0.28)';
-  g.beginPath(); g.ellipse(2 + hop * 0.5, 4 + hop * 0.5, 9 - hop * 0.6, 6 - hop * 0.4, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = 'rgba(12,16,10,0.3)';
+  g.beginPath(); g.ellipse(1.5, 6.5, 9 - hop * 0.6, 3.2 - hop * 0.2, 0, 0, Math.PI * 2); g.fill();
   g.translate(0, -hop);
-  g.rotate((st.ang || 0) + (anim === 'spin' ? time * 9 : 0));
-  g.lineCap = 'round';
-  // Cola
-  g.save();
-  g.translate(-8, 0); g.rotate(Math.PI + wag);
-  if (K === 'gato') { g.strokeStyle = c.dark; g.lineWidth = 1.8; g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(4, -4, 7, 3, 10, -1); g.stroke(); }
-  else if (K === 'zorro') {
-    g.fillStyle = c.body; g.beginPath(); g.ellipse(5, 0, 6, 3.2, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#f4ede2'; g.beginPath(); g.ellipse(9.5, 0, 2.2, 2.4, 0, 0, Math.PI * 2); g.fill();
-  } else if (K === 'conejo') { g.fillStyle = '#f4f1ea'; g.beginPath(); g.arc(1, 0, 2.6, 0, Math.PI * 2); g.fill(); }
-  else if (K === 'robo') {
-    g.strokeStyle = c.dark; g.lineWidth = 1.2; g.beginPath(); g.moveTo(0, 0); g.lineTo(6, 0); g.stroke();
-    g.fillStyle = Math.floor(time * 3) % 2 ? c.ear : '#e74c3c'; g.beginPath(); g.arc(6.5, 0, 1.4, 0, Math.PI * 2); g.fill();
-  } else if (K === 'dragon') {
-    g.strokeStyle = c.body; g.lineWidth = 2.6; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(5, -3, 9, 1); g.stroke();
-    g.fillStyle = c.ear; g.beginPath(); g.moveTo(8, -1); g.lineTo(12, 1.5); g.lineTo(8, 3); g.closePath(); g.fill();
-  } else if (K === 'pinguino') { g.fillStyle = c.dark; g.beginPath(); g.moveTo(0, -2); g.lineTo(3.5, 0); g.lineTo(0, 2); g.closePath(); g.fill(); }
-  else { g.strokeStyle = c.dark; g.lineWidth = 2.5; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(4, -2, 7, 1); g.stroke(); }
-  g.restore();
-  // Alas del dragoncito (aletean)
-  if (K === 'dragon') {
-    const f = sitting ? 0.3 : 0.6 + Math.sin(time * 14) * 0.5;
-    g.fillStyle = 'rgba(42,112,66,0.85)';
-    for (const sgn of [-1, 1]) { g.beginPath(); g.moveTo(2, sgn * 3); g.lineTo(-3, sgn * (6 + 6 * f)); g.lineTo(-6, sgn * (4 + 3 * f)); g.lineTo(-4, sgn * 3); g.closePath(); g.fill(); }
-  }
-  // Patas
-  if (!sitting) {
-    const s = anim === 'walk' ? Math.sin(st.step || 0) * 2.5 : 0;
-    g.fillStyle = K === 'pinguino' ? c.ear : c.dark;
-    const legs = K === 'pinguino' ? [[3, -2.5, 1], [3, 2.5, -1]] : [[5, -4, 1], [5, 4, -1], [-5, -4, -1], [-5, 4, 1]];
-    for (const [lx, ly, k] of legs) { g.beginPath(); g.ellipse(lx + s * k, ly * 1.15, 2, 1.6, 0, 0, Math.PI * 2); g.fill(); }
-  }
-  // Cuerpo
-  g.fillStyle = c.body;
-  g.beginPath();
-  if (K === 'robo') rrect(g, sitting ? -8 : -8.5, -5, sitting ? 13 : 17, 10, 3);
-  else if (K === 'pinguino') g.ellipse(-1, 0, 7, 5.6, 0, 0, Math.PI * 2);
-  else g.ellipse(sitting ? -2 : 0, 0, sitting ? 6.5 : 8.5, K === 'gato' ? 4.6 : 5.2, 0, 0, Math.PI * 2);
-  g.fill();
-  g.strokeStyle = 'rgba(0,0,0,0.25)'; g.lineWidth = 1; g.stroke();
-  if (K === 'robo') { g.fillStyle = c.dark; for (const bx of [-5, -1.5]) g.fillRect(bx, -3.6, 2, 7.2); }
-  if (K === 'pinguino') {   // aletas
-    g.fillStyle = c.dark;
-    const fl = anim === 'walk' || anim === 'happy' ? Math.sin(time * 14) * 0.4 : 0;
-    for (const sgn of [-1, 1]) { g.save(); g.translate(0, sgn * 5); g.rotate(sgn * (0.3 + fl)); g.beginPath(); g.ellipse(-2.5, 0, 4, 1.4, 0, 0, Math.PI * 2); g.fill(); g.restore(); }
-  }
-  if (K === 'dragon') { g.fillStyle = c.ear; for (const sx of [-5, -2, 1]) { g.beginPath(); g.moveTo(sx - 1.3, 0); g.lineTo(sx, -1.6); g.lineTo(sx + 1.3, 0); g.lineTo(sx, 1.6); g.closePath(); g.fill(); } }
-  // Accesorios según el nivel: collar (2), medallita (4), pañuelo (6)
+  // Mira para el lado al que va; al girar de contento, da vueltas
+  const cx = Math.cos(anim === 'spin' ? time * 9 : st.ang || 0);
+  if (Math.abs(cx) > 0.2) petFlip.set(st.name || 'x', cx < 0 ? -1 : 1);
+  g.scale(petFlip.get(st.name || 'x') || 1, 1);
   const lv = st.level || 1;
-  if (lv >= 6) { g.fillStyle = '#c0392b'; g.beginPath(); g.moveTo(4, -4.6); g.lineTo(4, 4.6); g.lineTo(0.5, 0); g.closePath(); g.fill(); }
-  else if (lv >= 2) { g.fillStyle = '#d64545'; g.fillRect(3.4, -4, 1.6, 8); }
-  if (lv >= 4) { g.fillStyle = '#f0c040'; g.beginPath(); g.arc(4.6, 0, 1.4, 0, Math.PI * 2); g.fill(); }
-  // Cabeza (si come, baja la cabeza)
-  const hx = anim === 'eat' ? 10 + Math.sin(time * 18) * 0.8 : 8;
-  // Orejas que van debajo de la cabeza
-  if (K === 'gato' || K === 'zorro') {
-    const big = K === 'zorro' ? 1.35 : 1;
-    g.fillStyle = c.body;
-    for (const sgn of [-1, 1]) { g.beginPath(); g.moveTo(hx - 2.5, sgn * 2.4); g.lineTo(hx - 3.2 * big, sgn * 6.4 * big); g.lineTo(hx + 1, sgn * 4); g.closePath(); g.fill(); }
-    g.fillStyle = c.ear;
-    for (const sgn of [-1, 1]) { g.beginPath(); g.moveTo(hx - 2.2, sgn * 3.4); g.lineTo(hx - 2.9 * big, sgn * 5.6 * big); g.lineTo(hx - 0.2, sgn * 4.2); g.closePath(); g.fill(); }
-  }
-  g.fillStyle = c.body;
-  g.beginPath();
-  if (K === 'robo') rrect(g, hx - 4.5, -4.3, 9, 8.6, 2.5);
-  else g.arc(hx, 0, K === 'gato' || K === 'conejo' ? 4.1 : 4.6, 0, Math.PI * 2);
-  g.fill(); g.stroke();
-  if (K === 'pinguino') { g.fillStyle = '#f4f6f8'; g.beginPath(); g.ellipse(hx + 1.6, 0, 2.6, 3.4, 0, 0, Math.PI * 2); g.fill(); }
-  if (K === 'zorro') { g.fillStyle = '#f4ede2'; g.beginPath(); g.ellipse(hx + 2.2, 0, 2.4, 3, 0, 0, Math.PI * 2); g.fill(); }
-  // Orejas, hocico y extras de cada especie
-  if (K === 'perro') {
-    g.fillStyle = c.ear;
-    g.beginPath(); g.ellipse(hx - 1.5, -4.2, 2.6, 1.6, -0.5, 0, Math.PI * 2); g.ellipse(hx - 1.5, 4.2, 2.6, 1.6, 0.5, 0, Math.PI * 2); g.fill();
-    g.fillStyle = c.dark; g.beginPath(); g.ellipse(hx + 3.6, 0, 2.2, 1.9, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#111'; g.beginPath(); g.arc(hx + 5.2, 0, 1.1, 0, Math.PI * 2); g.fill();
-  } else if (K === 'gato') {
-    g.fillStyle = '#e88a9a'; g.beginPath(); g.arc(hx + 3.6, 0, 0.9, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 0.5;
-    g.beginPath(); for (const sgn of [-1, 1]) for (const dy of [0.4, 1.4]) { g.moveTo(hx + 3, sgn * 1); g.lineTo(hx + 6.5, sgn * (1.5 + dy * 1.6)); } g.stroke();
-  } else if (K === 'zorro') {
-    g.fillStyle = c.body; g.beginPath(); g.moveTo(hx + 2.5, -2.2); g.lineTo(hx + 7, 0); g.lineTo(hx + 2.5, 2.2); g.closePath(); g.fill();
-    g.fillStyle = '#111'; g.beginPath(); g.arc(hx + 6.8, 0, 0.9, 0, Math.PI * 2); g.fill();
-  } else if (K === 'conejo') {
-    const fl = sitting ? 0.25 : 0.12 + Math.sin(time * 3) * 0.05;
-    for (const sgn of [-1, 1]) {
-      g.save(); g.translate(hx - 1.5, sgn * 1.6); g.rotate(Math.PI + sgn * fl);
-      g.fillStyle = c.body; g.beginPath(); g.ellipse(4.5, 0, 5, 1.7, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-      g.fillStyle = '#f2b8c4'; g.beginPath(); g.ellipse(4.5, 0, 3.6, 0.8, 0, 0, Math.PI * 2); g.fill();
-      g.restore();
-    }
-    g.fillStyle = '#e88a9a'; g.beginPath(); g.arc(hx + 3.8, 0, 0.9, 0, Math.PI * 2); g.fill();
-  } else if (K === 'robo') {
-    g.strokeStyle = c.dark; g.lineWidth = 1; g.beginPath(); g.moveTo(hx - 2, 0); g.lineTo(hx - 5.5, -3); g.stroke();
-    g.fillStyle = c.ear; g.beginPath(); g.arc(hx - 5.5, -3, 1.1, 0, Math.PI * 2); g.fill();
-    g.fillStyle = c.dark; g.fillRect(hx - 2.4, -5.2, 2.6, 1.6); g.fillRect(hx - 2.4, 3.6, 2.6, 1.6);
-  } else if (K === 'dragon') {
-    g.fillStyle = c.ear;
-    for (const sgn of [-1, 1]) { g.beginPath(); g.moveTo(hx - 2, sgn * 2); g.lineTo(hx - 6, sgn * 4.5); g.lineTo(hx - 1, sgn * 3.6); g.closePath(); g.fill(); }
-    g.fillStyle = c.dark; g.beginPath(); g.ellipse(hx + 3.8, 0, 2.4, 2.4, 0, 0, Math.PI * 2); g.fill();
-    if (anim === 'happy' && Math.floor(time * 4) % 2) { g.fillStyle = 'rgba(255,150,40,0.85)'; g.beginPath(); g.moveTo(hx + 5.5, 0); g.lineTo(hx + 11, -2.5); g.lineTo(hx + 10, 0); g.lineTo(hx + 11, 2.5); g.closePath(); g.fill(); }
-  } else if (K === 'pinguino') {
-    g.fillStyle = c.ear; g.beginPath(); g.moveTo(hx + 3.6, -1.3); g.lineTo(hx + 6.8, 0); g.lineTo(hx + 3.6, 1.3); g.closePath(); g.fill();
-    // Casco espacial
-    g.strokeStyle = 'rgba(170,220,255,0.75)'; g.lineWidth = 0.9; g.beginPath(); g.arc(hx, 0, 6, 0, Math.PI * 2); g.stroke();
-    g.fillStyle = 'rgba(170,220,255,0.12)'; g.fill();
-  }
-  // Ojos (tristes: cerraditos)
-  const eye = K === 'robo' ? c.ear : K === 'gato' ? '#9be35a' : '#111';
-  if (anim === 'sad') { g.strokeStyle = eye; g.lineWidth = 0.8; g.beginPath(); g.moveTo(hx + 1, -2.4); g.lineTo(hx + 2.2, -1.4); g.moveTo(hx + 1, 2.4); g.lineTo(hx + 2.2, 1.4); g.stroke(); }
-  else if (K === 'robo') { g.fillStyle = eye; g.fillRect(hx + 1.6, -2.8, 1.6, 5.6); }
-  else { g.fillStyle = eye; g.beginPath(); g.arc(hx + 1.6, -1.8, 0.8, 0, Math.PI * 2); g.arc(hx + 1.6, 1.8, 0.8, 0, Math.PI * 2); g.fill(); }
-  // Corona (nivel 10)
-  if (lv >= 10) {
-    g.fillStyle = '#f5c518';
-    g.beginPath(); g.moveTo(hx - 3, -3); g.lineTo(hx - 3, 3); g.lineTo(hx - 6, 3); g.lineTo(hx - 4.5, 1); g.lineTo(hx - 6.5, 0); g.lineTo(hx - 4.5, -1); g.lineTo(hx - 6, -3); g.closePath(); g.fill();
-  }
-  if (anim === 'eat') {
-    g.fillStyle = '#c0392b';
-    g.beginPath(); g.ellipse(hx + 7, 0, 3.5, 4.5, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#e8d6b0'; g.fillRect(hx + 5.5, -1, 3, 2);
-  }
+  drawPetBody(g, K, c, { anim, sitting, wag, step: st.step, level: st.level, seed: (st.name || '').length });
   g.restore();
   // Burbuja de hambre
   if ((st.food ?? 1) < 0.25 && anim !== 'eat') {
     if (anim === 'sad' && Math.floor(time * 2) % 2) { g.fillStyle = 'rgba(120,180,255,0.9)'; g.beginPath(); g.arc(x + 4, y + 2, 1.5, 0, Math.PI * 2); g.fill(); }
     g.font = '12px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillStyle = 'rgba(255,255,255,0.9)'; g.beginPath(); g.arc(x + 9, y - 13, 7.5, 0, Math.PI * 2); g.fill();
-    g.fillText('🦴', x + 9, y - 12.5);
+    g.strokeStyle = '#b8894e'; g.lineWidth = 2.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(x + 6.4, y - 11); g.lineTo(x + 11.6, y - 15); g.stroke(); g.lineCap = 'butt';
+    g.fillStyle = '#b8894e'; for (const [bx, by] of [[5, -11.4], [6.6, -9.4], [11.4, -16.6], [13, -14.6]]) { g.beginPath(); g.arc(x + bx, y + by, 1.7, 0, 7); g.fill(); }
   }
   if (showName && st.name) {
     const label = `${st.name} · ${lv}★`;
-    g.font = '600 9.5px Barlow, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '600 9.5px Overpass, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     const w = g.measureText(label).width + 8;
-    g.fillStyle = 'rgba(10,14,20,0.6)'; rrect(g, x - w / 2, y + 9, w, 12, 4); g.fill();
-    g.fillStyle = lv >= 10 ? '#ffd75a' : '#f3e7d3'; g.fillText(label, x, y + 15.5);
+    g.fillStyle = 'rgba(10,14,20,0.6)'; g.fillRect(x - w / 2, y + 10, w, 12);
+    g.fillStyle = lv >= 10 ? '#ffd75a' : '#f3e7d3'; g.fillText(label, x, y + 16.5);
   }
 }
 
@@ -413,8 +300,8 @@ function drawPetHearts(g, dt) {
     if (h.t < 0) continue;
     const a = Math.max(0, 1 - h.t / 1.4);
     g.globalAlpha = a;
-    g.font = `${10 + h.t * 4}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText('❤️', h.x * TILE + Math.sin(h.t * 6) * 3, (h.y - h.t * 0.9) * TILE);
+    const q = 4 + h.t * 1.6, hx = h.x * TILE + Math.sin(h.t * 6) * 3, hy = (h.y - h.t * 0.9) * TILE;
+    g.fillStyle = '#e4572e'; g.beginPath(); g.moveTo(hx, hy + q); g.bezierCurveTo(hx - q * 1.6, hy - q * 0.1, hx - q * 0.8, hy - q * 1.2, hx, hy - q * 0.35); g.bezierCurveTo(hx + q * 0.8, hy - q * 1.2, hx + q * 1.6, hy - q * 0.1, hx, hy + q); g.fill(); g.strokeStyle = INK; g.lineWidth = 0.9; g.stroke();
   }
   g.globalAlpha = 1;
   for (let i = petHearts.length - 1; i >= 0; i--) if (petHearts[i].t > 1.4) petHearts.splice(i, 1);

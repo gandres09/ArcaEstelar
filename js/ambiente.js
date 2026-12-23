@@ -211,14 +211,15 @@ function tidyWires(all) {
 const BELT_FRAMES = 16, beltCache = new Map();
 function drawBelt(g, e, cx, cy, t, speed, rail, stripe) {
   const f = Math.floor(((t * speed * TILE) % 8) / 8 * BELT_FRAMES), z = view.zoom * dpr, res = z > 1.3 ? 3 : z > 0.7 ? 2 : 1;
-  const key = `${rail}${e.dir}|${f}|${res}`;
+  const turn = beltTurn(e), key = `${rail}${e.dir}${turn}|${f}|${res}`;
   let c = beltCache.get(key);
   if (!c) {
     c = document.createElement('canvas');
     c.width = c.height = TILE * res;
     const q = c.getContext('2d');
     q.scale(res, res);
-    drawBeltBase(q, e, TILE / 2, TILE / 2, f / BELT_FRAMES * 8 / (speed * TILE), speed, rail, stripe);
+    if (turn) drawBeltTurn(q, e, TILE / 2, TILE / 2, f / BELT_FRAMES * 8, rail, stripe, turn);
+    else drawBeltBase(q, e, TILE / 2, TILE / 2, f / BELT_FRAMES * 8 / (speed * TILE), speed, rail, stripe);
     beltCache.set(key, c);
   }
   g.drawImage(c, cx - TILE / 2, cy - TILE / 2, TILE, TILE);
@@ -235,9 +236,23 @@ function drawItemSprite(g, item, x, y) {
     const q = c.getContext('2d');
     q.scale(res, res);
     q.fillStyle = 'rgba(0,0,0,0.35)';
-    q.beginPath(); q.ellipse(9.2, 10, 4, 3, 0, 0, Math.PI * 2); q.fill();
-    drawItem(q, item, 8, 8, 4);
+    q.beginPath(); q.ellipse(9, 10.4, 5, 3.4, 0, 0, Math.PI * 2); q.fill();
+    drawItem(q, item, 8, 7.6, 4.9);
     itemCache.set(key, c);
   }
   g.drawImage(c, x - 8, y - 8, 16, 16);
+}
+
+// Edificios quietos (postes, lámparas, paneles…): se dibujan una vez y se copian
+const STILL = new Set(['pole', 'mediumpole', 'bigpole', 'lamp', 'solar']);
+const stillCache = new Map();
+function drawStill(g, e, x0, y0, art) {
+  const z = view.zoom * dpr, res = z > 1.8 ? 4 : z > 0.9 ? 2.5 : 1.5, key = `${e.type}${e.lit ? 1 : 0}|${res}`;
+  let c = stillCache.get(key);
+  if (!c) {
+    c = document.createElement('canvas'); c.width = c.height = 52 * res;
+    const q = c.getContext('2d'); q.scale(res, res); q.translate(10, 12);
+    art(q, e, 0); stillCache.set(key, c);
+  }
+  g.drawImage(c, x0 - 10, y0 - 12, 52, 52);
 }

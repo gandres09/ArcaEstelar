@@ -18,6 +18,9 @@ function dropTarget(x, y) {
   const el = document.elementFromPoint(x, y);
   if (!el) return null;
   if (el.closest('#inspector') && inspected && inspected.type !== 'train') return { kind: 'ent', ent: inspected, el: $('inspector') };
+  const st = el.closest('[data-side]');   // soltar sobre una solapa también vale
+  if (st && st.dataset.side === 'nave') return { kind: 'inv', el: st };
+  if (st && st.dataset.side === 'mochila' && playerOn()) return { kind: 'pocket', el: st };
   if (el.closest('#pocket')) return { kind: 'pocket', el: $('pocket') };
   if (el.closest('#inventory')) return { kind: 'inv', el: $('inventory') };
   if (el.closest('#side')) return { kind: 'me', el: $('side') };

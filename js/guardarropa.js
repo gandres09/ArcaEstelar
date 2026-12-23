@@ -153,13 +153,13 @@ function chooseStyle(key, id) {
   renderWardrobe();
 }
 
-// Muestrita del traje: el personaje dibujado de arriba
+// Muestrita del traje: el personaje de frente
 function suitPreview(s) {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
   const g = c.getContext('2d');
   g.scale(2, 2);
-  drawAvatar(g, { ang: -Math.PI / 2, moving: false, step: 0 }, 16, 17, s.light, s.dark, s.visor);
+  drawAvatar(g, { ang: Math.PI / 2, moving: false, step: 0 }, 16, 20, s.light, s.dark, s.visor);
   return c.toDataURL();
 }
 
@@ -195,7 +195,7 @@ function renderWardrobe() {
     h += `<button type="button" class="style-card${on ? ' on' : ''}${ok ? '' : ' locked'}" data-style="mascota" data-v="${k.id}">
       <img src="${petPreview(k.id)}" alt="" width="48" height="48"><b>${k.name}</b><span class="small ${ok ? 'muted' : ''}">${on ? '✔ Usando' : ok ? 'Elegir' : '🔒 ' + unlockText(k.unlock)}</span></button>`;
   }
-  h += '</div><p class="muted small">El nombre y el color se cambian en ☰ → 🐕 Perrito. Todo se gana jugando: mirá los premios en 🧭 Misiones.</p>';
+  h += '</div><p class="muted small">El nombre y el color se cambian en ☰ → 🐾 Mascota. Todo se gana jugando: mirá los premios en 🧭 Misiones.</p>';
   el.innerHTML = h;
 }
 
