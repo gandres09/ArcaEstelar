@@ -131,6 +131,13 @@ const ITEMS = {
   quitina:        { name: 'Quitina',            color: '#9c7a3c', shape: 'part' },
   colmillo:       { name: 'Colmillo',           color: '#efe6cf', shape: 'part' },
   cristal:        { name: 'Cristal antiguo',    color: '#62e0d0', shape: 'part' },
+  // Comida
+  fruto:          { name: 'Frutos',             color: '#d8433a', shape: 'ore' },
+  papa:           { name: 'Papa',               color: '#c79a5b', shape: 'ore' },
+  agua_limpia:    { name: 'Cantimplora',        color: '#4d8fc4', shape: 'flask' },
+  papa_asada:     { name: 'Papa asada',         color: '#8a5226', shape: 'ore' },
+  mermelada:      { name: 'Mermelada',          color: '#b5283a', shape: 'flask' },
+  guiso:          { name: 'Guiso',              color: '#c9682c', shape: 'part' },
   corazon:        { name: 'Corazón de bestia',  color: '#d9455f', shape: 'part' },
 };
 // Barriles llenos: uno por cada líquido (5 unidades en un solo objeto)
@@ -166,6 +173,9 @@ const SMELT = {
   regolito:     { out: 'aleacion_lunar', n: 4, time: 6, tech: 'moon_travel' },
   hielo:        { out: 'water',          n: 1, time: 1, tech: 'moon_travel' },
   tungsten_ore: { out: 'tungsten_plate', n: 6, time: 12, tech: 'vulcan_travel' },
+  // En la fogata
+  papa:         { out: 'papa_asada',     n: 1, time: 4, cook: true },
+  fruto:        { out: 'mermelada',      n: 3, time: 6, cook: true },
 };
 
 // Recetas de máquinas. machine: asm (ensambladoras) o chem (planta química).
@@ -263,6 +273,13 @@ const RECIPES = {
   habitat:      { machine: 'asm',  tier: 2, in: { hull: 3, life_support: 2, plastic: 20 },  out: 'habitat',      n: 1, time: 20,  tech: 'starship' },
   shield:       { machine: 'asm',  tier: 2, in: { superconductor: 6, battery: 10, quantum_processor: 2 }, out: 'shield', n: 1, time: 20, tech: 'starship' },
   artillery_shell: { machine: 'asm', tier: 2, in: { steel: 2, sulfur: 2, ammo: 2 },         out: 'artillery_shell', n: 1, time: 8, tech: 'artillery' },
+  // Huerta y cocina
+  plant_papa:   { machine: 'farm', tier: 1, in: { water: 4 },                              out: 'papa',         n: 4, time: 40, tech: 'huerta' },
+  plant_fruto:  { machine: 'farm', tier: 1, in: { water: 4 },                              out: 'fruto',        n: 6, time: 40, tech: 'huerta' },
+  cook_agua:    { machine: 'cook', tier: 1, in: { water: 2 },                              out: 'agua_limpia',  n: 1, time: 1,  tech: 'huerta' },
+  cook_papa:    { machine: 'cook', tier: 1, in: { papa: 2 },                               out: 'papa_asada',   n: 2, time: 3,  tech: 'huerta' },
+  cook_mermelada: { machine: 'cook', tier: 1, in: { fruto: 3 },                            out: 'mermelada',    n: 1, time: 4,  tech: 'huerta' },
+  cook_guiso:   { machine: 'cook', tier: 1, in: { papa: 2, fruto: 1, agua_limpia: 1 },     out: 'guiso',        n: 1, time: 6,  tech: 'huerta' },
   cannon_shell: { machine: 'asm',  tier: 2, in: { steel: 1, sulfur: 1, ammo: 1 },           out: 'cannon_shell', n: 2, time: 4,   tech: 'vehicles4' },
 };
 // Llenar y vaciar barriles (vaciar devuelve también el barril)
@@ -467,6 +484,14 @@ const BUILDINGS = {
                  desc: 'Muy resistente, baúl de 150 y cañón que explota (usa balas de cañón). Atropella todo.' },
   hover:       { name: 'Aerodeslizador',      cat: 'vehículos', as: 'vehicle', vehicle: true, character: true, hp: 1200, cost: { low_density: 20, electric_engine: 12, processor: 10, battery: 10 }, tech: 'vehicles5',
                  desc: 'El más rápido: cruza lagos por arriba del agua y tiene láser (gasta combustible). Baúl de 120.' },
+  campfire:    { name: 'Fogata',              cat: 'gente', as: 'furnace', cook: true, character: true, speed: 1, poll: 1, hp: 60, cost: { stone: 5, wood: 4 },
+                 desc: 'Cocina papas y frutos con madera o carbón. No hace falta investigar nada.' },
+  hut:         { name: 'Choza',               cat: 'gente', size: 2, beds: 2, character: true, hp: 200, cost: { wood: 16, stone: 10 },
+                 desc: 'Casa para dos lugareños. Sin una cama no se quedan a trabajar.' },
+  farm:        { name: 'Huerta',              cat: 'gente', as: 'assembler', size: 2, speed: 1, tier: 1, machine: 'farm', character: true, poll: 0, hp: 120, cost: { wood: 15, stone: 10, iron_plate: 5 }, tech: 'huerta',
+                 desc: 'Cultiva papas o frutos sin electricidad. Necesita agua por cañería y tira la cosecha hacia adelante.' },
+  kitchen:     { name: 'Cocina',              cat: 'gente', as: 'assembler', speed: 1, tier: 1, machine: 'cook', character: true, power: 60, poll: 0, hp: 180, cost: { iron_plate: 10, gear: 5, stone: 10 }, tech: 'huerta',
+                 desc: 'Hace todos los platos sola, incluido el guiso. Usa 60 kW.' },
   landfill:    { name: 'Relleno',             cat: 'terreno', hp: 1, cost: { stone: 50 }, tech: 'landfill',
                  desc: 'Convierte una casilla de agua en tierra firme.' },
 };
@@ -475,7 +500,7 @@ const TOOL_ORDER = Object.keys(BUILDINGS);
 const KIND = Object.fromEntries(TOOL_ORDER.map((k) => [k, BUILDINGS[k].as || k]));   // tabla armada: se consulta miles de veces por cuadro
 const kindOf = (t) => KIND[t] || t;
 const INSERTERS = new Set(Object.keys(BUILDINGS).filter((k) => kindOf(k) === 'inserter' || k === 'fastinserter'));
-const NO_DIR = new Set(['road', 'moonpad', 'vulcanpad', 'lander', 'buggy', 'car', 'truck', 'tank', 'hover', 'lightningrod', 'antenna', 'mediumpole', 'substation', 'beacon', 'gate', 'flameturret', 'artillery', 'signal', 'chainsignal', 'providerchest', 'requesterchest', 'storagechest', 'activechest', 'bufferchest', 'nursery', 'purifier', 'uplink', 'fusion_plant', 'starport', 'pipe', 'fluidtank', 'roboport', 'rail', 'train', 'receiver', 'radar', 'landfill', 'pole', 'bigpole', 'solar', 'accumulator', 'lamp', 'wall', 'turret', 'laser', 'shipyard', 'hub', 'nest', 'worm', 'lab', 'constant', 'reactor', 'heatpipe', 'landmine', 'concrete_floor', 'refined_floor']);
+const NO_DIR = new Set(['hut', 'road', 'moonpad', 'vulcanpad', 'lander', 'buggy', 'car', 'truck', 'tank', 'hover', 'lightningrod', 'antenna', 'mediumpole', 'substation', 'beacon', 'gate', 'flameturret', 'artillery', 'signal', 'chainsignal', 'providerchest', 'requesterchest', 'storagechest', 'activechest', 'bufferchest', 'nursery', 'purifier', 'uplink', 'fusion_plant', 'starport', 'pipe', 'fluidtank', 'roboport', 'rail', 'train', 'receiver', 'radar', 'landfill', 'pole', 'bigpole', 'solar', 'accumulator', 'lamp', 'wall', 'turret', 'laser', 'shipyard', 'hub', 'nest', 'worm', 'lab', 'constant', 'reactor', 'heatpipe', 'landmine', 'concrete_floor', 'refined_floor']);
 const BELTS = new Set(['belt', 'fastbelt', 'expressbelt', 'turbobelt']);
 const LANED = new Set(['belt', 'fastbelt', 'expressbelt', 'turbobelt', 'underground', 'splitter', 'sorter']);   // con dos carriles
 const UNDERGROUND_REACH = 5;
@@ -681,6 +706,8 @@ const TECHS = {
                        desc: '+10 % de mineral extra por nivel, sin gastar el yacimiento.' },
   inf_weapons:       { name: 'Daño de armas',         infinite: true, packs: ['sci_red', 'sci_green', 'sci_blue', 'sci_purple'], units: 100, time: 30, req: ['weapons2', 'space_science'],
                        desc: '+10 % de daño en torretas por nivel.' },
+  huerta:            { name: 'Huerta y cocina',      character: true, packs: ['sci_red'], units: 25, time: 8, req: ['steam_power'],
+                       desc: 'La huerta cultiva papas y frutos con agua, y la cocina prepara platos sola. Para que a tu gente no le falte nada.' },
 };
 const TECH_ORDER = Object.keys(TECHS);
 
