@@ -37,6 +37,9 @@ Tiene: 3 etapas con final, Luna y Vulcano, personaje con nivel y equipo, 7 espec
 **Regla:** no mencionar Factorio ni otros juegos en ningún texto (se sacaron todas las menciones a pedido del dueño).
 
 ### Últimos cambios
+- **Título, partidas y comienzo** (`titulo.js`): pantalla de título sobre el mundo en pausa, tres partidas (la 1 usa `SAVE_KEY` de siempre; las otras `-p2` y `-p3`; la nube guarda solo la 1), ventana Opciones y la caída de la nave al empezar (se puede saltar). Quien llega por `?sala=` o `?servidor=` entra directo; `?directo` saltea el título para pruebas.
+- **Guía** (`guia.js`): `guideNow` marca en el mapa el próximo paso de los capítulos 1 y 2 (acompaña a `currentHint`: si cambia uno, cambiar el otro), `HUD_STEPS` hace aparecer los controles cuando hacen falta y `RADIO` son los mensajes de la Nave (cada uno una vez por partida, en `S.radio`).
+- **Sensaciones** (`sensaciones.js`): rebote al construir (`e._pop`), esquirlas, objetos que vuelan hasta el personaje con su contador, anillo al subir de nivel, bordes rojos con poca vida y restos del choque. El temblor se apaga desde Opciones.
 - **Árbol de habilidades** (`habilidades.js`; menú, botón en Equipo o tecla K): 584 estrellas. Andy lo quiere enorme, con cada estrella dando poco, para que haya muchas formas de jugar.
   - Anillos: `SKY` (6 constelaciones del centro), camino `a`, `MID` (12), camino `b`, `FAR` (20). Para sumar una constelación alcanza con una línea en `MID` o `FAR` con una figura de `SHAPES`. No cambiar el orden: los ids guardados dependen de la posición.
   - 3 puntos por nivel y 4 por capítulo (`treePoints`), 123 en total. Las partidas viejas reciben los que les tocan. Olvidar es gratis.

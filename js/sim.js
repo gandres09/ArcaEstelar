@@ -355,7 +355,7 @@ function place(type, x, y, dir, opts = {}) {
   if (S.factions && curF && curF !== 'f0') e.f = curF;   // de quién es (bases separadas)
   if (type === 'underground') e.mode = undergroundModeFor(x, y, dir);
   S.entities.push(e);
-  if (!simBg) dustAt(e);
+  if (!simBg) { dustAt(e); e._pop = time; }
   occupy(e, e);
   if (RAILISH.has(type)) railDirty = true;
   if (type === 'station') e.name = `Estación ${S.entities.filter((x) => x.type === 'station').length}`;

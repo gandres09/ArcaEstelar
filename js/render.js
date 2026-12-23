@@ -1460,6 +1460,10 @@ function drawEffects(g, dt) {
       g.beginPath(); g.arc(px, py, (20 + k * 220), 0, Math.PI * 2); g.fill();
       g.strokeStyle = `rgba(255,255,255,${a})`; g.lineWidth = 4;
       g.beginPath(); g.arc(px, py, 30 + k * 260, 0, Math.PI * 2); g.stroke();
+    } else if (f.kind === 'ring') {
+      const r = (18 + (1 - (1 - k) ** 3) * 70) * f.scale;
+      g.globalAlpha = 1 - k; g.lineWidth = 6 * (1 - k) + 1; g.strokeStyle = '#ff7a4d';
+      g.beginPath(); g.ellipse(f.x * TILE, f.y * TILE + 8, r, r * 0.62, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1;
     } else if (f.kind === 'num') {
       drawDamageNum(g, f);
     } else if (f.kind === 'boom') {
@@ -1648,7 +1652,7 @@ function render(ctx) {
     const k = Math.min(1, launchAnim.t / 2) * 3;
     shakeX = (Math.random() - 0.5) * k; shakeY = (Math.random() - 0.5) * k;
   }
-  if (shake > 0.05) { shakeX += (Math.random() - 0.5) * shake; shakeY += (Math.random() - 0.5) * shake; }
+  if (shake > 0.05 && OPT.temblor) { shakeX += (Math.random() - 0.5) * shake; shakeY += (Math.random() - 0.5) * shake; }
   const z = view.zoom * dpr;
   const worldTransform = () => ctx.setTransform(z, 0, 0, z, dpr * (cw / 2 - view.x * view.zoom + shakeX), dpr * (ch / 2 - view.y * view.zoom + shakeY));
 
@@ -1682,8 +1686,8 @@ function render(ctx) {
   for (const [ox, oy] of passes) {
     worldTransform();
     ctx.translate(ox, oy);
-    if (!lod) { drawSmoke(ctx); drawSparks(ctx); }
-    drawOverlays(ctx);
+    if (!lod) { drawSmoke(ctx); drawSparks(ctx); if (!TITLE.on) { drawGuide(ctx); drawGains(ctx, ox === passes[0][0] && oy === passes[0][1] ? rdt : 0); } }
+    if (!TITLE.on) drawOverlays(ctx);
     drawLaunch(ctx);
   }
 }
@@ -1735,7 +1739,9 @@ function drawWorld(ctx, vx0, vy0, vx1, vy1, lod, rdt) {
     ctx.fillStyle = '#ff5a3c';
     for (const b of S.biters) if (biterVisible(b)) ctx.fillRect(b.x * TILE - 6, b.y * TILE - 6, 12, 12);
   } else {
-    for (const e of visible) drawBuilding(ctx, e, e.x * TILE, e.y * TILE, time);
+    const ship = visible.find((e) => e.type === 'hub');
+    if (ship && !S.launched && (!S.surface || S.surface === 'earth')) { drawWreck(ctx, ship); if (rdt) wreckSmoke(ship, rdt); }
+    for (const e of visible) drawPopped(ctx, e, () => drawBuilding(ctx, e, e.x * TILE, e.y * TILE, time));
     for (const e of visible) drawItemsOn(ctx, e);
     drawWires(ctx, visible);
     if (multiBase()) {
@@ -1922,7 +1928,7 @@ function drawOverlays(ctx) {
     ctx.fillStyle = '#f0a742';
     ctx.fillRect(x * TILE + 3, y * TILE - 8, (TILE - 6) * Math.min(1, prog / (handMining.tree ? CHOP_TIME : HAND_MINE_TIME)), 5);
   }
-  if (NET.on || (S.markers && S.markers.some((m) => m.ping))) drawFriendArrows(ctx);
+  if (NET.on || (guide && guide.name && guide.x !== undefined) || (S.markers && S.markers.some((m) => m.ping))) drawFriendArrows(ctx);
 }
 
 // Amigos fuera de la pantalla: una flecha de su color en el borde, con su nombre y a cuántas casillas está
@@ -1934,6 +1940,7 @@ function drawFriendArrows(g) {
   const L = 30, T = 80, R = (sr && sr.width > 0 && sr.left > cw * 0.5 ? sr.left : cw) - 30, B = ch - 130;
   const ccx = (L + R) / 2, ccy = (T + B) / 2;
   const pings = (S.markers || []).filter((m) => m.ping && m.by !== (NET.nick || null)).map((m) => ({ x: m.x, y: m.y, nick: '📣 ' + (m.by || 'Llamado'), by: null, ping: true }));
+  if (guide && guide.x !== undefined) pings.push({ x: guide.x, y: guide.y, nick: guide.name, by: null, ping: true, guide: true });
   const list = NET.on ? [...NET.avatars.values(), ...pings] : pings;
   for (const a of list) {
     const dx = wdx(a.x - view.x / TILE) * TILE * view.zoom, dy = wdy(a.y - view.y / TILE) * TILE * view.zoom;
@@ -1942,14 +1949,14 @@ function drawFriendArrows(g) {
     const ddx = sx - ccx, ddy = sy - ccy;
     const k = Math.min((R - L) / 2 / Math.max(1e-6, Math.abs(ddx)), (B - T) / 2 / Math.max(1e-6, Math.abs(ddy)));
     const x = ccx + ddx * k, y = ccy + ddy * k, ang = Math.atan2(ddy, ddx);
-    const col = a.ping ? '#ffd34d' : netColor(a.by);
+    const col = a.guide ? '#ff7a4d' : a.ping ? '#ffd34d' : netColor(a.by);
     g.save(); g.translate(x, y); g.rotate(ang);
     g.fillStyle = col; g.strokeStyle = 'rgba(0,0,0,0.7)'; g.lineWidth = 2;
     g.beginPath(); g.moveTo(14, 0); g.lineTo(-6, -10); g.lineTo(-2, 0); g.lineTo(-6, 10); g.closePath(); g.fill(); g.stroke();
     g.restore();
     const pr = a.by && NET.profiles[a.by];
     const dist = playerOn() ? Math.round(wdist(S.player.x, S.player.y, a.x, a.y)) : null;
-    const label = (a.nick || (pr && pr.name) || 'Jugador').slice(0, 14) + (dist != null ? ` · ${dist}` : '');
+    const label = (a.nick || (pr && pr.name) || 'Jugador').slice(0, a.guide ? 24 : 14) + (dist != null ? ` · ${dist}` : '');
     g.font = '700 12px Overpass, system-ui, sans-serif'; g.textBaseline = 'middle';
     const tw = g.measureText(label).width;
     const lx = Math.max(4, Math.min(cw - tw - 4, x - Math.cos(ang) * 22 - tw / 2)), ly = Math.max(10, Math.min(ch - 10, y - Math.sin(ang) * 22));

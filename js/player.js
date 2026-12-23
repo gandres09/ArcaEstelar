@@ -400,7 +400,7 @@ function updatePlayer(dt) {
         p.mineT = 0;
         chopTree(p.mine.x, p.mine.y);
         netPush({ k: 'c', x: p.mine.x, y: p.mine.y });
-        const n = WOOD_PER_TREE * handYield(); giveItem('wood', n); countProduced('wood', n); sfx('chop', p.mine.x, p.mine.y);
+        const n = WOOD_PER_TREE * handYield(); giveItem('wood', n); countProduced('wood', n); sfx('chop', p.mine.x, p.mine.y); chipsAt(p.mine.x + 0.5, p.mine.y + 0.5, 'wood'); gainFx('wood', n, p.mine.x + 0.5, p.mine.y + 0.5);
         const next = nearestTree(p.mine.x, p.mine.y, 4);
         if (next) startMining(next.x, next.y); else p.mine = null;
       }
@@ -416,7 +416,7 @@ function updatePlayer(dt) {
         p.mineT = 0;
         const got = mineOre(p.mine.x, p.mine.y);
         if (got) netPush({ k: 'm', x: p.mine.x, y: p.mine.y });
-        if (got) { const n = handYield(); giveItem(got, n); countProduced(got, n); sfx('pick', p.mine.x, p.mine.y); }
+        if (got) { const n = handYield(); giveItem(got, n); countProduced(got, n); sfx('pick', p.mine.x, p.mine.y); chipsAt(p.mine.x + 0.5, p.mine.y + 0.5, got); gainFx(got, n, p.mine.x + 0.5, p.mine.y + 0.5); }
       }
     } else if (!p.path) walkTo(p.mine.x, p.mine.y, MINE_REACH - 0.6);
   }

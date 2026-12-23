@@ -19,7 +19,7 @@ const KEY_GROUPS = [
   ['wall', 'gate', 'turret', 'flameturret', 'laser', 'artillery'],
 ];
 const keyOf = (type) => { const i = KEY_GROUPS.findIndex((g) => g.includes(type)); return i < 0 ? '' : i === 9 ? 0 : i + 1; };
-const MODALS = ['help', 'research', 'stats', 'win', 'menu', 'newgame', 'ach', 'online', 'planos', 'gear', 'misiones', 'ropero', 'regalo', 'arbol'];
+const MODALS = ['help', 'research', 'stats', 'win', 'menu', 'newgame', 'ach', 'online', 'planos', 'gear', 'misiones', 'ropero', 'regalo', 'arbol', 'opciones'];
 
 // --------------------------- Íconos ---------------------------
 
@@ -112,11 +112,11 @@ function buildToolbar() {
     return b;
   };
   mk(bar, 'hand', 'Mano', 'Esc', '<span class="emoji">✋</span>');
-  mk(bar, 'delete', 'Desarmar', 'X', '<span class="emoji">🗑️</span>');
-  mk(bar, null, 'Girar', 'R', '<span class="emoji">🔄</span>', () => rotateAction(1));
-  mk(bar, null, 'Deshacer', 'Ctrl Z', '<span class="emoji">↶</span>', undoAction);
-  mk(bar, 'move', 'Mover', 'M', '<span class="emoji">🚚</span>');
-  mk(bar, 'copy', 'Copiar', 'C', '<span class="emoji">' + icon('copiar') + '</span>');
+  mk(bar, 'delete', 'Desarmar', 'X', '<span class="emoji">🗑️</span>').dataset.h = 'construir';
+  mk(bar, null, 'Girar', 'R', '<span class="emoji">🔄</span>', () => rotateAction(1)).dataset.h = 'construir';
+  mk(bar, null, 'Deshacer', 'Ctrl Z', '<span class="emoji">↶</span>', undoAction).dataset.h = 'construir';
+  mk(bar, 'move', 'Mover', 'M', '<span class="emoji">🚚</span>').dataset.h = 'copiar';
+  mk(bar, 'copy', 'Copiar', 'C', '<span class="emoji">' + icon('copiar') + '</span>').dataset.h = 'copiar';
   if (clipboard) mk(bar, 'paste', 'Pegar', 'V', '<span class="emoji">📌</span>');
   const sep = document.createElement('div');
   sep.className = 'sep';
@@ -176,7 +176,7 @@ function buildToolbar() {
   const locked = TOOL_ORDER.filter((k) => !BUILDINGS[k].hidden).length - unlocked.length;
   if (locked) {
     const b = mk(bar, null, `${locked} por investigar`, '', '<span class="emoji">🔒</span>', () => openModal('research'));
-    b.classList.add('more');
+    b.classList.add('more'); b.dataset.h = 'investigar';
   }
 }
 
@@ -502,11 +502,12 @@ function togglePollution() {
 // --------------------------- Barra superior ---------------------------
 
 let signalWas = null;
+let signalSaid = -999;   // el aviso de la señal no se repite cada vez que cruzás el borde
 function updateTopbar() {
   // Aviso al entrar o salir de la señal de la Nave
   if (playerOn()) {
     const near = nearStorage();
-    if (signalWas !== null && near !== signalWas && S.playTime > 5) toast(near ? '📡 Volviste a la señal de la Nave: podés usar lo guardado ahí.' : 'Saliste de la señal de la Nave: ahora usás solo tu mochila.');
+    if (signalWas !== null && near !== signalWas && S.playTime > 5 && time - signalSaid > 240) { signalSaid = time; toast(near ? '📡 Volviste a la señal de la Nave: podés usar lo guardado ahí.' : 'Saliste de la señal de la Nave: ahora usás solo tu mochila.'); }
     signalWas = near;
   }
   document.body.classList.toggle('noche', S.surface === 'earth' || !S.surface ? darkness() > 0.45 : false);
@@ -1540,6 +1541,7 @@ function openModal(id) {
   if (id === 'planos') renderBlueprints();
   if (id === 'gear') renderGearModal();
   if (id === 'arbol') renderTree();
+  if (id === 'newgame') renderSlotPick();
   if (id === 'menu') { $('import-box').hidden = true; $('export-text').hidden = true; }
 }
 

@@ -61,6 +61,7 @@ const ICONS = {
   auto: 'f:M5.500 5h13l2.500 6 1.500 1.500V19h-3v2h-3v-2h-9v2h-3v-2h-3v-6.500L3 11zm2 2.500L6 11h12l-1.500-3.500z|a:M4 13.500h4V16H4zM16 13.500h4V16h-4z',
   tren: 'f:M2 11h9V4h11v13H2zm12-4.500V11h5V6.500zM4 5h3v5H4z|a:M5.500 16a3 3 0 1 0 .01 0zM12 16a3 3 0 1 0 .01 0zM18.500 16a3 3 0 1 0 .01 0z',
   mano: 'f:M9 3.500a1.500 1.500 0 0 1 3 0V11h.7V2.500a1.500 1.500 0 0 1 3 0V11h.7V4.500a1.500 1.500 0 0 1 3 0V15c0 5-3 8-7 8-3.500 0-5.500-2-7-5L3 13.500c-.8-1.700 1.500-3 2.700-1.500L8 15V5a.5.5 0 0 1 1-1.500z',
+  perillas: 'M3 6h9m6 0h3M3 12h3m6 0h9M3 18h10m6 0h2M15 3v6M9 9v6M16 15v6',
   tacho: 'f:M9 1.500h6V4h6v3H3V4h6zM4.500 8.500h15L18 23H6zm4 3l.5 8h1.700l-.4-8zm5.200 0l-.4 8H15l.5-8z',
   girar: 's:M19.500 9A8.500 8.500 0 1 0 20.500 13|f:M22.500 2v9h-9z',
   deshacer: 's:M5 9h9a6 6 0 0 1 0 12H8|f:M9.500 2.500v13L1.500 9z',
@@ -113,7 +114,7 @@ const ICONS = {
   esquina: 's3:M5 3v14h13|f:M15 11.500L22.500 17 15 22.500z',
 };
 const EMOJI = {
-  '🚀': 'nave', '🌐': 'mundo', '🌍': 'mundo', '⚔️': 'espadas', '🔒': 'candado', '☁️': 'nube', '🌧️': 'lluvia', '⛈️': 'tormenta', '🌫️': 'niebla', '☀️': 'sol', '🌅': 'solbajo', '🌇': 'solbajo', '🌙': 'luna', '🌕': 'luna',
+  '🚀': 'nave', '⚙️': 'perillas', '🌐': 'mundo', '🌍': 'mundo', '⚔️': 'espadas', '🔒': 'candado', '☁️': 'nube', '🌧️': 'lluvia', '⛈️': 'tormenta', '🌫️': 'niebla', '☀️': 'sol', '🌅': 'solbajo', '🌇': 'solbajo', '🌙': 'luna', '🌕': 'luna',
   '🐕': 'huella', '🐾': 'huella', '🐈': 'huella', '🐇': 'huella', '🦊': 'huella', '🐉': 'huella', '🐧': 'huella', '🪑': 'huella', '🐌': 'bicho', '🐛': 'bicho', '🦴': 'hueso', '🔬': 'micro', '📦': 'caja', '📣': 'megafono', '🌱': 'brote',
   '💀': 'calavera', '☠️': 'calavera', '✔': 'ok', '✔️': 'ok', '✅': 'ok', '✓': 'ok', '✕': 'x', '❌': 'x', '💾': 'disco', '☰': 'menu', '🌌': 'estrellas', '✨': 'estrellas', '🎆': 'estrellas', '🏆': 'copa', '⬆️': 'subir', '📋': 'lista', '🧭': 'brujula',
   '🟢': 'punto', '●': 'punto', '📍': 'pin', '📌': 'pegar', '⚠️': 'alerta', '🎁': 'regalo', '⭐': 'estrella', '★': 'estrella', '💛': 'corazon', '🛡️': 'escudo', '🦾': 'escudo', '🦺': 'escudo', '⚡': 'rayo', '🏳️': 'bandera', '🏴‍☠️': 'calavera', '🌋': 'volcan',

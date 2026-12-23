@@ -196,7 +196,7 @@ function gainXp(n) {
     p.xp -= xpFor(p.lvl);
     p.lvl++;
     p.hp = playerStats(p).maxHp;
-    sfx('levelup');
+    sfx('levelup'); cheerFx(false);
     toast(`⭐ ¡Subiste a <b>nivel ${p.lvl}</b>! Más vida, más daño y <b>${POINTS_LEVEL} puntos de habilidad</b>.`);
     const unlocked = TIERS.findIndex((t) => t && t.lvl === p.lvl);
     if (unlocked > 0) toast(`🛡️ Ya podés usar equipo de nivel <b>${TIERS[unlocked].roman}</b> (${TIERS[unlocked].mat}).`);
@@ -477,7 +477,7 @@ function hurtPlayer(dmg, from) {
   p.hp -= real;
   if (sk.thorns) { const t = targetsNear(p.x, p.y, 2.5).find((v) => v.kind !== 'p'); if (t) hitTarget(t, real * sk.thorns, true); }
   p.hurtT = 0.25;
-  sfx('hurt');
+  sfx('hurt'); kick(Math.min(4, 1 + real / 12));
   p.calmT = 0;
   spawnDamageNum(p.x, p.y - 0.6, Math.round(real), '#ff6b6b');
   if (p.hp <= 0 && sk.last && !(S.playTime - p.lastAt < 120)) {
@@ -660,7 +660,7 @@ function pickUps() {
       toast(`✨ Encontraste ${gearLabel(d.g)}${d.g.r ? ` · <span class="muted">${bonusText(d.g.x)}</span>` : ''}`);
     } else {
       giveItem(d.i, d.n);
-      toast(`+${d.n} ${itemImg(d.i, 'ico-s')} ${ITEMS[d.i].name}`);
+      gainFx(d.i, d.n, d.x, d.y);
     }
     S.drops.splice(i, 1);
     if (NET.on && NET.role !== 'host') netPush({ k: 'pk', id: d.id });

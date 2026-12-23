@@ -46,17 +46,18 @@ function serialize() {
 }
 
 function save() {
-  if (NET.busy) return false;
+  if (NET.busy || slotBusy) return false;
   if (NET.on && !netInMyWorld()) return netSaveMine();   // en el mundo de otro: ese mundo lo guarda su anfitrión
   try {
     S.savedAt = Date.now();
-    const raw = serialize();
+    const raw = serialize(), key = slotKey();
+    noteSlot();
     // Las partidas grandes se guardan comprimidas (el navegador deja unos pocos MB)
-    if (raw.length < 900000) { localStorage.setItem(SAVE_KEY, raw); return true; }
+    if (raw.length < 900000) { localStorage.setItem(key, raw); return true; }
     if (!saveBusy) {
       saveBusy = true;
       gzipBase64(raw).then((z) => {
-        try { localStorage.setItem(SAVE_KEY, z); } catch (_) { toast('⚠️ La partida ya no entra en el navegador. Usá ☰ → Copiar código para no perderla.'); }
+        try { localStorage.setItem(key, z); } catch (_) { toast('⚠️ La partida ya no entra en el navegador. Usá ☰ → Copiar código para no perderla.'); }
       }).finally(() => { saveBusy = false; });
     }
     return true;
@@ -66,7 +67,7 @@ let saveBusy = false;
 
 async function loadAsync() {
   try {
-    let raw = localStorage.getItem(SAVE_KEY);
+    let raw = localStorage.getItem(slotKey());
     if (!raw) return false;
     if (raw.startsWith('Z:') || raw.startsWith('R:')) raw = await unpackCode(raw);
     loadFrom(raw);
@@ -117,7 +118,7 @@ function loadFrom(raw) {
 
 function load() {
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
+    const raw = localStorage.getItem(slotKey());
     if (!raw) return false;
     loadFrom(raw);
     return true;
@@ -307,10 +308,7 @@ async function init() {
   window.addEventListener('orientationchange', onRotate);
   if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', onRotate);
   const fresh = !(await loadAsync());
-  if (fresh) {
-    startNewGame((Math.random() * 2 ** 31) | 0, false);
-    openModal('help');
-  }
+  if (fresh) startNewGame((Math.random() * 2 ** 31) | 0, false);
   try {
     const side = localStorage.getItem('mini-fabrica-side');
     if (side === '1') document.body.classList.add('side-open');
@@ -383,10 +381,7 @@ async function init() {
   $('btn-new-go').addEventListener('click', () => {
     const sv = $('opt-seed').value.trim();
     const seed = sv ? (/^-?\d+$/.test(sv) ? (+sv | 0) : [...sv].reduce((h, ch) => (Math.imul(h, 31) + ch.charCodeAt(0)) | 0, 7)) : (Math.random() * 2 ** 31) | 0;
-    startNewGame(seed, $('opt-peaceful').checked, $('opt-character').checked, readMapOpts());
-    toolbarKey = '';
-    updateUI();
-    openModal('help');
+    newGameFromForm(() => startNewGame(seed, $('opt-peaceful').checked, $('opt-character').checked, readMapOpts()));
   });
   $('alert').addEventListener('click', () => {
     if (lastAttack) { view.x = (lastAttack.x + 0.5) * TILE; view.y = (lastAttack.y + 0.5) * TILE; clampView(); }
@@ -433,7 +428,10 @@ async function init() {
   $('btn-pet').addEventListener('click', () => { closeModals(); openPetPanel(); });
   $('net-chip').addEventListener('click', () => openModal('online'));
   initCloud();
+  initGuide();
+  initTitle(fresh);
   netInit().catch(() => {}).then(() => cloudInit(fresh)).then(() => {
+    if (TITLE.on) renderTitle();   // la nube pudo traer una partida más nueva
     if (p2pFromUrl()) return;
     // Con ?servidor=1 en el link, esta compu arranca sola como servidor
     const sv = new URLSearchParams(location.search).get('servidor');
@@ -464,9 +462,11 @@ async function init() {
     const realDt = (now - last) / 1000;
     const dt = Math.min(0.1, realDt);
     last = now;
-    if (!document.hidden && realDt < 1) adaptQuality(realDt);
+    if (!document.hidden && realDt < 1 && OPT.detalle === 'auto') adaptQuality(realDt);
     time += dt;
-    handleKeysPan(dt);
+    if (TITLE.on && (NET.on || SERVER.on)) hideTitle();   // entró a una sala sola: el mundo no se frena
+    const still = TITLE.on || INTRO.on;
+    if (TITLE.on) titleCamera(dt); else if (INTRO.on) introTick(dt); else handleKeysPan(dt);
     if (handMining) {
       handMining.prog += dt;
       if (handMining.tree) {
@@ -482,7 +482,7 @@ async function init() {
     }
     stepPixelMap(document.hidden ? 0 : 6);
     // En modo servidor la simulación la lleva siempre el reloj del servidor (a tiempo real)
-    if (!SERVER.on) {
+    if (!SERVER.on && !still) {
       netTick(dt);
       if (!launchAnim || launchAnim.t < 8) { update(dt); updateBackground(dt); }
       // Velocidad x2 / x3 (solo jugando solo): pasos extra
@@ -497,8 +497,8 @@ async function init() {
     sampleProduction(dt);
     updateLaunch(dt);
     // En modo servidor no se dibuja el mapa (gasta menos); la simulación sigue igual
-    if (SERVER.on) serverGuard(); else render(ctx);
-    if (!SERVER.on) updateAudio(activeOnScreen);
+    if (SERVER.on) serverGuard(); else if (!INTRO.on || INTRO.t > INTRO_WAKE - 0.5) render(ctx);
+    if (!SERVER.on) { updateAudio(activeOnScreen); hurtEdges(); if (!still) { tickGuide(); radioTick(dt); } }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

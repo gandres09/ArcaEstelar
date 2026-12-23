@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="style.css?v=1798025849">
+  <link rel="stylesheet" href="style.css?v=1798027994">
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -140,20 +140,12 @@
         </div>
       </section>
       <section class="menu-sec">
-        <h3>Sonido</h3>
-        <div class="sound-opts">
-          <label for="vol-sfx">🔊 Efectos</label>
-          <input type="range" id="vol-sfx" min="0" max="1" step="0.05">
-          <label for="vol-music">🎵 Música</label>
-          <input type="range" id="vol-music" min="0" max="1" step="0.05">
-          <label class="check"><input type="checkbox" id="mute"> Silenciar todo</label>
-        </div>
-      </section>
-      <section class="menu-sec">
         <h3>Partida</h3>
         <div class="menu-grid">
           <button id="btn-save" type="button">💾 Guardar ahora</button>
-          <button id="btn-new" type="button">🌱 Nuevo juego</button>
+          <button id="btn-new" type="button">🌱 Nueva partida</button>
+          <button id="btn-options" type="button">⚙️ Opciones</button>
+          <button id="btn-title" type="button">🚀 Volver al título</button>
           <button id="btn-cloud-load" type="button" hidden>☁️ Cargar de la nube</button>
         </div>
         <p id="cloud-status" class="muted small">La partida también se guarda sola cada 10 segundos en este navegador.</p>
@@ -177,13 +169,74 @@
     </div>
   </div>
 
+  <!-- Pantalla de título: el mundo de fondo, en pausa -->
+  <div id="titulo" hidden>
+    <div class="t-panel placa">
+      <h1><svg class="t-logo" viewBox="-4 -4 360 172" role="img" aria-label="Arca Estelar"><g transform="scale(1.796)" stroke-width="7.500"><path transform="translate(0 0)" d="M1 50L20 2l19 48"/><path class="st" transform="translate(20 37)" d="M0-8L2.200-2.200 8 0 2.200 2.200 0 8-2.200 2.200-8 0-2.200-2.200z"/><path transform="translate(52 0)" d="M4 50V3h22a13 13 0 0 1 0 26H4M21 29l17 21"/><path transform="translate(104 0)" d="M38 3H18A15 15 0 0 0 3 18v14a15 15 0 0 0 15 15h20"/><path transform="translate(156 0)" d="M1 50L20 2l19 48"/><path class="st" transform="translate(176 37)" d="M0-8L2.200-2.200 8 0 2.200 2.200 0 8-2.200 2.200-8 0-2.200-2.200z"/></g><g transform="translate(0 112)" stroke-width="8"><path transform="translate(0 0)" d="M38 3H4v44h34M4 25h29"/><path transform="translate(52 0)" d="M37 3H15a11 11 0 0 0 0 22h11a11 11 0 0 1 0 22H3"/><path transform="translate(104 0)" d="M0 3h40M20 3v47"/><path transform="translate(156 0)" d="M38 3H4v44h34M4 25h29"/><path transform="translate(208 0)" d="M4 0v47h34"/><path transform="translate(260 0)" d="M1 50L20 2l19 48"/><path class="st" transform="translate(280 37)" d="M0-8L2.200-2.200 8 0 2.200 2.200 0 8-2.200 2.200-8 0-2.200-2.200z"/><path transform="translate(312 0)" d="M4 50V3h22a13 13 0 0 1 0 26H4M21 29l17 21"/></g></svg></h1>
+      <nav id="t-menu"></nav>
+      <p class="t-pie">Un planeta, una nave rota y todo por construir.</p>
+    </div>
+  </div>
+  <div id="intro" hidden>
+    <canvas id="intro-cv"></canvas>
+    <p id="intro-text" aria-live="polite"></p>
+    <button id="intro-skip" type="button">Saltar</button>
+  </div>
+  <div id="bordes" aria-hidden="true"></div>
+  <!-- La computadora de la Nave -->
+  <div id="radio" class="placa" role="status" hidden>
+    <div id="radio-face"></div>
+    <div><b>La Esperanza</b><p id="radio-text"></p></div>
+  </div>
+
+  <div id="opciones" class="modal" hidden>
+    <div class="modal-box panel">
+      <div class="modal-head">
+        <h1>Opciones</h1>
+        <button type="button" class="close" data-close>✕</button>
+      </div>
+      <section class="menu-sec">
+        <h3>Sonido</h3>
+        <div class="sound-opts">
+          <label for="vol-sfx">🔊 Efectos</label>
+          <input type="range" id="vol-sfx" min="0" max="1" step="0.05">
+          <label for="vol-music">🎵 Música</label>
+          <input type="range" id="vol-music" min="0" max="1" step="0.05">
+          <label class="check"><input type="checkbox" id="mute"> Silenciar todo</label>
+        </div>
+      </section>
+      <section class="menu-sec">
+        <h3>Ayudas</h3>
+        <div class="opts">
+          <label><input type="checkbox" id="opt-guia"> Marcar en el mapa a dónde ir en los primeros pasos</label>
+          <label><input type="checkbox" id="opt-voz"> Mensajes de la Nave</label>
+        </div>
+      </section>
+      <section class="menu-sec">
+        <h3>Imagen</h3>
+        <div class="opts">
+          <label><input type="checkbox" id="opt-temblor"> Temblor de pantalla con golpes y explosiones</label>
+          <label>Detalle <select id="opt-detalle"><option value="auto">Automático (se ajusta solo)</option><option value="bajo">Bajo (gasta menos batería)</option><option value="alto">Alto siempre</option></select></label>
+        </div>
+      </section>
+      <section class="menu-sec">
+        <h3>Teclado</h3>
+        <dl class="teclas">
+          <dt><kbd>WASD</kbd></dt><dd>Caminar</dd><dt><kbd>1</kbd> a <kbd>0</kbd></dt><dd>Elegir edificio</dd><dt><kbd>R</kbd></dt><dd>Girar</dd><dt><kbd>X</kbd></dt><dd>Desarmar</dd>
+          <dt><kbd>C</kbd> <kbd>V</kbd></dt><dd>Copiar y pegar</dd><dt><kbd>Ctrl</kbd> <kbd>Z</kbd></dt><dd>Deshacer</dd><dt><kbd>T</kbd></dt><dd>Investigación</dd><dt><kbd>K</kbd></dt><dd>Árbol de habilidades</dd>
+          <dt><kbd>F</kbd></dt><dd>Linterna</dd><dt><kbd>Esc</kbd></dt><dd>Cancelar o cerrar</dd>
+        </dl>
+      </section>
+    </div>
+  </div>
+
   <div id="newgame" class="modal" hidden>
     <div class="modal-box panel">
       <div class="modal-head">
-        <h1>Nuevo juego</h1>
+        <h1>Nueva partida</h1>
         <button type="button" class="close" data-close>✕</button>
       </div>
-      <p>Se genera un mapa nuevo. <b>Se pierde la fábrica actual.</b></p>
+      <fieldset class="opts" id="new-slot"></fieldset>
       <fieldset class="opts">
         <legend>Modo</legend>
         <label><input type="radio" name="mode" id="opt-character" value="character" checked> Con personaje: empezás sin nada y construís con tus manos</label>
@@ -364,45 +417,48 @@
     </div>
   </div>
 
-  <script src="js/iconos.js?v=1798025849"></script>
-  <script src="js/data.js?v=1798025849"></script>
-  <script src="js/world.js?v=1798025849"></script>
-  <script src="js/edificios.js?v=1798025849"></script>
-  <script src="js/suelo.js?v=1798025849"></script>
-  <script src="js/sim.js?v=1798025849"></script>
-  <script src="js/factions.js?v=1798025849"></script>
-  <script src="js/circuits.js?v=1798025849"></script>
-  <script src="js/weather.js?v=1798025849"></script>
-  <script src="js/enemies.js?v=1798025849"></script>
-  <script src="js/trains.js?v=1798025849"></script>
-  <script src="js/robots.js?v=1798025849"></script>
-  <script src="js/fluids.js?v=1798025849"></script>
-  <script src="js/player.js?v=1798025849"></script>
-  <script src="js/online.js?v=1798025849"></script>
-  <script src="js/p2p.js?v=1798025849"></script>
-  <script src="js/cloud.js?v=1798025849"></script>
-  <script src="js/server.js?v=1798025849"></script>
-  <script src="js/pet.js?v=1798025849"></script>
-  <script src="js/habilidades.js?v=1798025849"></script>
-  <script src="js/rpg.js?v=1798025849"></script>
-  <script src="js/render.js?v=1798025849"></script>
-  <script src="js/ambiente.js?v=1798025849"></script>
-  <script src="js/vehicles.js?v=1798025849"></script>
-  <script src="js/markers.js?v=1798025849"></script>
-  <script src="js/moon.js?v=1798025849"></script>
-  <script src="js/weapons.js?v=1798025849"></script>
-  <script src="js/suit.js?v=1798025849"></script>
-  <script src="js/vulcan.js?v=1798025849"></script>
-  <script src="js/surfaces.js?v=1798025849"></script>
-  <script src="js/rpgdraw.js?v=1798025849"></script>
-  <script src="js/audio.js?v=1798025849"></script>
-  <script src="js/ui.js?v=1798025849"></script>
-  <script src="js/progress.js?v=1798025849"></script>
-  <script src="js/misiones.js?v=1798025849"></script>
-  <script src="js/guardarropa.js?v=1798025849"></script>
-  <script src="js/blueprints.js?v=1798025849"></script>
-  <script src="js/input.js?v=1798025849"></script>
-  <script src="js/dragdrop.js?v=1798025849"></script>
-  <script src="js/main.js?v=1798025849"></script>
+  <script src="js/iconos.js?v=1798027994"></script>
+  <script src="js/data.js?v=1798027994"></script>
+  <script src="js/world.js?v=1798027994"></script>
+  <script src="js/edificios.js?v=1798027994"></script>
+  <script src="js/suelo.js?v=1798027994"></script>
+  <script src="js/sim.js?v=1798027994"></script>
+  <script src="js/factions.js?v=1798027994"></script>
+  <script src="js/circuits.js?v=1798027994"></script>
+  <script src="js/weather.js?v=1798027994"></script>
+  <script src="js/enemies.js?v=1798027994"></script>
+  <script src="js/trains.js?v=1798027994"></script>
+  <script src="js/robots.js?v=1798027994"></script>
+  <script src="js/fluids.js?v=1798027994"></script>
+  <script src="js/player.js?v=1798027994"></script>
+  <script src="js/online.js?v=1798027994"></script>
+  <script src="js/p2p.js?v=1798027994"></script>
+  <script src="js/cloud.js?v=1798027994"></script>
+  <script src="js/server.js?v=1798027994"></script>
+  <script src="js/pet.js?v=1798027994"></script>
+  <script src="js/habilidades.js?v=1798027994"></script>
+  <script src="js/rpg.js?v=1798027994"></script>
+  <script src="js/render.js?v=1798027994"></script>
+  <script src="js/ambiente.js?v=1798027994"></script>
+  <script src="js/vehicles.js?v=1798027994"></script>
+  <script src="js/markers.js?v=1798027994"></script>
+  <script src="js/moon.js?v=1798027994"></script>
+  <script src="js/weapons.js?v=1798027994"></script>
+  <script src="js/suit.js?v=1798027994"></script>
+  <script src="js/vulcan.js?v=1798027994"></script>
+  <script src="js/surfaces.js?v=1798027994"></script>
+  <script src="js/rpgdraw.js?v=1798027994"></script>
+  <script src="js/audio.js?v=1798027994"></script>
+  <script src="js/ui.js?v=1798027994"></script>
+  <script src="js/progress.js?v=1798027994"></script>
+  <script src="js/misiones.js?v=1798027994"></script>
+  <script src="js/guardarropa.js?v=1798027994"></script>
+  <script src="js/blueprints.js?v=1798027994"></script>
+  <script src="js/input.js?v=1798027994"></script>
+  <script src="js/dragdrop.js?v=1798027994"></script>
+  <script src="js/sensaciones.js?v=1798027994"></script>
+  <script src="js/guia.js?v=1798027994"></script>
+  <script src="js/titulo.js?v=1798027994"></script>
+  <script src="js/main.js?v=1798027994"></script>
 </body>
 </html>
