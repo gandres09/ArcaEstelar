@@ -327,11 +327,9 @@ async function init() {
   $('btn-research').addEventListener('click', () => openModal('research'));
   $('pocket').addEventListener('click', (ev) => { const b = ev.target.closest('[data-item]'); if (b) transferItem(b.dataset.item, true); });
   $('inventory').addEventListener('click', (ev) => { const b = ev.target.closest('[data-item]'); if (b && playerOn()) transferItem(b.dataset.item, false); });
-  $('craft').addEventListener('pointerdown', (ev) => {
-    const b = ev.target.closest('[data-craft]');
-    if (b && !b.disabled) { const n = craft(b.dataset.craft, ev.shiftKey ? 5 : 1); if (n) sfx('click'); updateCraftUI(); }
-    const c = ev.target.closest('[data-cancel]');
-    if (c) { cancelCraft(+c.dataset.cancel); updateCraftUI(); }
+  onTap($('craft'), '[data-craft], [data-cancel]', (b, p) => {
+    if (b.dataset.craft) { if (craft(b.dataset.craft, p.shift ? 5 : 1)) sfx('click'); } else cancelCraft(+b.dataset.cancel);
+    updateCraftUI();
   });
   $('btn-center').addEventListener('click', () => { followCam = true; });
   $('btn-side').addEventListener('click', () => { toggleSide(); updateUI(); });
@@ -498,7 +496,7 @@ async function init() {
     updateLaunch(dt);
     // En modo servidor no se dibuja el mapa (gasta menos); la simulación sigue igual
     if (SERVER.on) serverGuard(); else if (!INTRO.on || INTRO.t > INTRO_WAKE - 0.5) render(ctx);
-    if (!SERVER.on) { updateAudio(activeOnScreen); hurtEdges(); if (!still) { tickGuide(); radioTick(dt); } }
+    if (!SERVER.on) { updateAudio(activeOnScreen); hurtEdges(); if (!still) { tickErrand(); tickGuide(); radioTick(dt); } }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

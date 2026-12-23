@@ -53,7 +53,7 @@ function doDrop(d, t) {
       toast(put ? `Pasaste ${put} ${name} a ${entName(t.ent)}.` : `${BUILDINGS[t.ent.type].name} no acepta ${name}: quedó en tu inventario.`);
     } else if (n) toast(`Sacaste ${n} ${name}.`);
   } else if (t.kind === 'ent') {
-    n = depositTo(t.ent, k);
+    n = slotPut(t.ent, k);
     netTouch(t.ent);
     toast(n ? `Pusiste ${n} ${name} en ${entName(t.ent)}.` : `${t.ent.type === 'hub' ? 'La Nave' : BUILDINGS[t.ent.type].name} no acepta ${name} (o está lleno).`);
   } else if (d.from === 'inv' && t.kind === 'pocket') transferItem(k, false);
