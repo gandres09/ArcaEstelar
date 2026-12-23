@@ -178,7 +178,7 @@ function startNewGame(seed, peaceful, character = true, opts = null) {
   classicQueue = [];
   S.mis = {};
   S.powerRules = 1;
-  S.mapGen = 8;
+  S.mapGen = 9;
   S.mapOpts = opts || defaultMapOpts();
   S.hunger = character ? (opts && opts.hunger) || 0 : 0;
   S.multiBase = !!(opts && opts.multiBase && character);

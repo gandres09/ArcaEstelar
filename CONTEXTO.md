@@ -37,6 +37,11 @@ Tiene: 3 etapas con dos finales, Luna y Vulcano, personaje con nivel y equipo, 7
 **Regla:** no mencionar Factorio ni otros juegos en ningún texto (se sacaron todas las menciones a pedido del dueño).
 
 ### Últimos cambios
+- **Capítulos 3 a 5 más ágiles** (`misiones.js`; pedido de Andy: "que no se hagan largos"): las siete investigaciones de los capítulos 4 y 5 piden menos ciencia (de 41 a 27 minutos con 3 laboratorios y una ensambladora por ciencia), y bajaron las cantidades de `mil`, `verdes`, `plastico` y `azul`.
+  - El capítulo 5 tiene dos misiones más en el medio (`chips`, `motores`). `S.misV` las da por hechas, sin avisos, a quien ya lo había pasado.
+  - Cada misión de esos capítulos tiene `how`: se muestra una vez con Continuar (`missionCard` en `guia.js`) y queda en Misiones.
+  - `missionTech()` elige la investigación que pide la misión; `nextTech` la sugiere primero e Investigación la pone arriba. `labsDry()` avisa qué ciencia les falta a los laboratorios.
+  - `markOre()` marca en el mapa el petróleo y el cuarzo más cercanos. Generación de mapa 9: una veta chica de cuarzo a unas 70 casillas (antes, la más cercana quedaba a más de 230). Las partidas viejas conservan su mapa.
 - **El final** (`final.js`; pedido de Andy: "que den ganas de llegar"): capítulo 9 nuevo, "Trescientas doce luces". Con el aire limpio se construye la **Plaza de aterrizaje** (`pista`) y la gente en órbita baja en 6 tandas de 52 (`TANDAS`, `S.desp`): cada una pide cosas de la fábrica, deja una ventaja para siempre y se queda a vivir en la plaza. El Arca pasó a ser el capítulo 10 y no sale hasta que estén los 312 despiertos.
   - Al despegar se elige entre dos finales (`FINALES`: `ida` y `quedar`; vistos en `S.finals`). Se vuelve al Dique para ver el otro, y desde Misiones se ven de nuevo.
   - Las escenas (`SCENES`, `SCENE_ART`) usan la pantalla de la caída (`INTRO.scene`); cada frase espera Continuar. También hay una al llegar a la órbita. En una sala el mundo sigue mientras tanto.
