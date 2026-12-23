@@ -604,8 +604,8 @@ function drawTile(g, x, y, px, py) {
     return;
   }
   if (!o) {
-    const f = hash(x, y, 90);
-    if (f < 0.12 && vnoise(x, y, 6, 33) > 0.6) {
+    const f = hash(x, y, 90), bl = bloomLevel();   // con el aire limpio hay flores por todos lados
+    if (f < 0.12 + bl * 0.07 && vnoise(x, y, 6, 33) > 0.6 - bl * 0.09) {
       flowers(g, x, y, px, py);
     } else if (f > 0.95) {
       rock(g, px + 10 + hash(x, y, 98) * 12, py + 12 + hash(x, y, 99) * 10, 2.5 + hash(x, y, 97) * 2, '#8d8a80', 0.3);
@@ -686,15 +686,9 @@ function treeAt(x, y) {
 
 const forestOf = (n) => Math.min(1, n / 24);
 
-// Se taló o plantó un árbol: se redibuja su chunk de árboles y su píxel del mapa
+// Se taló o plantó un árbol: se rehace la lista de su sector y su píxel del mapa
 function treeChanged(x, y) {
   treeCache.delete(Math.floor(x / CHUNK) + ',' + Math.floor(y / CHUNK));
-  // Los árboles van dibujados en el suelo: se redibujan los sectores que toca su copa
-  const keys = new Set();
-  for (const [ox, oy] of [[-1.3, -1.3], [2.3, -1.3], [-1.3, 2.3], [2.3, 2.3]]) {
-    keys.add(Math.floor(wrapX(x + ox) / CHUNK) + ',' + Math.floor(wrapY(y + oy) / CHUNK));
-  }
-  for (const k of keys) chunkCache.delete(k);
   if (pixelMap) {
     const g = pixelMap.getContext('2d');
     g.fillStyle = rgbStr(tilePixel(x, y));
@@ -710,12 +704,13 @@ function treeCellChange(x, y, k) {
 // Tala el árbol de la casilla; devuelve true si había uno
 function chopTree(x, y) {
   x = wrapX(x); y = wrapY(y);
-  const i = y * W + x;
+  const i = y * W + x, was = simBg ? null : planted.get(i) || naturalTreeAt(x, y);
   if (planted.has(i)) planted.delete(i);
   else if (!chopped.has(i) && naturalTreeAt(x, y)) chopped.add(i);
   else return false;
   treeChanged(x, y);
   treeCellChange(x, y, -1);
+  if (was) treeFell(was);
   return true;
 }
 
@@ -774,25 +769,6 @@ function chunkTrees(cx, cy) {
   return list;
 }
 
-// Los árboles del sector y los de los vecinos cuya copa se mete en él (así no hay cortes)
-function drawChunkTrees(g, cx, cy) {
-  if (typeof TREE_SPRITES === 'undefined' || !TREE_SPRITES.length) return;
-  const nx = Math.ceil(W / CHUNK), ny = Math.ceil(H / CHUNK);
-  const size = CHUNK * TILE;
-  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-    const ux = cx + dx, uy = cy + dy;
-    const mx = ((ux % nx) + nx) % nx, my = ((uy % ny) + ny) % ny;
-    const shiftX = (ux - mx) * CHUNK, shiftY = (uy - my) * CHUNK;   // vecino del otro lado del mapa
-    for (const [x, y, v, sc, ox, oy] of chunkTrees(mx, my)) {
-      if (at(x, y)) continue;
-      const s = 64 * sc;
-      const px = (x + shiftX - cx * CHUNK) * TILE + 16 + ox - s / 2, py = (y + shiftY - cy * CHUNK) * TILE + 16 + oy - s / 2;
-      if (px > size || py > size || px + s < 0 || py + s < 0) continue;
-      g.drawImage(TREE_SPRITES[v], px, py, s, s);
-    }
-  }
-}
-
 function getChunk(cx, cy) {
   const key = cx + ',' + cy;
   let c = chunkCache.get(key);
@@ -803,14 +779,13 @@ function getChunk(cx, cy) {
   c = document.createElement('canvas');
   c.width = c.height = CHUNK * TILE;
   const g = c.getContext('2d');
-  drawGround(g, cx, cy);
+  c._sea = drawGround(g, cx, cy);   // contorno del agua, para las olas
   for (let y = 0; y < CHUNK; y++) {
     for (let x = 0; x < CHUNK; x++) {
       const tx = cx * CHUNK + x, ty = cy * CHUNK + y;
       if (inBounds(tx, ty)) drawTile(g, tx, ty, x * TILE, y * TILE);
     }
   }
-  drawChunkTrees(g, cx, cy);
   chunkCache.set(key, c);
   if (chunkCache.size > MAX_CHUNKS) chunkCache.delete(chunkCache.keys().next().value);
   return c;

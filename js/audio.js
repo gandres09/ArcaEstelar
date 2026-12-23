@@ -92,7 +92,8 @@ function applyAudioSettings() {
 
 // --------------------------- Efectos ---------------------------
 
-const vary = (k = 0.06) => 1 + (Math.random() * 2 - 1) * k;   // que nunca suene dos veces igual
+let sfxPitch = 1;   // para subir el tono de golpes o piezas seguidas
+const vary = (k = 0.06) => (1 + (Math.random() * 2 - 1) * k) * sfxPitch;   // que nunca suene dos veces igual
 
 // Nota corta con envolvente
 function tone(freq, dur, { type = 'sine', vol = 0.2, at = 0, slide = 0, attack = 0.008 } = {}) {
@@ -143,6 +144,20 @@ const SFX = {
   hurt:     { gap: 0.25, play: () => { tone(200, 0.18, { type: 'triangle', vol: 0.16, slide: 0.45 }); noise(0.1, { vol: 0.12, freq: 500 }); } },
   boom:     { gap: 0.08, play: () => { const v = vary(0.12); noise(0.9, { vol: 0.42, freq: 700 * v, type: 'lowpass', slide: 0.1 }); tone(95 * v, 0.5, { vol: 0.28, slide: 0.35 }); noise(0.12, { vol: 0.12, freq: 3000, q: 0.5 }); } },
   thunder:  { gap: 0.6,  play: () => { noise(0.18, { vol: 0.25, freq: 3500, q: 0.4 }); noise(2.6, { vol: 0.4, freq: 420, type: 'lowpass', slide: 0.15, at: 0.08 }); tone(52, 1.8, { vol: 0.18, slide: 0.6, at: 0.1 }); } },
+  cinta:    { gap: 0.03, play: () => { const v = vary(0.01); tone(392 * v, 0.09, { type: 'triangle', vol: 0.09 }); tone(784 * v, 0.05, { vol: 0.03 }); noise(0.03, { vol: 0.07, freq: 2600, q: 0.8 }); } },
+  pesado:   { gap: 0.04, play: () => { const v = vary(); tone(128 * v, 0.2, { type: 'triangle', vol: 0.24, slide: 0.45, at: 0.14 }); noise(0.09, { vol: 0.16, freq: 700 * v, q: 0.7, at: 0.14 }); tone(930 * v, 0.07, { type: 'triangle', vol: 0.03, at: 0.15 }); tone(1390 * v, 0.12, { vol: 0.018, at: 0.17 }); } },
+  grande:   { gap: 0.1,  play: () => { const v = vary(); tone(74 * v, 0.42, { vol: 0.32, slide: 0.5, at: 0.14 }); noise(0.3, { vol: 0.2, freq: 420 * v, type: 'lowpass', slide: 0.3, at: 0.14 }); for (const f of [410, 653, 1080]) tone(f * v, 0.3, { type: 'triangle', vol: 0.025, at: 0.16 }); } },
+  cae:      { gap: 0.1,  play: () => { const v = vary(0.1); noise(0.4, { vol: 0.26, freq: 380 * v, type: 'lowpass', slide: 0.35 }); tone(82 * v, 0.28, { vol: 0.24, slide: 0.5 }); noise(0.35, { vol: 0.05, freq: 3200, q: 0.5, at: 0.05 }); } },
+  golpe:    { gap: 0.05, play: () => { const v = vary(0.1); noise(0.08, { vol: 0.34, freq: 900 * v, q: 0.6, slide: 0.4 }); tone(175 * v, 0.13, { type: 'triangle', vol: 0.36, slide: 0.45 }); } },
+  golpazo:  { gap: 0.05, play: () => { const v = vary(0.08); noise(0.14, { vol: 0.28, freq: 1500 * v, q: 0.6, slide: 0.25 }); tone(120 * v, 0.2, { type: 'triangle', vol: 0.3, slide: 0.4 }); tone(880 * v, 0.16, { type: 'triangle', vol: 0.05, slide: 1.5 }); } },
+  fragua:   { gap: 0.7,  play: () => { const v = vary(0.08); noise(0.22, { vol: 0.045, freq: 1700 * v, q: 0.6, slide: 0.5 }); tone(1240 * v, 0.16, { type: 'triangle', vol: 0.018 }); } },
+  arma:     { gap: 0.6,  play: () => { const v = vary(0.08); tone(310 * v, 0.05, { type: 'square', vol: 0.016 }); tone(465 * v, 0.07, { type: 'square', vol: 0.016, at: 0.07 }); noise(0.04, { vol: 0.05, freq: 2200, at: 0.07 }); } },
+  perfora:  { gap: 0.8,  play: () => { const v = vary(0.1); noise(0.12, { vol: 0.05, freq: 420 * v, q: 1.2, slide: 0.6 }); tone(96 * v, 0.12, { type: 'triangle', vol: 0.045, slide: 0.7 }); } },
+  entrega:  { gap: 0.22, play: () => { const v = vary(0.02); tone(988 * v, 0.07, { vol: 0.028 }); tone(1318 * v, 0.1, { vol: 0.022, at: 0.05 }); } },
+  gota:     { gap: 0.3,  play: () => { tone(620 * vary(0.2), 0.09, { vol: 0.05, slide: 1.9 }); noise(0.09, { vol: 0.05, freq: 1500, q: 0.8, at: 0.4 }); } },
+  aleteo:   { gap: 0.25, play: () => { for (let i = 0; i < 5; i++) noise(0.045, { vol: 0.05 - i * 0.007, freq: 1100 * vary(0.2), q: 0.9, at: i * 0.07 }); } },
+  pasochapa: { gap: 0.2, play: () => { const v = vary(0.15); tone(240 * v, 0.05, { type: 'triangle', vol: 0.03, slide: 0.7 }); noise(0.03, { vol: 0.03, freq: 1900 * v }); } },
+  pasoagua: { gap: 0.2,  play: () => noise(0.1, { vol: 0.04, freq: 900 * vary(0.25), q: 0.9, slide: 1.7 }) },
   splat:    { gap: 0.05, play: () => { noise(0.13, { vol: 0.1, freq: 480 * vary(0.2), q: 2, slide: 0.5 }); } },
   launch:   { gap: 5,    play: () => { noise(8, { vol: 0.4, freq: 90, type: 'lowpass', slide: 6 }); tone(42, 7, { type: 'sawtooth', vol: 0.07, slide: 3.5 }); } },
   win:      { gap: 2,    play: () => { chime([392, 523, 659, 784, 1046, 1318], 0.14, 1.1, 0.08); [262, 330, 392, 523].forEach((f) => tone(f, 3, { type: 'triangle', vol: 0.05, at: 0.9, attack: 0.2 })); } },

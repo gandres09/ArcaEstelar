@@ -28,7 +28,7 @@ Si sos Claude: leé este archivo entero antes de empezar.
 Juego de fábricas, automatización y supervivencia en JavaScript puro (scripts clásicos que comparten variables globales, sin bundler).
 Archivos principales en `js/`: `data.js` (ítems, edificios, recetas, tecnologías), `sim.js`, `render.js`, `ui.js`, `input.js`,
 `player.js`, `rpg.js` (combate, criaturas, jefes), `pet.js` (mascotas), `guardarropa.js` (estilos, velocidad, regalo),
-`habilidades.js` (árbol de habilidades), `final.js` (la gente en órbita y los finales), `misiones.js` (capítulos, misiones y premios), `edificios.js`, `suelo.js`, `iconos.js` (dibujos), `ambiente.js` (luces, nubes, chispas, cables prolijos), `audio.js` (música y sonidos hechos por código),
+`habilidades.js` (árbol de habilidades), `final.js` (la gente en órbita y los finales), `misiones.js` (capítulos, misiones y premios), `edificios.js`, `suelo.js`, `iconos.js` (dibujos), `ambiente.js` (luces, nubes, chispas, cables prolijos), `planeta.js` (sol, viento, agua, animales), `audio.js` (música y sonidos hechos por código),
 `online.js` + `p2p.js` + `server.js` (multijugador), `factions.js` (bases aliadas/enemigas), `surfaces.js` (planetas), `moon.js`, `vulcan.js`, `markers.js`, `weather.js`.
 
 Tiene: 3 etapas con dos finales, Luna y Vulcano, personaje con nivel y equipo, 7 especies de mascota, multijugador por código de sala
@@ -37,6 +37,10 @@ Tiene: 3 etapas con dos finales, Luna y Vulcano, personaje con nivel y equipo, 7
 **Regla:** no mencionar Factorio ni otros juegos en ningún texto (se sacaron todas las menciones a pedido del dueño).
 
 ### Últimos cambios
+- **A otro nivel, tanda 1** (`planeta.js`, `sensaciones.js`; Andy aceptó un plan de cinco tandas: vista, sensaciones, música, momentos memorables y ganas de volver. Las prueba de a una):
+  - `planeta.js`: todo lo que se mueve en el mapa y no cambia la partida. Sombras que giran con la hora (`SUN`, `castShadow`), árboles con viento que ya **no** van pintados en el suelo (`drawTrees`; los que tapan al personaje se dibujan después, `drawTreesFront`), pasto alto que se abre al pasar, olas (`traceSea` guarda el contorno del agua en `chunk._sea`), animales (`critters`), gotas, focos de la caída y tierra que se apaga con la polución (`drawSmog`) y florece al limpiarla (`bloomLevel`).
+  - `sensaciones.js`: lo pesado cae al construirlo (`popScale`), las máquinas saltan al terminar algo (`workDone`), la Nave cuenta lo que le llega (`hubGot`), el pico baja justo cuando sale el mineral (`mineBeat`), pasos según el suelo (`stepFx`) y golpes con freno, empujón y pedazos (`strikeFx`, `knock`, `gibs`). El freno (`hitStop`) no corre en una sala y se apaga con el temblor, desde Opciones.
+  - Rendimiento: `richOn()` son los adornos nuevos. Si el juego baja de 40 cuadros se apagan **antes** de bajar la nitidez (`adaptQuality`). Lo nuevo que sea caro tiene que preguntar por `richOn()`.
 - **Capítulos 3 a 5 más ágiles** (`misiones.js`; pedido de Andy: "que no se hagan largos"): las siete investigaciones de los capítulos 4 y 5 piden menos ciencia (de 41 a 27 minutos con 3 laboratorios y una ensambladora por ciencia), y bajaron las cantidades de `mil`, `verdes`, `plastico` y `azul`.
   - El capítulo 5 tiene dos misiones más en el medio (`chips`, `motores`). `S.misV` las da por hechas, sin avisos, a quien ya lo había pasado.
   - Cada misión de esos capítulos tiene `how`: se muestra una vez con Continuar (`missionCard` en `guia.js`) y queda en Misiones.
