@@ -357,7 +357,7 @@ body.has-player .no-player { display: none !important; }
 }
 @keyframes fade {
   0% { opacity: 0; transform: translateY(-6px); }
-  10%, 80% { opacity: 1; transform: none; }
+  5%, 92% { opacity: 1; transform: none; }
   100% { opacity: 0; }
 }
 
@@ -782,7 +782,7 @@ body.server-mode canvas { filter: brightness(0.25) blur(2px); }
 /* ---- Cartel grande (capítulos, eras e investigaciones) ---- */
 #banner {
   position: fixed; left: 50%; top: 21vh; transform: translateX(-50%); z-index: 12;
-  width: max-content; max-width: min(440px, calc(100vw - 32px)); padding: 14px 24px; text-align: center; pointer-events: none;
+  width: max-content; max-width: min(440px, calc(100vw - 32px)); padding: 14px 24px; text-align: center;
   border-top: 7px solid #ff7a4d;
 }
 #banner.in { animation: bannerIn 0.45s cubic-bezier(0.2, 1.3, 0.4, 1); }
@@ -973,3 +973,10 @@ button.v-persona, button.v-rel { background: var(--panel-2); color: var(--text);
 .v-opts button { min-height: 44px; text-align: left; } .v-opts button span { display: block; font-weight: 400; margin-top: 2px; }
 #hist-btn { position: fixed; z-index: 3; left: 50%; transform: translateX(-50%); top: calc(var(--topbar-end, 60px) + 10px); min-height: 44px; border-left: 6px solid var(--signal); max-width: calc(100vw - 28px); }
 .v-corte { margin-top: 12px; padding-top: 10px; border-top: 2px solid var(--border); }
+/* Carteles que esperan a que los leas */
+.seguir { display: block; min-height: 44px; margin-top: 9px; padding: 6px 20px; }
+#banner .seguir { margin: 13px auto 0; }
+#paso .seguir, #radio .seguir { margin-left: auto; }
+#paso:has(.seguir) { pointer-events: auto; }
+#intro-next { position: absolute; left: 50%; bottom: calc(6vh + var(--sb)); transform: translateX(-50%); min-height: 48px; padding: 8px 28px; }
+@media (max-height: 520px) { .seguir { min-height: 40px; margin-top: 5px; } #intro-text { bottom: calc(22vh + var(--sb)); } }
