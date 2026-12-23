@@ -1,4 +1,4 @@
-# Arma la app de Android (carpeta app/) cada vez que cambia el juego.
+# Arma la app de Android (carpeta app/). Está en pausa: solo corre si se arranca a mano.
 # Resultado (pestaña Actions → la corrida → "Artifacts"):
 #   - arca-estelar-apk: para instalar y probar en el celular
 #   - arca-estelar-aab: el archivo que se sube a Google Play
@@ -9,15 +9,6 @@ name: App de Android
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'index.html'
-      - 'style.css'
-      - 'js/**'
-      - 'icons/**'
-      - 'app/**'
-      - '.github/workflows/app-android.yml'
 
 jobs:
   build:

@@ -62,7 +62,7 @@ function checkAchievements() {
     if (seen.has(a.id)) continue;
     seen.add(a.id); changed = true;
     toast(`🏆 Logro: <b>${a.name}</b>`);
-    sfx('research');
+    sfx('mission');
   }
   if (changed) { seenAll[w] = [...seen]; try { localStorage.setItem(ACH_SEEN_KEY, JSON.stringify(seenAll)); } catch (_) { /* nada */ } }
 }

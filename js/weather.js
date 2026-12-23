@@ -45,7 +45,7 @@ let boltTimer = 6, flashT = 0;
 function strikeAt(x, y, real) {
   bolts.push({ x, y, t: 0, seed: Math.random() * 1000 });
   flashT = 0.35;
-  sfx('boom', x, y);
+  sfx('thunder', x, y);
   // ¿Hay un pararrayos cerca (o la Nave)? Se lleva el rayo y no pasa nada
   const rod = S.entities.find((e) => (e.type === 'lightningrod' && wdist(e.x + 0.5, e.y + 0.5, x, y) <= ROD_RADIUS + 10 * ((e.mk || 1) - 1)) ||
     (e.type === 'hub' && wdist(e.x + 1.5, e.y + 1.5, x, y) <= SHIP_ROD));

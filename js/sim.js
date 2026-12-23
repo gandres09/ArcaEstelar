@@ -355,6 +355,7 @@ function place(type, x, y, dir, opts = {}) {
   if (S.factions && curF && curF !== 'f0') e.f = curF;   // de quién es (bases separadas)
   if (type === 'underground') e.mode = undergroundModeFor(x, y, dir);
   S.entities.push(e);
+  if (!simBg) dustAt(e);
   occupy(e, e);
   if (RAILISH.has(type)) railDirty = true;
   if (type === 'station') e.name = `Estación ${S.entities.filter((x) => x.type === 'station').length}`;
@@ -380,7 +381,7 @@ function removeEntity(e, opts = {}) {
   if (!e || e.type === 'hub' || e.type === 'lander' || isEnemyB(e) || !S.entities.includes(e)) return false;
   if (!opts.destroyed && multiBase() && fOf(e) !== curF) return false;   // lo de otro jugador no se desarma
   if (!opts.destroyed) {
-    if (!opts.silent) sfx('remove');
+    if (!opts.silent) { sfx('remove'); dustAt(e); }
     if (!opts.noRefund) {
       refund(BUILDINGS[e.type].cost);
       refund(contents(e));
@@ -502,6 +503,7 @@ function rebuildPower() {
       if (wdist(a.x, a.y, b.x, b.y) <= reach(a, b)) wires.push([a.x, a.y, a.x + wdx(b.x - a.x), a.y + wdy(b.y - a.y), a.type === 'bigpole' && b.type === 'bigpole']);
     }
   }
+  wires = tidyWires(wires);
   for (const e of S.entities) {
     const d = BUILDINGS[e.type];
     if (!d || !(d.power || d.output || d.capacity)) continue;
@@ -814,7 +816,7 @@ function setRes(id) { S.research.current = id; S.research.progress = 0; delete S
 
 function finishResearch() {
   const id = S.research.current;
-  const name = techName(id);
+  const name = techName(id), eraBefore = eraIndex();
   for (const e of S.entities) if (e.type === 'lab' && fOf(e) === (curF || 'f0')) { e.prog = 0; e.working = false; }
   if (TECHS[id].infinite) {
     // Las infinitas siguen solas con el próximo nivel
@@ -825,7 +827,7 @@ function finishResearch() {
     S.techs[id] = true;
     setRes(null);
   }
-  if (!S.factions || curF === myF()) { toast(`🔬 Investigación terminada: <b>${name}</b>`); sfx('research'); }
+  if (!S.factions || curF === myF()) celebrateTech(id, name, eraBefore);
   onTechFinished(id);
   save();
 }
@@ -1144,7 +1146,7 @@ function update(dt) {
         const lfx = moduleFx(e);
         const lp = drawPower(e, def.power * lfx.power);
         e.active = lp > 0;
-        e.prog += dt * def.speed * mkMult(e) * lp * lfx.speed * labSpeedMult() * researchShopMult() / tech.time;
+        e.prog += dt * def.speed * mkMult(e) * lp * lfx.speed * labSpeedMult() / tech.time;
         if (e.prog >= 1) {
           e.prog = 0;
           e.working = false;

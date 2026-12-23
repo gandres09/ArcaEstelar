@@ -372,7 +372,7 @@ page('guia/multijugador.html', 'Guía: jugar con amigos', 'Cómo jugar Arca Este
 
 <h2>Una compu como servidor</h2>
 <p>Si tienen una compu que queda siempre prendida, puede funcionar como servidor dedicado: guarda el mundo en disco y la fábrica sigue andando aunque nadie esté jugando. En el repositorio del juego está la guía para armarlo.</p>
-<div class="tip">Las mejoras de ritmo de la tienda (velocidad x2/x3 e investigación más rápida) solo funcionan jugando solo, para que en línea todos jueguen en igualdad.</div>
+<div class="tip">La velocidad x2/x3 solo funciona jugando solo, para que en línea todos jueguen en igualdad.</div>
 """)
 
 # --------------------------- Tecnologías ---------------------------
@@ -516,7 +516,7 @@ page('acerca.html', 'Acerca y contacto', 'Quién hace Arca Estelar, cómo contac
 <h2>Contacto</h2>
 <p>Para reportar errores, sugerir ideas o hacer consultas, escribinos en la página del proyecto: <a href="https://github.com/gandres09/ArcaEstelar/issues">github.com/gandres09/ArcaEstelar/issues</a>.</p>
 <h2>Apoyar el juego</h2>
-<p>La mejor forma de ayudar es jugarlo, compartirlo con amigos y contarnos qué te gustaría que tenga. Si querés apoyar más, en la tienda del juego está el <b>Pase Fundador</b>.</p>
+<p>La mejor forma de ayudar es jugarlo, compartirlo con amigos y contarnos qué te gustaría que tenga.</p>
 """)
 
 open(os.path.join(OUT, 'estilo.css'), 'w').write(CSS.strip() + '\n')

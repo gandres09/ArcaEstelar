@@ -436,7 +436,7 @@ function drawBuilding(g, e, x0, y0, t) {
   const cx = x0 + TILE / 2, cy = y0 + TILE / 2;
   const def = BUILDINGS[e.type];
   switch (OWN_DRAW.has(e.type) ? e.type : kindOf(e.type)) {
-    case 'turbobelt': drawBeltBase(g, e, cx, cy, t, 12, '#3a9a5a', '#9af0b0'); break;
+    case 'turbobelt': drawBelt(g, e, cx, cy, t, 12, '#3a9a5a', '#9af0b0'); break;
     case 'vulcanpad': drawMoonpad(g, x0, y0, t); g.fillStyle = 'rgba(255,100,30,0.35)'; g.beginPath(); g.arc(x0 + TILE * 1.5, y0 + TILE * 1.5, 30, 0, Math.PI * 2); g.fill(); break;
     case 'foundry': {
       const S3 = TILE * 3, mx = x0 + S3 / 2, my = y0 + S3 / 2;
@@ -519,9 +519,9 @@ function drawBuilding(g, e, x0, y0, t) {
       g.fillStyle = col; g.beginPath(); g.arc(cx, cy, 6, 0, Math.PI * 2); g.fill();
       break;
     }
-    case 'belt': drawBeltBase(g, e, cx, cy, t, 2, '#c9a23a', '#e8c867'); break;
-    case 'fastbelt': drawBeltBase(g, e, cx, cy, t, 4, '#b8463a', '#f08a7a'); break;
-    case 'expressbelt': drawBeltBase(g, e, cx, cy, t, 8, '#3a86c4', '#8fcaf5'); break;
+    case 'belt': drawBelt(g, e, cx, cy, t, 2, '#c9a23a', '#e8c867'); break;
+    case 'fastbelt': drawBelt(g, e, cx, cy, t, 4, '#b8463a', '#f08a7a'); break;
+    case 'expressbelt': drawBelt(g, e, cx, cy, t, 8, '#3a86c4', '#8fcaf5'); break;
 
     case 'underground': {
       drawBeltBase(g, e, cx, cy, t, 2, '#c9a23a', '#e8c867');
@@ -1723,9 +1723,7 @@ function drawItemsOn(g, e) {
     if (isBelt(e.type) || (e.type === 'underground' && (e.mode === 'out' || e.p[ln] < 0.5))) {
       const k = (Math.min(e.p[ln], 1) - 0.5) * TILE;
       const x = cx + dx * k + lx * side, y = cy + dy * k + ly * side;
-      g.fillStyle = 'rgba(0,0,0,0.35)';
-      g.beginPath(); g.ellipse(x + 1.2, y + 2, 4, 3, 0, 0, Math.PI * 2); g.fill();
-      drawItem(g, it, x, y, 4);
+      drawItemSprite(g, it, x, y);
     } else if (e.type === 'splitter' || e.type === 'sorter') {
       drawItem(g, it, cx + lx * 9 * Math.sign(side) + dx * 8, cy + ly * 9 * Math.sign(side) + dy * 8, 3.2);
     }
@@ -1789,6 +1787,9 @@ let effects = []; // { x, y, t, life, kind, scale, color }
 
 function spawnExplosion(x, y, scale = 1) {
   effects.push({ x, y, t: 0, life: 0.6, kind: 'boom', scale });
+  burst(x * TILE, y * TILE, Math.min(26, Math.round(14 * scale)), 150 * scale, { r: 3, life: 0.6, g: 90 });
+  burst(x * TILE, y * TILE, Math.min(12, Math.round(6 * scale)), 45 * scale, { r: 9 * scale, grow: 20, life: 1.1, col: '60,56,54', add: false, a: 0.6 });
+  if (Math.hypot(wdx(x - view.x / TILE), wdy(y - view.y / TILE)) < 22) shake = Math.min(7, shake + 2.5 * scale);
 }
 function spawnStrike(x, y) {
   effects.push({ x, y, t: 0, life: 1.4, kind: 'strike', scale: 3 });
@@ -1813,8 +1814,13 @@ function drawEffects(g, dt) {
     } else if (f.kind === 'num') {
       drawDamageNum(g, f);
     } else if (f.kind === 'boom') {
-      g.fillStyle = `rgba(255,${180 - k * 120},60,${1 - k})`;
-      g.beginPath(); g.arc(f.x * TILE, f.y * TILE, (10 + k * 30) * f.scale, 0, Math.PI * 2); g.fill();
+      const r = (16 + Math.sqrt(k) * 46) * f.scale, x = f.x * TILE, y = f.y * TILE;
+      g.globalCompositeOperation = 'lighter';
+      g.globalAlpha = 1 - k; g.drawImage(glowSprite('255,140,40'), x - r, y - r, r * 2, r * 2);
+      g.globalAlpha = Math.max(0, 1 - k * 2.5); g.drawImage(glowSprite('255,240,200'), x - r * 0.55, y - r * 0.55, r * 1.1, r * 1.1);
+      g.globalCompositeOperation = 'source-over'; g.globalAlpha = (1 - k) * 0.5;
+      g.strokeStyle = '#ffe6b0'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r * 0.85, 0, Math.PI * 2); g.stroke();
+      g.globalAlpha = 1;
     } else {
       g.globalAlpha = Math.max(0, 0.6 * (1 - k));
       g.fillStyle = f.color;
@@ -1867,34 +1873,34 @@ function lightRadius(e) {
 
 function drawNight(ctx2, visible) {
   const dark = darkness() * (nightVisionOn() ? 0.3 : 1);
-  if (dark < 0.02) return;
-  const scale = 0.5;
+  const tint = skyTint();
+  if (dark < 0.02 && !tint && (view.zoom < 0.3 || !surfaceIsEarth() || lowEnd())) return;
+  const scale = 0.25;   // la luz es borrosa: con un cuarto de tamaño alcanza
   const lw = Math.ceil(canvas.width * scale), lh = Math.ceil(canvas.height * scale);
   if (lightCanvas.width !== lw || lightCanvas.height !== lh) { lightCanvas.width = lw; lightCanvas.height = lh; }
   const g = lightCanvas.getContext('2d');
   g.globalCompositeOperation = 'source-over';
   g.clearRect(0, 0, lw, lh);
+  const k = view.zoom * dpr * scale;
+  // Nubes, color del cielo y oscuridad van juntos en este lienzo chico: una sola pasada por cuadro
+  drawClouds(g, lw, lh, k);
+  if (tint) { g.fillStyle = tint; g.fillRect(0, 0, lw, lh); }
   g.fillStyle = `rgba(6,10,32,${dark})`;
   g.fillRect(0, 0, lw, lh);
   g.globalCompositeOperation = 'destination-out';
-  const k = view.zoom * dpr * scale;
-  for (const [e, ox, oy] of visible) {
+  if (dark >= 0.02) for (const [e, ox, oy] of visible) {
     const r = lightRadius(e);
     if (!r) continue;
     const s = sizeOf(e.type) / 2;
     const sx = ((e.x + s) * TILE + ox - view.x) * k + lw / 2, sy = ((e.y + s) * TILE + oy - view.y) * k + lh / 2;
     const rad = r * TILE * k;
-    const grd = g.createRadialGradient(sx, sy, 0, sx, sy, rad);
-    grd.addColorStop(0, 'rgba(0,0,0,1)');
-    grd.addColorStop(0.6, 'rgba(0,0,0,0.7)');
-    grd.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = grd;
-    g.fillRect(sx - rad, sy - rad, rad * 2, rad * 2);
+    if (sx + rad < 0 || sy + rad < 0 || sx - rad > lw || sy - rad > lh) continue;
+    g.drawImage(HOLE, sx - rad, sy - rad, rad * 2, rad * 2);
   }
   // Linternas: la tuya y las de tus amigos alumbran hacia donde miran
   const torches = [];
-  if (playerOn() && S.player.torch !== false) torches.push(S.player);
-  if (NET.on) for (const a of NET.avatars.values()) if (a.torch !== 0) torches.push(a);
+  if (dark >= 0.02 && playerOn() && S.player.torch !== false) torches.push(S.player);
+  if (dark >= 0.02 && NET.on) for (const a of NET.avatars.values()) if (a.torch !== 0) torches.push(a);
   for (const p of torches) {
     const sx = (wdx(p.x - view.x / TILE) * TILE) * k + lw / 2, sy = (wdy(p.y - view.y / TILE) * TILE) * k + lh / 2;
     const len = 10 * TILE * k, half = 0.5, ang = p.ang || 0;
@@ -1907,6 +1913,7 @@ function drawNight(ctx2, visible) {
     glow.addColorStop(0, 'rgba(0,0,0,0.9)'); glow.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = glow; g.fillRect(sx - r, sy - r, r * 2, r * 2);
   }
+  if (dark >= 0.05) drawGlows(g, visible, dark, k, lw, lh);
   ctx2.setTransform(1, 0, 0, 1, 0, 0);
   ctx2.imageSmoothingEnabled = true;
   ctx2.drawImage(lightCanvas, 0, 0, canvas.width, canvas.height);
@@ -2015,9 +2022,10 @@ function updateSmoke(visible, dt) {
 function drawSmoke(g) {
   for (const p of smoke) {
     const k = p.life / p.max;
-    g.fillStyle = `rgba(70,70,74,${p.a * (1 - k) * Math.min(1, p.life * 4)})`;
-    g.beginPath(); g.arc(p.x, p.y, p.r, 0, Math.PI * 2); g.fill();
+    g.globalAlpha = Math.min(1, p.a * 1.7) * (1 - k) * Math.min(1, p.life * 4);
+    g.drawImage(glowSprite('84,82,86'), p.x - p.r * 1.5, p.y - p.r * 1.5, p.r * 3, p.r * 3);
   }
+  g.globalAlpha = 1;
 }
 
 function render(ctx) {
@@ -2033,6 +2041,7 @@ function render(ctx) {
     const k = Math.min(1, launchAnim.t / 2) * 3;
     shakeX = (Math.random() - 0.5) * k; shakeY = (Math.random() - 0.5) * k;
   }
+  if (shake > 0.05) { shakeX += (Math.random() - 0.5) * shake; shakeY += (Math.random() - 0.5) * shake; }
   const z = view.zoom * dpr;
   const worldTransform = () => ctx.setTransform(z, 0, 0, z, dpr * (cw / 2 - view.x * view.zoom + shakeX), dpr * (ch / 2 - view.y * view.zoom + shakeY));
 
@@ -2058,14 +2067,15 @@ function render(ctx) {
       if (!seen.has(e)) { seen.add(e); if (e.active) activeOnScreen++; }
     }
   });
-  updateSmoke(lod ? [] : [...seen], rdt);
+  updateSmoke(lod ? [] : seen, rdt);
+  updateSparks(lod ? [] : seen, rdt);
 
   drawNight(ctx, lights);
   drawWeather(ctx);
   for (const [ox, oy] of passes) {
     worldTransform();
     ctx.translate(ox, oy);
-    if (!lod) drawSmoke(ctx);
+    if (!lod) { drawSmoke(ctx); drawSparks(ctx); }
     drawOverlays(ctx);
     drawLaunch(ctx);
   }
@@ -2085,6 +2095,8 @@ function drawWorld(ctx, vx0, vy0, vx1, vy1, lod, rdt) {
       ctx.drawImage(getChunk(cx, cy), cx * CHUNK * TILE, cy * CHUNK * TILE);
     }
   }
+
+  if (!lod && !lowEnd()) drawWaterShine(ctx, vx0, vy0, vx1, vy1);
 
   const building = BUILDINGS[tool] || tool === 'delete' || tool === 'copy' || tool === 'move' || tool === 'paste';
   if (!lod && building) drawGrid(ctx, vx0, vy0, vx1, vy1);
@@ -2159,7 +2171,7 @@ function drawWorld(ctx, vx0, vy0, vx1, vy1, lod, rdt) {
   // Cables de los postes
   ctx.lineWidth = lod ? 2 : 1.2;
   for (const big of [false, true]) {
-    ctx.strokeStyle = big ? 'rgba(160,170,190,0.6)' : 'rgba(30,20,10,0.55)';
+    ctx.strokeStyle = big ? 'rgba(160,170,190,0.6)' : 'rgba(28,22,18,0.8)';
     ctx.beginPath();
     for (const [x1, y1, x2, y2, isBig] of wires) {
       if (!!isBig !== big) continue;

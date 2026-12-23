@@ -1,6 +1,6 @@
 'use strict';
 // =====================================================================
-//  Bases separadas (como Age of Empires): cada jugador tiene su Nave, su
+//  Bases separadas: cada jugador tiene su Nave, su
 //  inventario y su investigación. Los equipos dicen quién es aliado y
 //  quién enemigo; los enemigos se pueden atacar.
 //
