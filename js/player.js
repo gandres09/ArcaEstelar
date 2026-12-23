@@ -134,6 +134,9 @@ function walkPath(sx, sy, tx, ty, near = 0.6, maxNodes = 8000) {
   const push = (n, f) => { heap.push([f, n]); let i = heap.length - 1; while (i > 0) { const q = (i - 1) >> 1; if (heap[q][0] <= heap[i][0]) break; [heap[q], heap[i]] = [heap[i], heap[q]]; i = q; } };
   const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top[1]; };
   const g = new Map(), from = new Map();
+  // Cada casilla se mira hasta ocho veces por camino: alcanza con averiguarlo una
+  const seen = new Map();
+  const free = (x, y) => { const i = idx(x, y); let v = seen.get(i); if (v === undefined) seen.set(i, v = !!walkable(x, y)); return v; };
   const start = idx(sx, sy);
   g.set(start, 0);
   push(start, 0);
@@ -151,8 +154,8 @@ function walkPath(sx, sy, tx, ty, near = 0.6, maxNodes = 8000) {
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
       if (!dx && !dy) continue;
       const x = wrapX(cx + dx), y = wrapY(cy + dy);
-      if (!walkable(x, y)) continue;
-      if (dx && dy && (!walkable(cx + dx, cy) || !walkable(cx, cy + dy))) continue;   // en diagonal no se cuela entre árboles
+      if (!free(x, y)) continue;
+      if (dx && dy && (!free(cx + dx, cy) || !free(cx, cy + dy))) continue;   // en diagonal no se cuela entre árboles
       const ni = idx(x, y), ng = gc + (dx && dy ? 1.41 : 1) * (onRoad(x, y) ? 0.85 : 1);   // prefiere los caminos
       if (ng < (g.get(ni) ?? Infinity)) { g.set(ni, ng); from.set(ni, cur); push(ni, ng + wdist(x, y, tx, ty)); }
     }
