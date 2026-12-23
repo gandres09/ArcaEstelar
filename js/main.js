@@ -178,6 +178,7 @@ function startNewGame(seed, peaceful, character = true, opts = null) {
   S.powerRules = 1;
   S.mapGen = 8;
   S.mapOpts = opts || defaultMapOpts();
+  S.hunger = character ? (opts && opts.hunger) || 0 : 0;
   S.multiBase = !!(opts && opts.multiBase && character);
   ensureFactions();
   generateMap(seed);
@@ -379,7 +380,7 @@ async function init() {
   $('btn-new-go').addEventListener('click', () => {
     const sv = $('opt-seed').value.trim();
     const seed = sv ? (/^-?\d+$/.test(sv) ? (+sv | 0) : [...sv].reduce((h, ch) => (Math.imul(h, 31) + ch.charCodeAt(0)) | 0, 7)) : (Math.random() * 2 ** 31) | 0;
-    newGameFromForm(() => startNewGame(seed, $('opt-peaceful').checked, $('opt-character').checked, readMapOpts()));
+    newGameFromForm(() => startNewGame(seed, $('opt-peaceful').checked, $('opt-character').checked, { ...readMapOpts(), hunger: +(document.querySelector('[name="hunger"]:checked') || { value: 0 }).value }));
   });
   $('alert').addEventListener('click', () => {
     if (lastAttack) { view.x = (lastAttack.x + 0.5) * TILE; view.y = (lastAttack.y + 0.5) * TILE; clampView(); }
@@ -399,6 +400,7 @@ async function init() {
   initChat();
   initMarkers();
   initRpgUi();
+  initVida();
   $('btn-gear').addEventListener('click', () => openModal('gear'));
   $('combat-bar').addEventListener('pointerdown', (ev) => {
     const b = ev.target.closest('[data-combat]');

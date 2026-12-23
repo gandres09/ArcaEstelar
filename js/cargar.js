@@ -16,8 +16,8 @@ function slotsOf(e) {
   const ready = (field, item) => ({ name: 'Listo', out: true, k: e[field] > 0 ? item : null, n: e[field] || 0, ghost: item, ok: [], cut(n) { e[field] -= n; } });
   switch (kindOf(e.type)) {
     case 'furnace': case 'efurnace': {
-      const ok = Object.keys(SMELT).filter((k) => hasTech(SMELT[k].tech) && !FLUIDS.has(k));
-      const list = [{ name: 'Para fundir', k: e.inCount ? e.inType : null, n: e.inCount, max: 50, ok, cut(n) { e.inCount -= n; if (e.inCount <= 0) { e.inCount = 0; e.inType = null; e.prog = 0; } } }];
+      const ok = Object.keys(SMELT).filter((k) => hasTech(SMELT[k].tech) && !FLUIDS.has(k) && !SMELT[k].cook === !BUILDINGS[e.type].cook);
+      const list = [{ name: BUILDINGS[e.type].cook ? 'Para cocinar' : 'Para fundir', k: e.inCount ? e.inType : null, n: e.inCount, max: 50, ok, cut(n) { e.inCount -= n; if (e.inCount <= 0) { e.inCount = 0; e.inType = null; e.prog = 0; } } }];
       if (!BUILDINGS[e.type].power) list.push(fuel(20));
       list.push({ name: 'Listo', out: true, k: e.outCount ? e.outType : null, n: e.outCount, ghost: e.inType && SMELT[e.inType] ? SMELT[e.inType].out : null, ok: [], cut(n) { e.outCount -= n; if (e.outCount <= 0) { e.outCount = 0; e.outType = null; } } });
       return list;
@@ -111,15 +111,15 @@ const slotWant = (s) => (s.fuel && s.ok.includes('coal') ? 'le falta carbón o m
 function machineState(e, slots) {
   const kind = kindOf(e.type), empty = slots.find((s) => !s.out && !s.k), out = slots.find((s) => s.out);
   if (kind === 'furnace' || kind === 'efurnace') {
-    const r = e.inType && SMELT[e.inType];
+    const r = e.inType && SMELT[e.inType], cook = BUILDINGS[e.type].cook;
     if (e.outCount >= 10) return ['bad', 'Frenado: recogé lo que está listo'];
-    if (e.active) return ['ok', 'Fundiendo'];
-    if (!r) return ['bad', 'Falta algo para fundir'];
-    if (e.inCount < r.n) return ['bad', `Necesita ${r.n} juntos para fundir`];
+    if (e.active) return ['ok', cook ? 'Cocinando' : 'Fundiendo'];
+    if (!r) return ['bad', `Falta algo para ${cook ? 'cocinar' : 'fundir'}`];
+    if (e.inCount < r.n) return ['bad', `Necesita ${r.n} juntos para ${cook ? 'cocinar' : 'fundir'}`];
     return ['bad', BUILDINGS[e.type].power ? 'Falta electricidad' : e.fuel || e.burn > 0 ? 'Arrancando' : 'Falta combustible'];
   }
   if (e.recipe) {
-    if (e.active) return ['ok', 'Fabricando'];
+    if (e.active) return ['ok', { farm: 'Creciendo', kitchen: 'Cocinando' }[e.type] || 'Fabricando'];
     if (out && out.n >= 10) return ['bad', 'Frenada: recogé lo que está listo'];
     const lack = slots.filter((s) => s.need && s.n < s.need).map((s) => ITEMS[s.ok[0]].name.toLowerCase());
     return ['bad', lack.length ? `Falta ${lack.join(' y ')}` : 'Falta electricidad'];

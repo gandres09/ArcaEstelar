@@ -667,6 +667,8 @@ function handGround(t) {
   if (S.player) S.player.atkTarget = null;
   if (o && !isLiquidO(o) && o !== 'oil' && tileExplored(t.x, t.y)) startMining(t.x, t.y);
   else if (!o && !at(t.x, t.y) && treeAt(t.x, t.y) && tileExplored(t.x, t.y)) startMining(t.x, t.y);
+  else if (S.player && nearCamp(t.x, t.y, 5.5)) { S.player.visit = walkTo(S.folk.camp.x, S.folk.camp.y, 2.4); }
+  else if (S.player && tileExplored(t.x, t.y) && ((o === 'water' && !at(t.x, t.y)) || (bushAt(t.x, t.y) && bushRipe(t.x, t.y)))) startMining(t.x, t.y);
   else if (cliffAt(t.x, t.y) && tileExplored(t.x, t.y)) useCliffExplosives(t.x, t.y);
   else if (walkable(t.x, t.y)) walkTo(t.x, t.y, 0.3);
   followCam = true;

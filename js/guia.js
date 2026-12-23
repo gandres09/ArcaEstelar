@@ -85,6 +85,8 @@ function aimAtShip(type, x, y) {
 
 const openBuild = () => (catButtons['*'] ? 'Tocá <b>Construir</b> y elegí' : 'Elegí abajo');
 function guideNow() {
+  const need = guideHunger();
+  if (need) return need;
   if (!playerOn() || S.player.vehicle || (S.surface && S.surface !== 'earth') || chapterIdx() > 1) return null;
   const have = (k) => Math.floor(avail(k)), all = (...t) => S.entities.filter((e) => t.includes(e.type));
   const dig = (k, n, goal, text) => { const o = nearestOre(k); return { ...(o && { x: o.x + 0.5, y: o.y + 0.5 }), name: goal ? `${ITEMS[k].name} ${n} de ${goal}` : ITEMS[k].name, text }; };
@@ -330,6 +332,8 @@ const RADIO = [
   ['noche', () => S.day <= 2 && darkness() > 0.5 && S.playTime > 60, 'ok', 'Se hizo de noche. Prendé la linterna y no te alejes mucho. Yo dejo una luz encendida.'],
   ['cap1', cap(1), 'feliz', 'Me volvió la mitad de la memoria. Me acordé de la electricidad y de un chiste muy malo sobre un tornillo.'],
   ['luz', () => has1('generator', 'steam_engine', 'solar'), 'ok', 'Corriente. Hacía días que no veía un cable con algo adentro.'],
+  ['aldea', () => !!(S.folk && S.folk.camp) && S.playTime > 420, 'feliz', 'No estamos solos. Cerca hay una aldea: la marqué en el mapa. Trabajan a cambio de comida, y nosotros tenemos mucho trabajo.'],
+  ['hambre', () => hungerOn() && S.playTime > 150, 'ok', 'Yo ando con electricidad, pero vos no. Juntá frutos y papas en el pasto, y tomá agua en la orilla.'],
   ['humo', () => !S.peaceful && has1('generator', 'boiler') && S.playTime > 900, 'mal', 'Los sensores marcan humo en el aire. Hay nidos cerca y no les gusta nada. Conviene ir pensando en defensas.'],
   ['ataque', () => !!lastAttack, 'mal', '¡Nos atacan! Torretas con munición y muros. Y vos, detrás de los muros.'],
   ['ciencia', () => Object.keys(S.techs).length > 0, 'feliz', 'Primera investigación terminada. Guardé los resultados en tres lugares distintos, por si volvemos a caernos.'],

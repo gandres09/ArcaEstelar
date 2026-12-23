@@ -216,11 +216,12 @@ function contents(e) {
 
 // free: lo aplica la red (otro jugador ya lo pagó y lo vio posible)
 // En la Luna no hay oxígeno: nada que queme combustible puede funcionar
-const BURNERS = new Set(['miner', 'furnace', 'steelfurnace', 'generator', 'boiler', 'flameturret']);
+const BURNERS = new Set(['campfire', 'miner', 'furnace', 'steelfurnace', 'generator', 'boiler', 'flameturret']);
 const NO_AIR_MSG = 'En la Luna no hay oxígeno en el aire: lo que quema combustible no funciona. Usá máquinas eléctricas con paneles solares.';
 const noAir = (type) => S && S.surface === 'moon' && BURNERS.has(type);
 
 function canPlace(type, x, y, free = false) {
+  if (!offEarth() && nearCamp(x, y, 7)) return { ok: false, why: 'Ahí está la aldea' };
   if (!free && noAir(type)) return { ok: false, why: NO_AIR_MSG };
   if (isVehicle(type)) return canPlaceVehicle(type, wrapX(x), wrapY(y), free);
   if (type === 'train') return free ? (isRail(at(x, y)) && !trainAt(x, y) ? { ok: true } : { ok: false }) : canPlaceTrain(x, y);
@@ -622,7 +623,7 @@ function accept(t, item, src, dry = false, lane = -1) {
         return ok(() => { t.fuelType = item; t.fuel++; });
       }
       const r = SMELT[item];
-      if (!r || !hasTech(r.tech)) return false;
+      if (!r || !hasTech(r.tech) || !r.cook !== !BUILDINGS[t.type].cook) return false;   // la comida, solo en la fogata
       if ((t.inType && t.inType !== item) || t.inCount >= (handLoad ? 50 : Math.max(10, r.n * 3))) return false;
       return ok(() => { t.inType = item; t.inCount++; });
     }
@@ -810,6 +811,7 @@ function techName(id) {
   return t.infinite ? `${t.name} ${infLevel(id) + 1}` : t.name;
 }
 function techAvailable(id) {
+  if (TECHS[id].character && !S.character) return false;
   return (TECHS[id].infinite || !S.techs[id]) && TECHS[id].req.every((r) => S.techs[r]) && stageOf() >= (TECHS[id].stage || 1);
 }
 function labSpeedMult() { return 1 + 0.1 * infLevel('inf_lab'); }
@@ -1334,6 +1336,7 @@ function update(dt) {
     if (S.stageTimer >= 1) { S.stageTimer -= 1; stageTick(); }
   }
   updateFluids();
+  tickFolk(dt);
   // Lo que hace el personaje sí es una acción del jugador
   if (!simBg) {
     NET.sim--;

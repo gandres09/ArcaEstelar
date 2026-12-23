@@ -19,7 +19,7 @@ const KEY_GROUPS = [
   ['wall', 'gate', 'turret', 'flameturret', 'laser', 'artillery'],
 ];
 const keyOf = (type) => { const i = KEY_GROUPS.findIndex((g) => g.includes(type)); return i < 0 ? '' : i === 9 ? 0 : i + 1; };
-const MODALS = ['help', 'research', 'stats', 'win', 'menu', 'newgame', 'ach', 'online', 'planos', 'gear', 'misiones', 'ropero', 'regalo', 'arbol', 'opciones'];
+const MODALS = ['help', 'research', 'stats', 'win', 'menu', 'newgame', 'ach', 'online', 'planos', 'gear', 'misiones', 'ropero', 'regalo', 'arbol', 'opciones', 'vida'];
 
 // --------------------------- Íconos ---------------------------
 
@@ -82,7 +82,7 @@ let toolbarKey = '';
 
 // Barra de abajo: herramientas fijas + un botón por categoría que despliega sus edificios
 const capital = (s) => s[0].toUpperCase() + s.slice(1);
-const CAT_ICONS = { 'logística': '📦', 'producción': '🏭', 'energía': '⚡', 'defensa': '🛡️', 'nave': '🚀', 'planeta': '🌱', 'robots': '🤖', 'trenes': '🚂', 'vehículos': '🚗', 'terreno': '🏝️' };
+const CAT_ICONS = { 'gente': '🏠', 'logística': '📦', 'producción': '🏭', 'energía': '⚡', 'defensa': '🛡️', 'nave': '🚀', 'planeta': '🌱', 'robots': '🤖', 'trenes': '🚂', 'vehículos': '🚗', 'terreno': '🏝️' };
 const catButtons = {};
 const lastInCat = {};
 let openCat = null;
@@ -526,6 +526,7 @@ function updateTopbar() {
     $('hero-chip').classList.toggle('warn', p.hp < playerStats(p).maxHp * 0.35);
     if (!$('gear').hidden) renderGearModalSoft();
   }
+  updateVidaChip();
   const st = Math.min(3, stageOf()), frac = stageProgress();
   // La barra muestra el capítulo de ahora: siempre hay algo cerca para completar
   const ci = chapterIdx(), chap = CHAPTERS[ci], n = chap ? chap.missions.filter(misDone).length : 1, of = chap ? chap.missions.length : 1;
@@ -641,7 +642,7 @@ function inspectorContent(e) {
       break;
     }
     case 'furnace': case 'efurnace':
-      h += loadPanel(e) + (def.power ? powerRow(e) : '') + '<details class="funde"><summary>Qué se puede fundir</summary>' + Object.entries(SMELT).filter(([, r]) => hasTech(r.tech))
+      h += loadPanel(e) + (def.power ? powerRow(e) : '') + '<details class="funde"><summary>Qué se puede ' + (def.cook ? 'cocinar' : 'fundir') + '</summary>' + Object.entries(SMELT).filter(([, r]) => hasTech(r.tech) && !r.cook === !def.cook)
         .map(([k, r]) => `<div class="row"><span>${itemImg(k, 'ico-s')} ${r.n > 1 ? r.n + ' ' : ''}${ITEMS[k].name}</span><span>${itemImg(r.out, 'ico-s')} ${ITEMS[r.out].name}</span></div>`).join('') + '</details>';
       break;
     case 'assembler': case 'assembler2': case 'chem': {
@@ -1378,7 +1379,7 @@ function renderResearch() {
   for (const id of TECH_ORDER) {
     const t = TECHS[id];
     const done = !t.infinite && !!S.techs[id];
-    if (done && hideDoneTechs) continue;
+    if ((done && hideDoneTechs) || (t.character && !S.character)) continue;
     const avail = techAvailable(id);
     const state = done ? 'done' : id === cur ? 'current' : avail ? 'avail' : 'locked';
     h += `<div class="tech ${state}">
@@ -1476,6 +1477,8 @@ function groundInfo(x, y, touch) {
       (v.tiles > 1 ? `<br>En toda la veta: <b>${fmt(v.total)}</b> <span class="muted">(${v.tiles} casillas)</span>` : '') +
       `<br><span class="muted">${touch ? (playerOn() ? 'Tu personaje va a picar' : 'Mantené apretado para extraer') : 'Mantené clic para extraer'}</span>`;
   }
+  if (nearCamp(x, y, 5.5)) return '<b>Aldea</b><br>Acá vive gente que trabaja a cambio de comida<br><span class="muted">Tocá para acercarte</span>';
+  { const k = bushAt(x, y); if (k) return `<b>${k === 'fruto' ? 'Arbusto con frutos' : 'Planta de papas'}</b><br>${bushRipe(x, y) ? `Da <b>${BUSH_GIVES[k]}</b>` : 'Ya la cosechaste: vuelve a dar en unos minutos'}`; }
   if (treeAt(x, y)) return `<b>Árbol</b><br>Da <b>${WOOD_PER_TREE}</b> de madera<br><span class="muted">${playerOn() ? (touch ? 'Tu personaje lo va a talar' : 'Clic para talar') : 'Mantené apretado para talar'}. Absorbe polución.</span>`;
   return '';
 }

@@ -551,7 +551,7 @@ function playerCombat(dt) {
   p.swing = Math.max(0, (p.swing || 0) - dt);
   p.calmT = (p.calmT || 0) + dt;
   const sk = treeFx(p);
-  if (p.calmT > Math.max(1, 6 - sk.calm) && p.hp < st.maxHp && !sk.noRegen) p.hp = Math.min(st.maxHp, p.hp + st.maxHp * 0.03 * (1 + sk.regen) * dt);
+  if (p.calmT > Math.max(1, 6 - sk.calm) && p.hp < st.maxHp && !sk.noRegen) p.hp = Math.min(st.maxHp, p.hp + st.maxHp * 0.03 * (1 + sk.regen) * vidaRegen(p) * dt);
   p.atkCd -= dt;
   if (p.atkCd > 0) return;
   let w = st.wpn;

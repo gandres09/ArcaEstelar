@@ -1723,6 +1723,8 @@ function drawWorld(ctx, vx0, vy0, vx1, vy1, lod, rdt) {
     }
   }
 
+  if (!lod) drawBushes(ctx, vx0, vy0, vx1, vy1);
+
   const visible = [];
   for (const e of S.entities) {
     const s = sizeOf(e.type) * TILE, px = e.x * TILE, py = e.y * TILE;
@@ -1773,6 +1775,7 @@ function drawWorld(ctx, vx0, vy0, vx1, vy1, lod, rdt) {
   if (!lod && playerOn() && S.player.pet && !S.player.pet.gone) drawPet(ctx, S.player.pet, true);
   if (!lod && NET.on) for (const a of NET.avatars.values()) if (a.pet) drawPet(ctx, a.pet, true);
   if (!lod) drawPetHearts(ctx, rdt);
+  if (!lod) drawFolk(ctx, vx0, vy0, vx1, vy1);
   drawVehicles(ctx, lod, time);
   if (playerOn()) drawPlayer(ctx, lod);
   if (NET.on) drawRemotePlayers(ctx, lod);

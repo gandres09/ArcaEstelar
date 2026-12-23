@@ -86,7 +86,7 @@ const PASSABLE = new Set(['belt', 'fastbelt', 'expressbelt', 'turbobelt', 'rail'
 function walkable(x, y) {
   if (isLiquidO(oreAt(x, y))) return false;
   const e = at(x, y);
-  if (!e) return !treeAt(x, y) && !cliffAt(x, y);   // árboles y acantilados no dejan pasar
+  if (!e) return !treeAt(x, y) && !cliffAt(x, y) && !campSolid(x, y);   // árboles y acantilados no dejan pasar
   return PASSABLE.has(e.type) || INSERTERS.has(e.type);   // los brazos se pasan por arriba
 }
 // Pisos: camino +10 %, hormigón +20 %, hormigón refinado +30 %
@@ -103,7 +103,7 @@ function canStand(x, y) {
 
 const reachNow = () => REACH + myFx().reach;   // el árbol de habilidades lo estira
 // Lo que tarda un golpe de pico o de hacha
-const handTime = (base) => base / (1 + myFx().mine);
+const handTime = (base) => base / (1 + myFx().mine) / vidaHands();
 const handYield = () => (Math.random() < myFx().yield ? 2 : 1);
 function inReach(x, y, r = reachNow()) {
   if (!playerOn()) return true;
@@ -232,7 +232,7 @@ function processQueue() {
 const CHOP_TIME = 1.2;
 function startMining(x, y) {
   const p = S.player;
-  p.mine = { x: wrapX(x), y: wrapY(y), tree: !oreAt(x, y) && treeAt(x, y) };
+  p.mine = { x: wrapX(x), y: wrapY(y), bush: !!bushAt(x, y), drink: oreAt(x, y) === 'water', tree: !oreAt(x, y) && treeAt(x, y) };
   p.mineT = 0;
   if (!inReach(x, y, MINE_REACH)) walkTo(x, y, MINE_REACH - 0.6);
 }
@@ -306,7 +306,7 @@ function cancelCraft(i) {
 function updateCraft(dt) {
   const queue = craftQueue(), c = queue[0];
   if (!c) return;
-  c.t -= dt * (1 + myFx().craft);
+  c.t -= dt * (1 + myFx().craft) * vidaHands();
   if (c.t > 0) return;
   queue.shift();
   const r = RECIPES[c.id];
@@ -326,6 +326,8 @@ let revealTimer = 0;
 function updatePlayer(dt) {
   if (!playerOn()) { updateCraft(dt); return; }
   const p = S.player;
+  vidaTick(p, dt);
+  if (p.visit && !p.path) { p.visit = false; if (nearCamp(p.x, p.y, 9)) openVida(); }
   if (p.vehicle) {
     updatePet(p, dt); driveStep(dt);
     if (p.vehicle) {
@@ -338,7 +340,7 @@ function updatePlayer(dt) {
   unstick(p);
   updatePet(p, dt);
   // La armadura (y sus bonus) cambian la velocidad
-  const pspd = PLAYER_SPEED * (1 + (p.equip ? playerStats(p).move : 0)) * (S.surface === 'moon' ? 1.25 : 1) * floorAt(p.x, p.y) * suitMove(p);   // poca gravedad en la Luna; el camino ayuda
+  const pspd = PLAYER_SPEED * (1 + (p.equip ? playerStats(p).move : 0)) * (S.surface === 'moon' ? 1.25 : 1) * floorAt(p.x, p.y) * suitMove(p) * vidaLegs(p);   // poca gravedad en la Luna; el camino ayuda
   let vx = 0, vy = 0;
   const inp = p.input;
   if (inp && (inp.x || inp.y)) {
@@ -389,7 +391,8 @@ function updatePlayer(dt) {
 
   // Extracción a mano
   p.mining = false;
-  if (p.mine && !p.moving && p.mine.tree) {
+  if (p.mine && !p.moving && (p.mine.bush || p.mine.drink)) vidaMine(p, dt);
+  else if (p.mine && !p.moving && p.mine.tree) {
     // Talar: da madera y sigue con el árbol más cercano
     if (!treeAt(p.mine.x, p.mine.y)) p.mine = null;
     else if (inReach(p.mine.x, p.mine.y, MINE_REACH)) {
