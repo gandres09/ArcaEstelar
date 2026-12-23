@@ -16,11 +16,9 @@ Si sos Claude: leé este archivo entero antes de empezar.
 |---|---|
 | Juego (código) | repo `gandres09/ArcaEstelar` (antes se llamaba `pruebas`), rama `main` |
 | Juego en línea | https://gandres09.github.io/ArcaEstelar/ |
-| Sitio con guías (AdSense) | repo `gandres09/gandres09.github.io` → https://gandres09.github.io |
+| Sitio con guías | repo `gandres09/gandres09.github.io` → https://gandres09.github.io |
 | Generador del sitio | `tools/sitio/generar.py` + `tools/sitio/extraer-datos.mjs` |
-| App de Android | carpeta `app/` (Capacitor) — guía en `app/LEEME.md` |
-| Compilación automática de la app | `.github/workflows/app-android.yml` (Actions → "App de Android" → Artifacts: APK y AAB) |
-| Kit para Google Play | `tienda/FICHA.md` y `tienda/COMO-PUBLICAR.md` |
+| App de Android (en pausa) | carpetas `app/` y `tienda/`; la compilación solo corre a mano desde Actions |
 | Kit para itch.io | `itchio/` (ZIP, portada, `COMO-SUBIR.md`) |
 | Servidor dedicado (laptop) | `server/arca-server.mjs` + `server/LEEME.md` |
 | Artefacto de Claude (copia jugable) | https://claude.ai/artifact/Vevtqm8Pb2ibX62fS1jYKJ |
@@ -29,46 +27,42 @@ Si sos Claude: leé este archivo entero antes de empezar.
 
 Juego de fábricas, automatización y supervivencia en JavaScript puro (scripts clásicos que comparten variables globales, sin bundler).
 Archivos principales en `js/`: `data.js` (ítems, edificios, recetas, tecnologías), `sim.js`, `render.js`, `ui.js`, `input.js`,
-`player.js`, `rpg.js` (combate, criaturas, jefes), `pet.js` (mascotas), `tienda.js` (tienda, guardarropa, regalos, anuncios),
+`player.js`, `rpg.js` (combate, criaturas, jefes), `pet.js` (mascotas), `guardarropa.js` (estilos, velocidad, regalo),
+`misiones.js` (capítulos, misiones y premios), `ambiente.js` (luces, nubes, chispas, cables prolijos), `audio.js` (música y sonidos hechos por código),
 `online.js` + `p2p.js` + `server.js` (multijugador), `factions.js` (bases aliadas/enemigas), `surfaces.js` (planetas), `moon.js`, `vulcan.js`, `markers.js`, `weather.js`.
 
 Tiene: 3 etapas con final, Luna y Vulcano, personaje con nivel y equipo, 7 especies de mascota, multijugador por código de sala
-(PeerJS) o servidor dedicado, guardarropa, tienda y regalo con anuncio cada 8 minutos.
+(PeerJS) o servidor dedicado, guardarropa, 9 capítulos de misiones y un regalo gratis cada 8 minutos.
 
 **Regla:** no mencionar Factorio ni otros juegos en ningún texto (se sacaron todas las menciones a pedido del dueño).
 
 ### Últimos cambios
+- **Relanzamiento**: capítulos con misiones y recompensas, música que cambia según lo que pasa, sonidos de ambiente, luz de noche con color, atardeceres, nubes, chispas y cables sin enredos.
+- Se sacaron la tienda, las compras y los anuncios. Los estilos y mascotas se ganan completando capítulos. Quien tenía un pack lo conserva (`hadPack`).
+- Vulcano y la velocidad x2/x3 (jugando solo) son para todos.
+- Los adornos se apagan solos si el equipo no da (`lowEnd` en `ambiente.js`).
 - Modo Clásico: ahora se puede **fabricar a mano** (`player.js`: `craftQueue`, `updateCraft`); antes faltaban engranajes y no se podía avanzar.
 - Celular: el panel del inventario empieza debajo de la barra de arriba (`--topbar-end`, la mide `main.js`).
 - `tools/bot-core.js` fabrica engranajes a mano al principio (el bot se quedaba trabado).
 - Botón ⚔️ Auto / 🎯 Manual para el ataque automático (`rpg.js`: `autoAttack`, `toggleAutoAttack`, `pickAtkTarget`).
 - Marca 💀 en el mapa donde moriste (`markers.js`: `markDeath`).
 - Botón para ocultar investigaciones ya hechas (`ui.js`: `hideDoneTechs`).
-- Mascotas: perro y gato gratis, conejo (logro "A todo vapor"), zorro (llegar al espacio), Robo-perro, Dragoncito y Pingüino espacial (Pack de mascotas).
+- Mascotas: perro y gato gratis, conejo (logro "A todo vapor"), zorro (llegar al espacio), Robo-perro, Dragoncito y Pingüino espacial (premios de capítulos).
 
-## Monetización
+## Sin negocio
 
-- Juego **gratis de punta a punta**. Compras opcionales (IDs de Play en `tienda/FICHA.md`):
-  `fundador`, `sin_anuncios`, `velocidad`, `investigacion`, `vulcano`, `mascotas`, `estilos`.
-- Hay un código de regalo que da el Pase Fundador (lo tiene el dueño; en el código solo está su hash, en `GIFT_CODES` de `js/tienda.js`).
-- **AdSense**: cuenta `ca-pub-4866807668376242`. El sitio `gandres09.github.io` **ya fue aprobado**. `ads.txt` y `app-ads.txt` publicados.
-- En la web el regalo usa H5 Games Ads (`window.ARCA_ADS = { client: 'ca-pub-…' }` en `index.html`); mientras no esté configurado muestra un anuncio de prueba de 5 s.
-- En la app usa **AdMob** (IDs en `app/admob.json`; vacíos = anuncios de prueba de Google) y **Google Play Billing** (cordova-plugin-purchase).
+El dueño quiere **un juego para jugar**. Nada de publicidad, compras ni app en Google Play: no proponerlo.
+Lo que se había hecho para eso quedó guardado en `app/`, `tienda/` y `tools/sitio/`, sin uso.
 
-## Pendientes (lo que falta hacer)
+## Pendientes
 
-1. **AdSense – pagos**: el dueño tiene que completar el formulario fiscal **W-8BEN** (persona física, Uruguay), esperar el **PIN por correo** y cargar la cuenta bancaria (ideal caja de ahorro en dólares, con SWIFT). Se cobra al llegar a 100 USD.
-2. **H5 Games Ads**: pedir el acceso en AdSense para `https://gandres09.github.io/ArcaEstelar/`. Cuando lo aprueben, agregar `window.ARCA_ADS = { client: 'ca-pub-4866807668376242' }` en el `<head>` de `index.html`.
-3. **AdMob**: el dueño crea la app y un bloque "Recompensado" y pasa los dos ID → ponerlos en `app/admob.json` (`appId` con `~`, `rewardedId` con `/`) y subir.
-4. **Llave de firma en GitHub**: secrets `ARCA_KEYSTORE_B64` y `ARCA_KEYSTORE_PASSWORD` en el repo ArcaEstelar (Settings → Secrets and variables → Actions). El dueño tiene los archivos (`arca-subida.jks` y los dos `.txt`). Claude no puede cargar secrets.
-5. **Google Play**: cuenta de desarrollador (25 USD), prueba cerrada con **12 testers durante 14 días**, crear los 7 productos, subir el `.aab` que sale de Actions.
-6. **Probar el APK en un Android real** (nunca se probó en un teléfono; solo en el navegador simulando).
-7. **itch.io**: subir el ZIP siguiendo `itchio/COMO-SUBIR.md`.
+1. Probar en un teléfono de verdad (hasta ahora solo en el navegador simulando).
+2. Opcional: subir el ZIP a itch.io siguiendo `itchio/COMO-SUBIR.md`.
 
 ## Cómo publicar cambios
 
 1. Editar y probar.
-2. Commit y `git push origin main` → GitHub Pages actualiza el juego y Actions arma la app sola.
+2. Commit y `git push origin main` → GitHub Pages actualiza el juego. Cambiar también el número `?v=` de `index.html`, para que los navegadores bajen la versión nueva.
 3. Para el artefacto de Claude: armar la página desde `index.html` sin las líneas de meta/manifest/íconos y publicar los JS que cambiaron.
 4. Rehacer `itchio/arca-estelar-web.zip` con los mismos archivos que ya trae (index, estilos, `js/`, íconos).
 5. Si cambian tecnologías, edificios o mascotas, regenerar el sitio: extraer datos con `tools/sitio/extraer-datos.mjs` y correr `tools/sitio/generar.py <datos.json> <carpeta del repo gandres09.github.io>`.

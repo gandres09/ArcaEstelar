@@ -371,6 +371,7 @@ function updatePlayer(dt) {
     const bx = p.x, by = p.y;
     moveBy(p, vx * dt, vy * dt);
     p.ang = Math.atan2(vy, vx);
+    if (Math.floor((p.step + dt * 10) / Math.PI) !== Math.floor(p.step / Math.PI)) sfx('step');
     p.step += dt * 10;
     // Atascado contra algo: abandona el camino
     if (Math.hypot(p.x - bx, p.y - by) < pspd * dt * 0.2) { if ((p.stuck += dt) > 0.6) { p.path = null; p.stuck = 0; } }
@@ -394,7 +395,7 @@ function updatePlayer(dt) {
         p.mineT = 0;
         chopTree(p.mine.x, p.mine.y);
         netPush({ k: 'c', x: p.mine.x, y: p.mine.y });
-        giveItem('wood', WOOD_PER_TREE); countProduced('wood', WOOD_PER_TREE); sfx('remove', p.mine.x, p.mine.y);
+        giveItem('wood', WOOD_PER_TREE); countProduced('wood', WOOD_PER_TREE); sfx('chop', p.mine.x, p.mine.y);
         const next = nearestTree(p.mine.x, p.mine.y, 4);
         if (next) startMining(next.x, next.y); else p.mine = null;
       }
@@ -410,7 +411,7 @@ function updatePlayer(dt) {
         p.mineT = 0;
         const got = mineOre(p.mine.x, p.mine.y);
         if (got) netPush({ k: 'm', x: p.mine.x, y: p.mine.y });
-        if (got) { giveItem(got, 1); countProduced(got); sfx('click'); }
+        if (got) { giveItem(got, 1); countProduced(got); sfx('pick', p.mine.x, p.mine.y); }
       }
     } else if (!p.path) walkTo(p.mine.x, p.mine.y, MINE_REACH - 0.6);
   }

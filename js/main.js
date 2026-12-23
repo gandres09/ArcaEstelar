@@ -173,6 +173,7 @@ function startNewGame(seed, peaceful, character = true, opts = null) {
   setMapSize(sz[0], sz[1]);
   S = newState(seed, peaceful, character);
   classicQueue = [];
+  S.mis = {};
   S.powerRules = 1;
   S.mapGen = 8;
   S.mapOpts = opts || defaultMapOpts();
@@ -427,7 +428,8 @@ async function init() {
   });
   $('btn-bp').addEventListener('click', () => openModal('planos'));
   initBlueprints();
-  initShop();
+  initWardrobe();
+  initMissions();
   initPet();
   $('btn-pet').addEventListener('click', () => { closeModals(); openPetPanel(); });
   $('net-chip').addEventListener('click', () => openModal('online'));
@@ -470,13 +472,13 @@ async function init() {
       handMining.prog += dt;
       if (handMining.tree) {
         if (handMining.prog >= CHOP_TIME) {
-          if (chopTree(handMining.x, handMining.y)) { netPush({ k: 'c', x: handMining.x, y: handMining.y }); add(S.inv, 'wood', WOOD_PER_TREE); countProduced('wood', WOOD_PER_TREE); sfx('remove'); }
+          if (chopTree(handMining.x, handMining.y)) { netPush({ k: 'c', x: handMining.x, y: handMining.y }); add(S.inv, 'wood', WOOD_PER_TREE); countProduced('wood', WOOD_PER_TREE); sfx('chop'); }
           handMining = null;
         }
       } else if (handMining.prog >= HAND_MINE_TIME) {
         handMining.prog = 0;
         const o = mineOre(handMining.x, handMining.y);
-        if (o) { netPush({ k: 'm', x: handMining.x, y: handMining.y }); add(S.inv, o, 1); countProduced(o); } else handMining = null;
+        if (o) { netPush({ k: 'm', x: handMining.x, y: handMining.y }); add(S.inv, o, 1); countProduced(o); sfx('pick'); } else handMining = null;
       }
     }
     stepPixelMap(document.hidden ? 0 : 6);
@@ -484,7 +486,7 @@ async function init() {
     if (!SERVER.on) {
       netTick(dt);
       if (!launchAnim || launchAnim.t < 8) { update(dt); updateBackground(dt); }
-      // Velocidad x2 / x3 (de la tienda, solo jugando solo): pasos extra
+      // Velocidad x2 / x3 (solo jugando solo): pasos extra
       for (let k = 1; k < speedNow(); k++) if (!launchAnim || launchAnim.t < 8) { update(dt); updateBackground(dt); }
       // De anfitrión, si el navegador frena los cuadros (pestaña tapada), se recupera el tiempo perdido:
       // si no, el mundo de todos va más lento y las fotos "borran" lo que los demás ya vieron

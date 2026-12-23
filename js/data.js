@@ -472,7 +472,8 @@ const BUILDINGS = {
 };
 const TOOL_ORDER = Object.keys(BUILDINGS);
 // Edificios que funcionan como otro (por ejemplo, el horno de acero es un horno): comparten su lógica
-const kindOf = (t) => (BUILDINGS[t] && BUILDINGS[t].as) || t;
+const KIND = Object.fromEntries(TOOL_ORDER.map((k) => [k, BUILDINGS[k].as || k]));   // tabla armada: se consulta miles de veces por cuadro
+const kindOf = (t) => KIND[t] || t;
 const INSERTERS = new Set(Object.keys(BUILDINGS).filter((k) => kindOf(k) === 'inserter' || k === 'fastinserter'));
 const NO_DIR = new Set(['road', 'moonpad', 'vulcanpad', 'lander', 'buggy', 'car', 'truck', 'tank', 'hover', 'lightningrod', 'antenna', 'mediumpole', 'substation', 'beacon', 'gate', 'flameturret', 'artillery', 'signal', 'chainsignal', 'providerchest', 'requesterchest', 'storagechest', 'activechest', 'bufferchest', 'nursery', 'purifier', 'uplink', 'fusion_plant', 'starport', 'pipe', 'fluidtank', 'roboport', 'rail', 'train', 'receiver', 'radar', 'landfill', 'pole', 'bigpole', 'solar', 'accumulator', 'lamp', 'wall', 'turret', 'laser', 'shipyard', 'hub', 'nest', 'worm', 'lab', 'constant', 'reactor', 'heatpipe', 'landmine', 'concrete_floor', 'refined_floor']);
 const BELTS = new Set(['belt', 'fastbelt', 'expressbelt', 'turbobelt']);

@@ -19,7 +19,7 @@ const KEY_GROUPS = [
   ['wall', 'gate', 'turret', 'flameturret', 'laser', 'artillery'],
 ];
 const keyOf = (type) => { const i = KEY_GROUPS.findIndex((g) => g.includes(type)); return i < 0 ? '' : i === 9 ? 0 : i + 1; };
-const MODALS = ['help', 'research', 'stats', 'win', 'menu', 'newgame', 'ach', 'online', 'planos', 'gear', 'tienda', 'ropero', 'regalo'];
+const MODALS = ['help', 'research', 'stats', 'win', 'menu', 'newgame', 'ach', 'online', 'planos', 'gear', 'misiones', 'ropero', 'regalo'];
 
 // --------------------------- Íconos ---------------------------
 
@@ -471,6 +471,7 @@ function currentHint() {
 
 function updateSide() {
   updateInventory();
+  updateTracker();
   $('hint').innerHTML = currentHint();
 }
 
@@ -524,9 +525,12 @@ function updateTopbar() {
   }
   const st = Math.min(3, stageOf()), frac = stageProgress();
   $('stage-icon').textContent = STAGES[st - 1].icon;
-  $('ship-mini').title = `Etapa ${st} de 3: ${STAGES[st - 1].name}. ${STAGES[st - 1].desc}`;
-  $('ship-mini-bar').style.width = (frac * 100).toFixed(1) + '%';
-  $('ship-mini-pct').textContent = `${st}/3 · ${Math.floor(frac * 100)}%`;
+  // La barra muestra el capítulo de ahora: siempre hay algo cerca para completar
+  const ci = chapterIdx(), chap = CHAPTERS[ci], n = chap ? chap.missions.filter(misDone).length : 1, of = chap ? chap.missions.length : 1;
+  if (chap) $('stage-icon').textContent = chap.icon;
+  $('ship-mini').title = `Etapa ${st} de 3: ${STAGES[st - 1].name} (${Math.floor(frac * 100)} %). Tocá para ver las misiones.`;
+  $('ship-mini-bar').style.width = (n / of * 100).toFixed(1) + '%';
+  $('ship-mini-pct').textContent = chap ? `Cap. ${ci + 1} · ${n}/${of}` : '¡Completo!';
 }
 
 // --------------------------- Inspector ---------------------------
@@ -603,8 +607,7 @@ function inspectorContent(e) {
         row('Combustible', `${VULCAN_FUEL} de cohete por viaje (tenés ${Math.floor(avail('rocket_fuel'))})`) +
         '<p class="muted small">Mientras estás en Vulcano, la Tierra queda en pausa. Hay gusanos gigantes: llevá armas.</p>' +
         (NET.on ? '<p class="muted small">Viajás solo vos: los demás siguen donde están y tu planeta sigue andando.</p>' : '') +
-        (owns('vulcano') ? '<div class="actions"><button type="button" class="primary" data-act="travel" data-v="vulcan">🌋 Viajar a Vulcano</button></div>'
-          : '<p>🔒 <b>Vulcano es una expansión.</b> No hace falta para terminar el juego.</p><div class="actions"><button type="button" class="primary" data-shop-open="1">🛒 Ver en la Tienda</button></div>');
+        '<div class="actions"><button type="button" class="primary" data-act="travel" data-v="vulcan">🌋 Viajar a Vulcano</button></div>';
       break;
     case 'moonpad':
       h += `<p>Un cohete chico que te lleva a la Luna con tu mochila${S.player && S.player.pet && !S.player.pet.gone ? ' y tu perrito' : ''}. Allá hay <b>regolito</b> (se funde en aleación lunar), <b>hielo</b> y <b>Helio-3</b>.</p>` +
@@ -1517,7 +1520,7 @@ function openModal(id) {
   if (id === 'research') { researchHtml = ''; renderResearch(); }
   if (id === 'stats') { renderStats(); renderChartPicker(); renderChart(); }
   if (id === 'ach') renderAchievements();
-  if (id === 'tienda') renderShop();
+  if (id === 'misiones') renderMissions(true);
   if (id === 'ropero') renderWardrobe();
   if (id === 'regalo') renderGift();
   if (id === 'online') netRenderModal();

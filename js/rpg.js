@@ -192,7 +192,7 @@ function gainXp(n) {
     p.xp -= xpFor(p.lvl);
     p.lvl++;
     p.hp = playerStats(p).maxHp;
-    sfx('research');
+    sfx('levelup');
     toast(`⭐ ¡Subiste a <b>nivel ${p.lvl}</b>! Más vida y más daño.`);
     const unlocked = TIERS.findIndex((t) => t && t.lvl === p.lvl);
     if (unlocked > 0) toast(`🛡️ Ya podés usar equipo de nivel <b>${TIERS[unlocked].roman}</b> (${TIERS[unlocked].mat}).`);
@@ -470,6 +470,7 @@ function hurtPlayer(dmg, from) {
   const real = dmg * (1 - st.reduce);
   p.hp -= real;
   p.hurtT = 0.25;
+  sfx('hurt');
   p.calmT = 0;
   spawnDamageNum(p.x, p.y - 0.6, Math.round(real), '#ff6b6b');
   if (p.hp <= 0) playerDie(from);

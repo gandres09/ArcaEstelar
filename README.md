@@ -128,6 +128,9 @@ lubricante), baterías, procesadores con silicio y titanio.
 - `js/audio.js`: efectos de sonido y música.
 - `js/progress.js`: logros e historial de producción con su gráfico.
 - `js/render.js`: dibujo de todo lo que se ve, la noche y el despegue.
+- `js/ambiente.js`: luces de noche, nubes, chispas, brillo del agua y cables prolijos.
+- `js/misiones.js`: capítulos, misiones y premios.
+- `js/guardarropa.js`: estilos, velocidad y el envío de la Nave.
 - `js/ui.js`: paneles, inspector, investigación, menú y estadísticas.
 - `js/input.js`: mouse, táctil y teclado.
 - `js/main.js`: arranque, guardado, exportar/importar y bucle principal.

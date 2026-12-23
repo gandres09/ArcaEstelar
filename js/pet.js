@@ -10,21 +10,21 @@ const PET_COLORS = [
   { name: 'Negro', body: '#2e2c2b', dark: '#151413', ear: '#151413' },
   { name: 'Blanco', body: '#ece6da', dark: '#bdb4a3', ear: '#c9a27a' },
   { name: 'Dorado', body: '#d9a441', dark: '#a8772a', ear: '#a8772a' },
-  // Del Pack de estilos
-  { name: 'Plata', body: '#b8c2cc', dark: '#7d8894', ear: '#5f6a76', lock: 'estilos' },
-  { name: 'Cósmico', body: '#8a6bd9', dark: '#5a3fa8', ear: '#3fe0c5', lock: 'estilos' },
-  { name: 'Colorado', body: '#c8572a', dark: '#8f3a18', ear: '#f2e3c9', lock: 'estilos' },
+  // Premios de los capítulos
+  { name: 'Plata', body: '#b8c2cc', dark: '#7d8894', ear: '#5f6a76', lock: 'cap:8' },
+  { name: 'Cósmico', body: '#8a6bd9', dark: '#5a3fa8', ear: '#3fe0c5', lock: 'cap:8' },
+  { name: 'Colorado', body: '#c8572a', dark: '#8f3a18', ear: '#f2e3c9', lock: 'cap:1' },
 ];
-// Especies. unlock: 'free', 'ach:<logro>', 'stage:<n>' o un producto de la tienda.
+// Especies. unlock: 'free', 'ach:<logro>', 'stage:<n>' o 'cap:<capítulo>'.
 // pal: colores fijos (si no, usa el color elegido).
 const PET_KINDS = [
   { id: 'perro', name: 'Perro', icon: '🐕', unlock: 'free' },
   { id: 'gato', name: 'Gato', icon: '🐈', unlock: 'free' },
   { id: 'conejo', name: 'Conejo', icon: '🐇', unlock: 'ach:steam' },
   { id: 'zorro', name: 'Zorro', icon: '🦊', unlock: 'stage:2', pal: { body: '#d9692a', dark: '#8f3d14', ear: '#2b1a10' } },
-  { id: 'robo', name: 'Robo-perro', icon: '🤖', unlock: 'mascotas', pal: { body: '#9aa7b4', dark: '#4d5862', ear: '#3fe0f5' } },
-  { id: 'dragon', name: 'Dragoncito', icon: '🐉', unlock: 'mascotas', pal: { body: '#4caf6a', dark: '#2a7042', ear: '#f2c94c' } },
-  { id: 'pinguino', name: 'Pingüino espacial', icon: '🐧', unlock: 'mascotas', pal: { body: '#22262e', dark: '#111318', ear: '#f39c32' } },
+  { id: 'robo', name: 'Robo-perro', icon: '🤖', unlock: 'cap:3', pal: { body: '#9aa7b4', dark: '#4d5862', ear: '#3fe0f5' } },
+  { id: 'dragon', name: 'Dragoncito', icon: '🐉', unlock: 'cap:6', pal: { body: '#4caf6a', dark: '#2a7042', ear: '#f2c94c' } },
+  { id: 'pinguino', name: 'Pingüino espacial', icon: '🐧', unlock: 'cap:7', pal: { body: '#22262e', dark: '#111318', ear: '#f39c32' } },
 ];
 const petKind = (d) => PET_KINDS.find((k) => k.id === (d && d.kind)) || PET_KINDS[0];
 const petKindOk = (k) => typeof styleUnlocked !== 'function' || styleUnlocked(k.unlock);
@@ -200,7 +200,7 @@ function renderPetPanel() {
     <div class="pick-title">Especie</div>
     <div class="picker">${PET_KINDS.map((k) => { const lk = !petKindOk(k); return `<button type="button" class="pick pet-col${kd.id === k.id ? ' on' : ''}${lk ? ' locked' : ''}" data-pet="${lk ? 'kindlock' : 'kind'}" data-v="${k.id}" title="${k.name}${lk ? ' (' + unlockText(k.unlock) + ')' : ''}">${lk ? '🔒 ' : k.icon + ' '}${k.name}</button>`; }).join('')}</div>
     ${kd.pal ? '' : `<div class="pick-title">Color</div>
-    <div class="picker">${PET_COLORS.map((c, i) => { const lk = c.lock && !owns(c.lock); return `<button type="button" class="pick pet-col${d.color === i ? ' on' : ''}${lk ? ' locked' : ''}" data-pet="${lk ? 'locked' : 'color'}" data-v="${i}" title="${c.name}${lk ? ' (Pack de estilos)' : ''}"><span class="sig-dot" style="background:${c.body}"></span>${lk ? '🔒 ' : ''}${c.name}</button>`; }).join('')}</div>`}`;
+    <div class="picker">${PET_COLORS.map((c, i) => { const lk = c.lock && !styleUnlocked(c.lock); return `<button type="button" class="pick pet-col${d.color === i ? ' on' : ''}${lk ? ' locked' : ''}" data-pet="${lk ? 'locked' : 'color'}" data-v="${i}" title="${c.name}${lk ? ' (' + unlockText(c.lock) + ')' : ''}"><span class="sig-dot" style="background:${c.body}"></span>${lk ? '🔒 ' : ''}${c.name}</button>`; }).join('')}</div>`}`;
 }
 
 // Cambia la especie (y la recuerda para las partidas nuevas)
@@ -230,7 +230,7 @@ function initPet() {
       case 'color': if (d) d.color = Math.max(0, Math.min(PET_COLORS.length - 1, +b.dataset.v | 0)); break;
       case 'kind': setPetKind(b.dataset.v); break;
       case 'kindlock': { const k = PET_KINDS.find((x) => x.id === b.dataset.v); if (k) toast(`🔒 ${k.name}: ${unlockText(k.unlock)}.`); break; }
-      case 'locked': toast('🔒 Ese color viene con el 🎨 Pack de estilos (🛒 Tienda).'); break;
+      case 'locked': toast('🔒 Ese color se gana completando capítulos (🧭 Misiones).'); break;
       case 'name': {
         const v = cleanNick($('pet-name').value);
         if (d && v.length >= 2) { d.name = v; toast(`Ahora se llama <b>${escapeHtml(v)}</b>.`); }
