@@ -19,7 +19,7 @@ const KEY_GROUPS = [
   ['wall', 'gate', 'turret', 'flameturret', 'laser', 'artillery'],
 ];
 const keyOf = (type) => { const i = KEY_GROUPS.findIndex((g) => g.includes(type)); return i < 0 ? '' : i === 9 ? 0 : i + 1; };
-const MODALS = ['help', 'research', 'stats', 'win', 'menu', 'newgame', 'ach', 'online', 'planos', 'gear', 'misiones', 'ropero', 'regalo'];
+const MODALS = ['help', 'research', 'stats', 'win', 'menu', 'newgame', 'ach', 'online', 'planos', 'gear', 'misiones', 'ropero', 'regalo', 'arbol'];
 
 // --------------------------- Íconos ---------------------------
 
@@ -1539,6 +1539,7 @@ function openModal(id) {
   if (id === 'online') netRenderModal();
   if (id === 'planos') renderBlueprints();
   if (id === 'gear') renderGearModal();
+  if (id === 'arbol') renderTree();
   if (id === 'menu') { $('import-box').hidden = true; $('export-text').hidden = true; }
 }
 

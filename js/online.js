@@ -696,7 +696,7 @@ function netBackupMine() {
   const pages = [];
   for (let i = 0; i < (p.gear || []).length; i += 8) pages.push(p.gear.slice(i, i + 8));
   if (!pages.length) pages.push([]);
-  netPush({ k: 'me', u, n, d: { lvl: p.lvl, xp: p.xp, equip: p.equip, pet }, gn: pages.length, gp: 0, g: pages[0] });
+  netPush({ k: 'me', u, n, d: { lvl: p.lvl, xp: p.xp, equip: p.equip, tree: p.tree, pet }, gn: pages.length, gp: 0, g: pages[0] });
   for (let i = 1; i < pages.length; i++) netPush({ k: 'me', u, n, gn: pages.length, gp: i, g: pages[i] });
   if (JSON.stringify(S.pinv || {}).length < 2000) netPush({ k: 'me', u, n, i: S.pinv || {} });
 }

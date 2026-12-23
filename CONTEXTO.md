@@ -28,7 +28,7 @@ Si sos Claude: leé este archivo entero antes de empezar.
 Juego de fábricas, automatización y supervivencia en JavaScript puro (scripts clásicos que comparten variables globales, sin bundler).
 Archivos principales en `js/`: `data.js` (ítems, edificios, recetas, tecnologías), `sim.js`, `render.js`, `ui.js`, `input.js`,
 `player.js`, `rpg.js` (combate, criaturas, jefes), `pet.js` (mascotas), `guardarropa.js` (estilos, velocidad, regalo),
-`misiones.js` (capítulos, misiones y premios), `edificios.js`, `suelo.js`, `iconos.js` (dibujos), `ambiente.js` (luces, nubes, chispas, cables prolijos), `audio.js` (música y sonidos hechos por código),
+`habilidades.js` (árbol de habilidades), `misiones.js` (capítulos, misiones y premios), `edificios.js`, `suelo.js`, `iconos.js` (dibujos), `ambiente.js` (luces, nubes, chispas, cables prolijos), `audio.js` (música y sonidos hechos por código),
 `online.js` + `p2p.js` + `server.js` (multijugador), `factions.js` (bases aliadas/enemigas), `surfaces.js` (planetas), `moon.js`, `vulcan.js`, `markers.js`, `weather.js`.
 
 Tiene: 3 etapas con final, Luna y Vulcano, personaje con nivel y equipo, 7 especies de mascota, multijugador por código de sala
@@ -37,6 +37,11 @@ Tiene: 3 etapas con final, Luna y Vulcano, personaje con nivel y equipo, 7 espec
 **Regla:** no mencionar Factorio ni otros juegos en ningún texto (se sacaron todas las menciones a pedido del dueño).
 
 ### Últimos cambios
+- **Árbol de habilidades** (`habilidades.js`; menú, botón en Equipo o tecla K): 74 estrellas en seis constelaciones (`SKY`) y puentes (`BRIDGES`).
+  - Un punto por nivel y uno por capítulo completo (`treePoints`). Las partidas viejas reciben los que les tocan. Olvidar es gratis.
+  - Lo aprendido va en `S.player.tree` (siempre se reemplaza la lista entera). Los efectos se leen con `treeFx(p)` o `myFx()`; uno nuevo se agrega en `FX` y `FX_ICON` y se usa donde corresponda.
+  - En línea, la suerte con el botín solo cuenta para el anfitrión, que es quien lo reparte. El modo Clásico no tiene árbol.
+- Cintas: lo que entra de costado se dibuja cruzando desde el borde (`_s` en `sim.js`). La lógica no cambió.
 - **Segunda vuelta de gráficos e interfaz** (Andy la pidió "mucho menos IA"):
   - `edificios.js`: edificios con techo y frente (`BUILD_ART`, `block`), cintas que doblan, personaje y mascotas de costado.
   - `suelo.js`: pasto, orillas redondeadas, flores, barrancos y árboles (`drawGround`).

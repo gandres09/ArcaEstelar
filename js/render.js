@@ -1231,7 +1231,7 @@ function drawPlayer(g, lod) {
   if (p.mining && p.mine) {
     const mx = p.mine.x * TILE, my = p.mine.y * TILE;
     g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(mx + 3, my - 8, TILE - 6, 5);
-    g.fillStyle = '#ffd34d'; g.fillRect(mx + 3, my - 8, (TILE - 6) * Math.min(1, p.mineT / (p.mine.tree ? CHOP_TIME : HAND_MINE_TIME)), 5);
+    g.fillStyle = '#ffd34d'; g.fillRect(mx + 3, my - 8, (TILE - 6) * Math.min(1, p.mineT / handTime(p.mine.tree ? CHOP_TIME : HAND_MINE_TIME)), 5);
   }
   if (!p.vehicle) { const st = mySuit(); drawAvatar(g, p, x, y, st.light, st.dark, st.visor); drawPlayerCombat(g, p, x, y); }
   if (NET.on) drawNameTag(g, x, y, NET.nick || 'Vos', '#ffb347', NET.role === 'host');
@@ -1368,6 +1368,10 @@ function drawItemsOn(g, e) {
       const k = (Math.min(e.p[ln], 1) - 0.5) * TILE;
       let x = cx + dx * k + lx * side, y = cy + dy * k + ly * side;
       if (turn) { const q = turnPos(e.dir, turn, ln, e.p[ln]); x = cx + q[0]; y = cy + q[1]; }
+      else if (e._s && e._s[ln] && e.p[ln] < 0.5) {   // entró de costado: cruza desde el borde hasta su carril
+        const q = e.p[ln] * 2, off = e._s[ln] * 16 * (1 - q) + side * q;
+        x = cx + lx * off; y = cy + ly * off;
+      }
       drawItemSprite(g, it, x, y);
     } else if (e.type === 'splitter' || e.type === 'sorter') {
       drawItem(g, it, cx + lx * 9 * Math.sign(side) + dx * 8, cy + ly * 9 * Math.sign(side) + dy * 8, 3.2);
@@ -1959,7 +1963,7 @@ function g_reach(g, p) {
   g.strokeStyle = 'rgba(255,211,77,0.35)';
   g.lineWidth = 2;
   g.setLineDash([10, 8]);
-  g.beginPath(); g.arc(p.x * TILE, p.y * TILE, REACH * TILE, 0, Math.PI * 2); g.stroke();
+  g.beginPath(); g.arc(p.x * TILE, p.y * TILE, reachNow() * TILE, 0, Math.PI * 2); g.stroke();
   g.setLineDash([]);
 }
 

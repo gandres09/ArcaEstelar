@@ -51,7 +51,7 @@ function ensurePet(p) {
 
 function petGainXp(d, n) {
   if (d.gone || d.level >= PET_MAX_LEVEL) return;
-  d.xp += n;
+  d.xp += S.player && d === S.player.pet ? n * (1 + myFx().petXp) : n;
   while (d.level < PET_MAX_LEVEL && d.xp >= petXpFor(d.level + 1)) {
     d.level++;
     spawnHearts(d.x, d.y, 8);

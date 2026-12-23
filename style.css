@@ -793,3 +793,34 @@ body.server-mode canvas { filter: brightness(0.25) blur(2px); }
 @keyframes bannerIn { from { opacity: 0; transform: translate(-50%, -18px) scale(0.94); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
 @media (max-height: 520px) { #banner { top: 60px; padding: 8px 16px; } }
 @media (prefers-reduced-motion: reduce) { #banner.in { animation: none; } }
+
+/* Árbol de habilidades: carta de estrellas a pantalla casi completa */
+#arbol .modal-box { max-width: 1100px; height: 92vh; height: calc(100dvh - 32px - var(--st) - var(--sb)); max-height: none; display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+#arbol .modal-head { position: static; margin: 0; flex: none; }
+#tree-pts { margin-left: 14px; padding: 3px 9px 1px; border: 1px solid #4a5b5d; font-size: 14px; color: #f0cf7a; }
+.sky-wrap { position: relative; flex: 1; min-height: 0; }
+#sky { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+#sky:active { cursor: grabbing; }
+.sky-zoom { position: absolute; right: 10px; top: 10px; display: grid; gap: 6px; }
+.sky-zoom button { width: 44px; height: 44px; padding: 0; font-size: 20px; }
+#tree-card { flex: none; display: flex; gap: 16px; align-items: center; height: 142px; padding: 12px 18px; border-top: 2px solid #101819; }
+.tc-text { flex: 1; min-width: 0; max-height: 100%; overflow-y: auto; }
+.tc-text h2 { margin: 0; font-size: 18px; }
+.tc-text p { margin: 4px 0; }
+.tc-text ul { margin: 6px 0 0; padding: 0; list-style: none; }
+.tc-text li { margin: 1px 0; }
+.tc-sum { columns: 3 190px; column-gap: 20px; font-size: 14px; }
+.tc-act { flex: none; max-width: 240px; }
+.tc-act p { margin: 0; }
+#gear-tree { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 0 0 12px; }
+@media (max-width: 620px) {
+  #tree-card { flex-direction: column; align-items: stretch; gap: 8px; height: 226px; padding: 10px 14px 12px; }
+  .tc-act { max-width: none; }
+  .tc-act button { width: 100%; min-height: 44px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #arbol .modal-box { display: grid; grid-template: auto 1fr / 1fr 250px; height: calc(100dvh - 12px); }
+  #arbol .modal-head { grid-column: 1 / 3; }
+  #tree-card { flex-direction: column; align-items: stretch; height: auto; min-height: 0; border-top: 0; border-left: 2px solid #101819; }
+  .tc-act { max-width: none; }
+}
