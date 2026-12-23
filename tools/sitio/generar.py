@@ -76,7 +76,6 @@ def page(path, title, desc, body):
   <meta name="description" content="{E(desc)}">
   <link rel="icon" type="image/png" href="{up}{G}icons/favicon-48.png">
   <link rel="stylesheet" href="{up}estilo.css">
-  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4866807668376242" crossorigin="anonymous"></script>
 </head>
 <body>
 <header>
@@ -454,7 +453,7 @@ page('logros.html', 'Logros', f'Los {len(DATA["ach"])} logros de Arca Estelar y 
 NEWS = [
   ('16 de octubre de 2026', 'Sitio con guías', ['Nuevo sitio con guías para empezar, automatizar, defenderse y jugar con amigos, y listas completas de tecnologías, edificios, criaturas y logros.']),
   ('15 de octubre de 2026', 'Mascotas, ataque manual y app de Android', [
-    'Mascotas nuevas: gato y conejo gratis, zorro al llegar al espacio, y Robo-perro, Dragoncito (vuela y echa fueguito) y Pingüino espacial en el Pack de mascotas.',
+    'Mascotas nuevas: gato y conejo gratis, zorro al llegar al espacio, y Robo-perro, Dragoncito (vuela y echa fueguito) y Pingüino espacial.',
     'Botón ⚔️ para elegir entre ataque automático y manual: en manual se ataca tocando al enemigo, y la mascota también espera tu orden.',
     'Cuando te derrotan, queda una marca 💀 en el mapa donde caíste, con un botón para ir hasta ahí.',
     'Guardarropa con trajes, colores de Nave y mascotas, muchos desbloqueables jugando.',
@@ -484,7 +483,7 @@ page('novedades.html', 'Novedades', 'Historial de cambios de Arca Estelar: masco
 
 # --------------------------- Preguntas ---------------------------
 FAQ = [
-  ('¿Es gratis?', 'Sí. Se puede jugar de punta a punta, incluido el final, sin pagar. Hay compras opcionales (estilos, mascotas especiales, velocidad, Vulcano) y anuncios opcionales: solo aparecen si elegís mirar uno para cobrar un regalo.'),
+  ('¿Es gratis?', 'Sí. Se puede jugar de punta a punta, incluido el final, sin pagar. No tiene compras ni anuncios: los estilos y las mascotas se ganan jugando.'),
   ('¿En qué dispositivos funciona?', 'En cualquier navegador moderno de compu o celular (Chrome, Edge, Firefox, Safari). En Android además se puede instalar como app.'),
   ('¿Dónde se guarda mi partida?', 'En tu dispositivo, en el almacenamiento del navegador o de la app. Si borrás los datos del navegador, se borra. Jugando en línea, el mundo compartido lo guarda quien creó la sala.'),
   ('¿Necesito internet?', 'Solo la primera vez que lo abrís y para jugar en línea. Después se puede jugar sin conexión.'),
@@ -510,7 +509,7 @@ page('acerca.html', 'Acerca y contacto', 'Quién hace Arca Estelar, cómo contac
 <h2>Principios</h2>
 <ul>
   <li><b>Gratis de punta a punta</b>: el final del juego no se cobra.</li>
-  <li><b>Sin anuncios que interrumpan</b>: solo si elegís mirar uno a cambio de un regalo.</li>
+  <li><b>Sin anuncios ni compras</b>: es un juego para jugar, nada más.</li>
   <li><b>Sin cuentas</b>: no pedimos registrarse ni datos personales. Leé la <a href="{G}privacidad.html">política de privacidad</a>.</li>
 </ul>
 <h2>Contacto</h2>
