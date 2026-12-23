@@ -112,6 +112,7 @@ function ensureRpg(p) {
   if (!Array.isArray(p.gear)) p.gear = [];
   if (!p.equip) p.equip = {};
   for (const k in SLOTS) if (!(k in p.equip)) p.equip[k] = null;
+  if (!p._treeOk) { p.tree = cleanTree(p.tree); p._treeOk = true; }
   if (p.hp === undefined) p.hp = playerStats(p).maxHp;
   if (p.atkCd === undefined) p.atkCd = 0;
 }
@@ -128,7 +129,7 @@ const gearById = (p, id) => (id && p.gear ? p.gear.find((g) => g.id === id) : nu
 function gearName(g) { return `${GEAR[g.b].name} ${TIERS[g.t].mat}`; }
 function gearLabel(g) {
   const r = RARITY[g.r || 0];
-  return `<span style="color:${r.color}">${escapeHtml(gearName(g))}</span> <span class="muted">${TIERS[g.t].roman}</span>`;
+  return `<span style="color:color-mix(in srgb, ${r.color} 50%, #14201f)">${escapeHtml(gearName(g))}</span> <span class="muted">${TIERS[g.t].roman}</span>`;
 }
 function bonusText(x) {
   return Object.entries(x || {}).map(([k, v]) => { const b = BONUS[k]; return b[3] === 'pct' ? `+${Math.round(v * 100)} % ${b[0]}` : `+${Math.round(v)} ${b[0]}`; }).join(' · ');
@@ -149,7 +150,7 @@ function newGear(b, t, r = 0, seed = Math.random) {
 
 // Lo que da todo junto: nivel + arma + todo lo que tiene puesto + bonus
 function playerStats(p) {
-  const lvl = p.lvl || 1;
+  const lvl = p.lvl || 1, sk = treeFx(p);   // sk: lo aprendido en el árbol
   const eq = p.equip || {};
   const w = gearById(p, eq.weapon);
   const x = {};
@@ -168,32 +169,35 @@ function playerStats(p) {
     leech += d.leech || 0;
   }
   const lvlMult = 1 + 0.04 * (lvl - 1);
-  const dm = 1 + (x.dmg || 0) + dmgp, sp = 1 + (x.spd || 0) + spd;
+  const melee = !w || !!GEAR[w.b].melee;
+  const dm = Math.max(0.2, 1 + (x.dmg || 0) + dmgp + sk.dmg + (melee ? sk.melee : sk.ranged) + sk['w_' + (w ? w.b : 'fists')]), sp = Math.max(0.3, 1 + (x.spd || 0) + spd + sk.spd);
   let wpn;
   if (w) {
     const d = GEAR[w.b];
-    wpn = { ...d, dmg: d.dmg * TIERS[w.t].mult * lvlMult * dm, cd: d.cd / sp, gear: w };
+    wpn = { ...d, dmg: d.dmg * TIERS[w.t].mult * lvlMult * dm, cd: d.cd / sp, range: d.range + (melee ? 0 : sk.range), gear: w };
+    if (d.splash) wpn.splash = d.splash * (1 + sk.area);
   } else wpn = { name: 'Puños', melee: true, dmg: 4 * lvlMult * dm, cd: 0.6 / sp, range: 1.4 };
-  armor += (x.arm || 0) + suitArmor(p);
+  armor = (armor + (x.arm || 0) + sk.arm + suitArmor(p)) * Math.max(0, 1 + sk.armp + (p.moving || p.vehicle ? 0 : sk.still));
   return {
     lvl, wpn, armor,
     reduce: armor / (armor + 50),
-    maxHp: Math.round(100 + 12 * (lvl - 1) + hp + (x.hp || 0)),
-    leech: leech + (x.leech || 0),
-    move: move + (x.move || 0),
+    maxHp: Math.round((100 + 12 * (lvl - 1) + hp + (x.hp || 0) + sk.hp) * (1 + sk.hpp)),
+    leech: leech + (x.leech || 0) + sk.leech,
+    move: move + (x.move || 0) + sk.move,
+    crit: sk.noCrit ? 0 : sk.crit, critx: 2 + sk.critx,
   };
 }
 
 function gainXp(n) {
   const p = S.player;
   if (!p || p.lvl >= MAX_LEVEL) return;
-  p.xp += Math.round(n);
+  p.xp += Math.round(n * (1 + myFx().xp));
   while (p.lvl < MAX_LEVEL && p.xp >= xpFor(p.lvl)) {
     p.xp -= xpFor(p.lvl);
     p.lvl++;
     p.hp = playerStats(p).maxHp;
     sfx('levelup');
-    toast(`⭐ ¡Subiste a <b>nivel ${p.lvl}</b>! Más vida y más daño.`);
+    toast(`⭐ ¡Subiste a <b>nivel ${p.lvl}</b>! Más vida, más daño y <b>${POINTS_LEVEL} puntos de habilidad</b>.`);
     const unlocked = TIERS.findIndex((t) => t && t.lvl === p.lvl);
     if (unlocked > 0) toast(`🛡️ Ya podés usar equipo de nivel <b>${TIERS[unlocked].roman}</b> (${TIERS[unlocked].mat}).`);
   }
@@ -438,13 +442,13 @@ function killCreature(c, byMe) {
   }
   dropLoot(c.x, c.y, d.drops, c.L);
   // A veces, equipo raro
-  const roll = rnd01();
+  const roll = rnd01() / (1 + myFx().luck);
   if (roll < 0.04 + c.L * 0.004) dropGear(c.x, c.y, c.L, roll < 0.006 ? 3 : roll < 0.02 ? 2 : 1);
 }
 
 function dropLoot(x, y, table, L) {
   for (const [item, chance, lo, hi] of table) {
-    if (rnd01() > chance) continue;
+    if (rnd01() > chance * (1 + myFx().luck)) continue;
     const n = lo + Math.floor(rnd01() * (hi - lo + 1)) + (L > 6 && item !== 'stone' ? 1 : 0);
     S.drops.push({ id: S.nextId++, x: x + (rnd01() - 0.5) * 0.8, y: y + (rnd01() - 0.5) * 0.8, i: item, n, t: S.playTime });
   }
@@ -464,15 +468,22 @@ function hurtPlayer(dmg, from) {
   // Manejando, los golpes se los lleva el vehículo
   const veh = p.vehicle && vehicleById(p.vehicle);
   if (veh) { hurtVehicle(veh, dmg); return; }
+  const sk = treeFx(p);
+  if (!sk.noDodge && rnd01() < sk.dodge) { spawnDamageNum(p.x, p.y - 0.6, 'Esquivado', '#efeee6'); return; }
   dmg = suitAbsorb(p, dmg);   // primero el escudo de la armadura
   if (dmg <= 0) return;
   const st = playerStats(p);
-  const real = dmg * (1 - st.reduce);
+  const real = dmg * (1 - st.reduce) * (rnd01() < sk.block ? 0.5 : 1);
   p.hp -= real;
+  if (sk.thorns) { const t = targetsNear(p.x, p.y, 2.5).find((v) => v.kind !== 'p'); if (t) hitTarget(t, real * sk.thorns, true); }
   p.hurtT = 0.25;
   sfx('hurt');
   p.calmT = 0;
   spawnDamageNum(p.x, p.y - 0.6, Math.round(real), '#ff6b6b');
+  if (p.hp <= 0 && sk.last && !(S.playTime - p.lastAt < 120)) {
+    p.lastAt = S.playTime; p.hp = 1; p.safeT = 2;
+    toast('<b>Cabeza dura:</b> aguantaste un golpe mortal. Salí de ahí.');
+  }
   if (p.hp <= 0) playerDie(from);
 }
 
@@ -507,7 +518,7 @@ function toggleAutoAttack() {
 function updateAtkChip() {
   const c = $('atk-chip');
   if (!c) return;
-  c.textContent = autoAttack ? '⚔️ Auto' : '🎯 Manual';
+  c.innerHTML = autoAttack ? '⚔️<span class="lbl"> Auto</span>' : '🎯<span class="lbl"> Manual</span>';
   c.classList.toggle('off', !autoAttack);
 }
 // ¿Sigue vivo el enemigo marcado?
@@ -539,7 +550,8 @@ function playerCombat(dt) {
   p.hurtT = Math.max(0, (p.hurtT || 0) - dt);
   p.swing = Math.max(0, (p.swing || 0) - dt);
   p.calmT = (p.calmT || 0) + dt;
-  if (p.calmT > 6 && p.hp < st.maxHp) p.hp = Math.min(st.maxHp, p.hp + st.maxHp * 0.03 * dt);
+  const sk = treeFx(p);
+  if (p.calmT > Math.max(1, 6 - sk.calm) && p.hp < st.maxHp && !sk.noRegen) p.hp = Math.min(st.maxHp, p.hp + st.maxHp * 0.03 * (1 + sk.regen) * dt);
   p.atkCd -= dt;
   if (p.atkCd > 0) return;
   let w = st.wpn;
@@ -561,23 +573,31 @@ function playerCombat(dt) {
       if (avail(w.ammo) >= 1) { takeItem(w.ammo, 1); p.mag = w.per; }
       else {
         if (!p.ammoWarn || S.playTime - p.ammoWarn > 20) { p.ammoWarn = S.playTime; toast(`Tu ${w.name.toLowerCase()} no tiene ${ITEMS[w.ammo].name.toLowerCase()}. Peleás con las manos.`); }
-        w = { name: 'Puños', melee: true, dmg: 4 * (1 + 0.04 * (p.lvl - 1)), cd: 0.6, range: 1.4 };
+        w = { name: 'Puños', melee: true, dmg: 4 * (1 + 0.04 * (p.lvl - 1)) * Math.max(0.2, 1 + sk.dmg + sk.melee + sk.w_fists), cd: 0.6 / Math.max(0.3, 1 + sk.spd), range: 1.4 };
         tgts = tgts.filter((t) => t.d <= w.range);
         if (!tgts.length) return;
       }
     }
-    if (w.ammo) p.mag--;
+    if (w.ammo && !(rnd01() < sk.ammo)) p.mag--;
   }
   const t = tgts[0];
   p.ang = Math.atan2(wdy(t.y - p.y), wdx(t.x - p.x));
-  p.atkCd = w.cd;
+  p.atkCd = rnd01() < sk.double ? 0.08 : w.cd;   // golpe doble: el siguiente sale enseguida
   p.swing = 0.22;
   p.swingMelee = !!w.melee;
-  const dmg = w.dmg * (0.9 + rnd01() * 0.2);
-  const victims = w.splash ? targetsNear(t.x, t.y, w.splash) : [t];
-  for (const v of victims) hitTarget(v, dmg, true);
+  const crit = rnd01() < st.crit;
+  const when = 1 + (p.hp < st.maxHp * 0.5 ? sk.low : p.hp > st.maxHp * 0.9 ? sk.full : 0) + (sk.night && darkness() > 0.4 ? sk.night : 0);
+  const dmg = w.dmg * (0.9 + rnd01() * 0.2) * (crit ? st.critx : 1) * when;
+  const victims = w.splash ? targetsNear(t.x, t.y, w.splash) : w.melee && rnd01() < sk.cleave ? tgts : [t];
+  for (const v of victims) {
+    const c = v.kind === 'c' ? v.o : null, big = v.kind === 'n' || (c && CREATURES[c.k].boss);
+    let d = dmg * (big ? 1 + sk.boss : 1);
+    if (sk.exec && c && !big && c.hp - d < c.mh * 0.15) d = Math.max(d, c.hp + 1);
+    hitTarget(v, d, true);
+    if (sk.kill && (v.o.dead || v.o._dead)) p.hp = Math.min(st.maxHp, p.hp + sk.kill);
+  }
   if (st.leech) p.hp = Math.min(st.maxHp, p.hp + dmg * st.leech);
-  spawnDamageNum(t.x, t.y - 0.5, Math.round(dmg), '#ffe08a');
+  spawnDamageNum(t.x, t.y - 0.5, Math.round(dmg) + (crit ? '!' : ''), crit ? '#ff7a4d' : '#ffe08a');
   if (!w.melee) {
     shots.push({ x1: p.x, y1: p.y, x2: p.x + wdx(t.x - p.x), y2: p.y + wdy(t.y - p.y), t: 0, flame: w === GEAR.flamer || (w.gear && w.gear.b === 'flamer') });
     sfx('shot', p.x, p.y);
@@ -594,8 +614,10 @@ function petCombat(dt) {
   if (!t) { d.fight = null; return; }
   d.fight = { x: t.x, y: t.y };
   if (wdist(d.x, d.y, t.x, t.y) < 1 && d.biteCd <= 0) {
-    d.biteCd = 1;
-    const dmg = 5 + 3 * (d.level || 1);
+    const sk = treeFx(p);
+    d.biteCd = 1 / (1 + sk.petSpd);
+    const dmg = Math.round((5 + 3 * (d.level || 1)) * (1 + sk.petDmg));
+    if (sk.petHeal && p.hp > 0) { const max = playerStats(p).maxHp; p.hp = Math.min(max, p.hp + max * sk.petHeal); }
     hitTarget(t, dmg, true);
     spawnDamageNum(t.x, t.y - 0.4, dmg, '#ffd0a0');
     d.happyT = Math.max(d.happyT, 0.6);
@@ -730,6 +752,8 @@ function craftCost(b, t) {
   if (sl === 'head' || sl === 'hands' || sl === 'feet') c.quitina = (c.quitina || 0) + t;
   if (sl === 'ring') c.colmillo = (c.colmillo || 0) + 2 * t;
   if (sl === 'neck') c.cristal = (c.cristal || 0) + t;
+  const off = Math.min(0.45, myFx().forge);   // nunca más de lo que se pierde al desarmar
+  if (off) for (const k in c) c[k] = Math.max(1, Math.ceil(c[k] * (1 - off)));
   return c;
 }
 function upgradeCost(g) {
@@ -843,7 +867,7 @@ function heroChipText() {
   const p = S.player;
   ensureRpg(p);
   const st = playerStats(p);
-  return `❤️ ${Math.ceil(p.hp)}/${st.maxHp} · ⭐ ${p.lvl}`;
+  return `❤️ ${Math.ceil(p.hp)}/${st.maxHp} ⭐ ${p.lvl}${treeFree(p) ? ` +${treeFree(p)}` : ''}`;
 }
 
 // --- Ventana de equipo: casillas del cuerpo + bolso, con arrastrar y soltar ---
@@ -900,7 +924,7 @@ function gearDetailHtml() {
   const on = wornSlot(p, g.id), lowLvl = p.lvl < TIERS[g.t].lvl, d = GEAR[g.b];
   return `<div class="gdetail">${gearCell(g, '', 'big')}<div class="gear-info"><div>${gearLabel(g)}${on ? ' <span class="ok small">· puesto</span>' : ''}</div>` +
     `<div class="muted small">${SLOTS[slotsFor(g.b)[0]].name} · ${gearStatText(g)}</div>` +
-    (g.r ? `<div class="small" style="color:${RARITY[g.r].color}">${RARITY[g.r].name}: ${bonusText(g.x)}</div>` : `<div class="muted small">${d.desc}</div>`) +
+    (g.r ? `<div class="small" style="color:color-mix(in srgb, ${RARITY[g.r].color} 50%, #14201f)">${RARITY[g.r].name}: ${bonusText(g.x)}</div>` : `<div class="muted small">${d.desc}</div>`) +
     (lowLvl ? `<div class="bad small">Necesitás nivel ${TIERS[g.t].lvl}</div>` : gearCompare(g)) +
     `<div class="gear-btns"><button type="button" class="small-btn${on ? '' : ' primary'}" data-geq="${g.id}" ${lowLvl && !on ? 'disabled' : ''}>${on ? 'Sacármelo' : 'Ponérmelo'}</button>` +
     `<button type="button" class="small-btn" data-gsal="${g.id}" title="Desarmar: devuelve la mitad de los materiales">♻️ Desarmar</button></div></div></div>`;
@@ -913,6 +937,7 @@ function renderGearModal() {
   ensureRpg(p);
   if (gearSel && gearSel.id && !gearById(p, gearSel.id)) gearSel = null;
   let h = `<div class="hero-stats" id="gear-stats">${gearStatsHtml()}</div>`;
+  h += `<button type="button" id="gear-tree"${treeFree(p) ? ' class="primary"' : ''}>${icon('estrellas')} Árbol de habilidades${treeFree(p) ? ` (${treeFree(p)} ${treeFree(p) === 1 ? 'punto libre' : 'puntos libres'})` : ''}</button>`;
   // El muñeco: cada casilla es una parte del cuerpo
   h += '<div class="gdoll"><svg class="gsil" viewBox="0 0 100 160" aria-hidden="true"><circle cx="50" cy="22" r="15"/><path d="M28 44h44l10 52-12 2-6-30v86H56l-6-48-6 48H36V68l-6 30-12-2z"/></svg>';
   for (const k in SLOTS) {
@@ -1044,6 +1069,8 @@ function initRpgUi() {
     gearDragEnd(t.clientX, t.clientY, false);
   });
   body.addEventListener('contextmenu', (ev) => { if (ev.target.closest('[data-gid]')) ev.preventDefault(); });
+  body.addEventListener('click', (ev) => { if (ev.target.closest('#gear-tree')) openTree(); });
+  setupTree();
   $('hero-chip').addEventListener('click', () => openModal('gear'));
 }
 

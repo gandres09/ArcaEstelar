@@ -157,11 +157,11 @@ function cloudStatus() {
   if (btn) btn.hidden = !CLOUD.on;
   if (!CLOUD.ready) { el.textContent = '☁️ Conectando con la nube…'; return; }
   if (!CLOUD.on && CLOUD.noPerm) {
-    el.textContent = 'La partida se guarda en este navegador. Para tener copia en la nube, pedile al dueño del juego permiso de Colaborador; mientras tanto usá “Copiar código de partida”.';
+    el.textContent = 'La partida se guarda en este navegador. Para tener copia en la nube, pedile al dueño del juego permiso de Colaborador; mientras tanto usá “Copiar código”.';
     return;
   }
   if (!CLOUD.on) {
-    el.textContent = 'La partida se guarda sola cada 10 segundos en este navegador. La copia en la nube funciona cuando abrís el juego desde claude.ai con tu cuenta.';
+    el.textContent = 'La partida se guarda sola cada 10 segundos en este navegador.';
     return;
   }
   if (NET.on && !netInMyWorld()) { el.textContent = '☁️ Estás en el mundo de otro: lo guarda su anfitrión. Tu partida propia sigue a salvo en la nube.'; return; }

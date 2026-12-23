@@ -408,9 +408,9 @@ function hexToRgb(h) {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-const GRASS_DARK = [36, 58, 33], GRASS_LIGHT = [72, 102, 50], GRASS_DRY = [104, 104, 60], DIRT = [92, 74, 52];
+const GRASS_DARK = [56, 84, 44], GRASS_LIGHT = [88, 118, 56], GRASS_DRY = [124, 122, 68], DIRT = [118, 96, 66];
 const SAND = [190, 172, 122];
-const WATER_SHALLOW = [58, 128, 164], WATER_MID = [38, 98, 150], WATER_DEEP = [24, 66, 120];
+const WATER_SHALLOW = [74, 142, 150], WATER_MID = [46, 108, 132], WATER_DEEP = [32, 78, 108];
 
 // Color del suelo en un punto (en casillas, con decimales)
 const DESERT_LIGHT = [204, 180, 122], DESERT_DARK = [176, 150, 98], RED_LIGHT = [176, 104, 66], RED_DARK = [140, 78, 50], STEPPE = [128, 118, 66];
@@ -498,7 +498,7 @@ const finishPixelMap = () => stepPixelMap(1e9);
 function invalidateTile(x, y) {
   x = wrapX(x); y = wrapY(y);
   // El relleno cambia la orilla: se redibujan también los bloques vecinos
-  for (const [dx, dy] of [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]]) {
+  for (const [dx, dy] of [[0, 0], [-2, 0], [2, 0], [0, -2], [0, 2], [-2, -2], [2, 2], [-2, 2], [2, -2]]) {
     chunkCache.delete(Math.floor(wrapX(x + dx) / CHUNK) + ',' + Math.floor(wrapY(y + dy) / CHUNK));
   }
   const g = pixelMap.getContext('2d');
@@ -551,64 +551,9 @@ function oreGroundAt(fx, fy) {
 function drawTile(g, x, y, px, py) {
   const o = oreAt(x, y);
   if (o === 'lava') { drawLava(g, x, y, px, py); return; }
-  // Suelo: bloques de 4 px con el color suave del terreno
-  if (o !== 'water') {
-    for (let by = 0; by < TILE; by += 4) {
-      for (let bx = 0; bx < TILE; bx += 4) {
-        const fx = x + (bx + 2) / TILE, fy = y + (by + 2) / TILE;
-        let c = terrainAt(fx, fy);
-        const og = oreGroundAt(fx, fy);
-        if (og) c = mixRgb(c, og[0], og[1]);
-        const j = (hash(x * 8 + bx, y * 8 + by, 2) - 0.5) * 6;
-        g.fillStyle = rgbStr([c[0] + j, c[1] + j, c[2] + j]);
-        g.fillRect(px + bx, py + by, 4, 4);
-      }
-    }
-    // Arena en la orilla
-    DIRS.forEach(([dx, dy], d) => {
-      if (!isWaterT(x + dx, y + dy)) return;
-      const grd = d === 0 ? g.createLinearGradient(px + TILE, 0, px + TILE - 14, 0) : d === 2 ? g.createLinearGradient(px, 0, px + 14, 0)
-        : d === 1 ? g.createLinearGradient(0, py + TILE, 0, py + TILE - 14) : g.createLinearGradient(0, py, 0, py + 14);
-      grd.addColorStop(0, rgbStr(SAND, 0.95)); grd.addColorStop(1, rgbStr(SAND, 0));
-      g.fillStyle = grd;
-      g.fillRect(px, py, TILE, TILE);
-    });
-  }
-
   if (o === 'water') {
-    // Profundidad interpolada entre casillas para que no se vean escalones
-    const dAt = (tx, ty) => isWaterT(tx, ty) ? waterDepth(tx, ty) : (inBounds(tx, ty) ? -0.5 : 2);
-    const d00 = dAt(x - 1, y - 1), d10 = dAt(x, y - 1), d20 = dAt(x + 1, y - 1);
-    const d01 = dAt(x - 1, y), d11 = dAt(x, y), d21 = dAt(x + 1, y);
-    const d02 = dAt(x - 1, y + 1), d12 = dAt(x, y + 1), d22 = dAt(x + 1, y + 1);
-    for (let by = 0; by < TILE; by += 4) {
-      for (let bx = 0; bx < TILE; bx += 4) {
-        const fx = (bx + 2) / TILE - 0.5, fy = (by + 2) / TILE - 0.5;
-        const ax = Math.abs(fx), ay = Math.abs(fy);
-        const hx = fx < 0 ? d01 : d21, vy = fy < 0 ? d10 : d12, cn = fx < 0 ? (fy < 0 ? d00 : d02) : (fy < 0 ? d20 : d22);
-        const top = d11 + (hx - d11) * ax, bot = vy + (cn - vy) * ax;
-        const dd = Math.max(0, Math.min(2, top + (bot - top) * ay));
-        let c = dd < 1 ? mixRgb(WATER_SHALLOW, WATER_MID, dd) : mixRgb(WATER_MID, WATER_DEEP, dd - 1);
-        const n = (vnoise(x + fx, y + fy, 3, 13) - 0.5) * 10;
-        g.fillStyle = rgbStr([c[0] + n, c[1] + n, c[2] + n]);
-        g.fillRect(px + bx, py + by, 4, 4);
-      }
-    }
-    // Espuma contra la orilla
-    g.strokeStyle = 'rgba(230,245,255,0.55)';
-    g.lineWidth = 2;
-    DIRS.forEach(([dx, dy], d) => {
-      if (isWaterT(x + dx, y + dy) || !inBounds(x + dx, y + dy)) return;
-      g.beginPath();
-      for (let k = 0; k <= 8; k++) {
-        const t = k / 8, w = Math.sin((x + y) * 3 + k * 1.7) * 1.5 + 3;
-        const ex = d === 0 ? px + TILE - w : d === 2 ? px + w : px + t * TILE;
-        const ey = d === 1 ? py + TILE - w : d === 3 ? py + w : py + t * TILE;
-        if (k) g.lineTo(ex, ey); else g.moveTo(ex, ey);
-      }
-      g.stroke();
-    });
-    // Brillitos
+    // El agua y la orilla ya las pintó drawGround; acá van solo las olitas
+    if (waterDepth(x, y) < 1) return;
     g.strokeStyle = 'rgba(200,230,255,0.18)';
     g.lineWidth = 1.2;
     for (let k = 0; k < 2; k++) {
@@ -633,18 +578,9 @@ function drawTile(g, x, y, px, py) {
     return;
   }
   if (!o) {
-    // Pasto: matas, flores y piedritas
-    g.lineWidth = 1;
-    for (let k = 0; k < 4; k++) {
-      const bx = px + 3 + hash(x, y, 60 + k) * 26, by = py + 6 + hash(x, y, 70 + k) * 24;
-      g.strokeStyle = hash(x, y, 80 + k) > 0.5 ? 'rgba(120,160,70,0.5)' : 'rgba(20,40,18,0.45)';
-      g.beginPath(); g.moveTo(bx, by); g.lineTo(bx - 1.5, by - 4); g.moveTo(bx, by); g.lineTo(bx + 1.5, by - 4.5); g.stroke();
-    }
     const f = hash(x, y, 90);
-    if (f < 0.05) {
-      const colors = ['#f2efe6', '#f0d44d', '#c58ae0', '#e86a6a'];
-      g.fillStyle = colors[Math.floor(hash(x, y, 91) * colors.length)];
-      for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(px + 6 + hash(x, y, 92 + k) * 20, py + 6 + hash(x, y, 95 + k) * 20, 1.6, 0, Math.PI * 2); g.fill(); }
+    if (f < 0.12 && vnoise(x, y, 6, 33) > 0.6) {
+      flowers(g, x, y, px, py);
     } else if (f > 0.95) {
       rock(g, px + 10 + hash(x, y, 98) * 12, py + 12 + hash(x, y, 99) * 10, 2.5 + hash(x, y, 97) * 2, '#8d8a80', 0.3);
     }
@@ -674,29 +610,6 @@ function drawTile(g, x, y, px, py) {
     if (o === 'quartz' || o === 'titanium_ore') crystal(g, ox, oy + r, r * 2.2, ITEMS[o].color);
     else rock(g, ox, oy, r, ITEMS[o].color, o === 'coal' ? 0.25 : 0.35);
   }
-}
-
-// Acantilado: pared de roca con la cara hacia abajo; se une con los vecinos
-function drawCliff(g, x, y, px, py) {
-  const C = (dx, dy) => cliffAt(x + dx, y + dy);
-  const L = C(-1, 0), R = C(1, 0), U = C(0, -1), D = C(0, 1);
-  const x0 = px + (L ? 0 : 5), x1 = px + TILE - (R ? 0 : 5), y0 = py + (U ? 0 : 5), y1 = py + TILE - (D ? 0 : 3);
-  g.fillStyle = 'rgba(0,0,0,0.3)';
-  g.fillRect(x0 + 2, y0 + 4, x1 - x0, y1 - y0);
-  for (let by = y0; by < y1; by += 4) for (let bx = x0; bx < x1; bx += 4) {
-    const k = (hash(x * 8 + (bx - px), y * 8 + (by - py), 7) - 0.5) * 24;
-    const t = (by - py) / TILE;
-    const c = mixRgb([150, 132, 108], [70, 58, 46], t);
-    g.fillStyle = rgbStr([c[0] + k, c[1] + k, c[2] + k]);
-    g.fillRect(bx, by, Math.min(4, x1 - bx), Math.min(4, y1 - by));
-  }
-  // Grietas
-  g.strokeStyle = 'rgba(40,30,22,0.55)'; g.lineWidth = 1.2;
-  for (let k = 0; k < 2; k++) {
-    const sx = x0 + 4 + hash(x, y, 120 + k) * (x1 - x0 - 8);
-    g.beginPath(); g.moveTo(sx, y0 + 3); g.lineTo(sx + (hash(x, y, 125 + k) - 0.5) * 8, y1 - 3); g.stroke();
-  }
-  if (!U) { g.fillStyle = 'rgba(220,205,180,0.35)'; g.fillRect(x0, y0, x1 - x0, 3); }
 }
 
 // Densidad de bosque (los árboles se dibujan aparte, ver render.js)
@@ -861,6 +774,7 @@ function getChunk(cx, cy) {
   c = document.createElement('canvas');
   c.width = c.height = CHUNK * TILE;
   const g = c.getContext('2d');
+  drawGround(g, cx, cy);
   for (let y = 0; y < CHUNK; y++) {
     for (let x = 0; x < CHUNK; x++) {
       const tx = cx * CHUNK + x, ty = cy * CHUNK + y;

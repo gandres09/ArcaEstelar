@@ -128,6 +128,9 @@ lubricante), baterías, procesadores con silicio y titanio.
 - `js/audio.js`: efectos de sonido y música.
 - `js/progress.js`: logros e historial de producción con su gráfico.
 - `js/render.js`: dibujo de todo lo que se ve, la noche y el despegue.
+- `js/edificios.js`: dibujo de edificios, cintas en curva, personaje y mascotas.
+- `js/suelo.js`: pasto, orillas, barrancos y árboles.
+- `js/iconos.js`: íconos propios de la interfaz y del mapa.
 - `js/ambiente.js`: luces de noche, nubes, chispas, brillo del agua y cables prolijos.
 - `js/misiones.js`: capítulos, misiones y premios.
 - `js/guardarropa.js`: estilos, velocidad y el envío de la Nave.
@@ -174,6 +177,7 @@ Además de las básicas: brazo largo, brazo de carga, horno de acero, Ensamblado
 Con personaje, el planeta tiene combate y botín:
 
 - **Ataque automático**: el personaje ataca al enemigo más cercano que esté al alcance de su arma.
+- **Árbol de habilidades** (tecla K): 584 estrellas en 38 constelaciones, con buscador, para armar tu estilo: espada, manos, pistola, rifle, fuego, escudo, mascota, explorador, fabricante y sus mezclas. 3 puntos por nivel y 4 por capítulo; se puede cambiar gratis.
 - **Nivel y experiencia** (hasta 30): más vida y daño por nivel; el equipo de cada material pide un nivel mínimo.
 - **Equipo estilo RPG**: casillas de arma, cabeza, cuello, manos, pecho, pies y dos anillos; se arrastra del bolso a cada casilla (mouse o dedo).
 - **Armería**: espada, martillo, pistola, rifle, lanzallamas, traje liviano, armadura pesada, casco, guantes, botas, anillo y amuleto, en niveles I (hierro) a V (estelar). Piden materiales de la fábrica y partes de monstruos (quitina, colmillo, cristal antiguo, corazón de bestia). Se pueden mejorar (conservan los bonus) y desarmar (devuelven la mitad).

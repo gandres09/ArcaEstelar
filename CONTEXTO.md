@@ -28,7 +28,7 @@ Si sos Claude: leé este archivo entero antes de empezar.
 Juego de fábricas, automatización y supervivencia en JavaScript puro (scripts clásicos que comparten variables globales, sin bundler).
 Archivos principales en `js/`: `data.js` (ítems, edificios, recetas, tecnologías), `sim.js`, `render.js`, `ui.js`, `input.js`,
 `player.js`, `rpg.js` (combate, criaturas, jefes), `pet.js` (mascotas), `guardarropa.js` (estilos, velocidad, regalo),
-`misiones.js` (capítulos, misiones y premios), `ambiente.js` (luces, nubes, chispas, cables prolijos), `audio.js` (música y sonidos hechos por código),
+`habilidades.js` (árbol de habilidades), `misiones.js` (capítulos, misiones y premios), `edificios.js`, `suelo.js`, `iconos.js` (dibujos), `ambiente.js` (luces, nubes, chispas, cables prolijos), `audio.js` (música y sonidos hechos por código),
 `online.js` + `p2p.js` + `server.js` (multijugador), `factions.js` (bases aliadas/enemigas), `surfaces.js` (planetas), `moon.js`, `vulcan.js`, `markers.js`, `weather.js`.
 
 Tiene: 3 etapas con final, Luna y Vulcano, personaje con nivel y equipo, 7 especies de mascota, multijugador por código de sala
@@ -37,6 +37,19 @@ Tiene: 3 etapas con final, Luna y Vulcano, personaje con nivel y equipo, 7 espec
 **Regla:** no mencionar Factorio ni otros juegos en ningún texto (se sacaron todas las menciones a pedido del dueño).
 
 ### Últimos cambios
+- **Árbol de habilidades** (`habilidades.js`; menú, botón en Equipo o tecla K): 584 estrellas. Andy lo quiere enorme, con cada estrella dando poco, para que haya muchas formas de jugar.
+  - Anillos: `SKY` (6 constelaciones del centro), camino `a`, `MID` (12), camino `b`, `FAR` (20). Para sumar una constelación alcanza con una línea en `MID` o `FAR` con una figura de `SHAPES`. No cambiar el orden: los ids guardados dependen de la posición.
+  - 3 puntos por nivel y 4 por capítulo (`treePoints`), 123 en total. Las partidas viejas reciben los que les tocan. Olvidar es gratis.
+  - Lo aprendido va en `S.player.tree` (siempre se reemplaza la lista entera). Los efectos están en `FX` (texto y cuánto da una chica) y se leen con `treeFx(p)` o `myFx()`; uno nuevo también va en `FX_ICON`.
+  - Balance medido a nivel 30: un personaje dedicado al daño pega entre 2 y 3 veces más; uno dedicado a aguantar resiste unas 5 veces más golpes y pega menos.
+  - Solo efectos del propio personaje: nada que cambie la fábrica o las torretas, porque en línea cada compu simula lo mismo. La suerte con el botín solo cuenta para el anfitrión, que es quien lo reparte. El modo Clásico no tiene árbol.
+- Cintas: lo que entra de costado se dibuja cruzando desde el borde (`_s` en `sim.js`). La lógica no cambió.
+- **Segunda vuelta de gráficos e interfaz** (Andy la pidió "mucho menos IA"):
+  - `edificios.js`: edificios con techo y frente (`BUILD_ART`, `block`), cintas que doblan, personaje y mascotas de costado.
+  - `suelo.js`: pasto, orillas redondeadas, flores, barrancos y árboles (`drawGround`).
+  - `iconos.js`: íconos propios. En los textos se escribe el emoji de siempre y se cambia solo por el dibujo (`EMOJI`, `ICONS`); en el mapa, `drawIcon`. Un emoji nuevo hay que agregarlo a `EMOJI`.
+  - `style.css`: aspecto de equipo de a bordo. Chapa gris hueso, borde de tinta, naranja solo para lo elegido o urgente. Sin degradés, brillos, pastillas redondas ni emojis. De noche la chapa se oscurece (`body.noche`). Las lecturas usan `.placa`.
+  - Panel lateral con solapas Misión, Mochila y Nave (`showSideTab`); menú ordenado por secciones; lo que se investiga se ve en el botón de arriba.
 - **Relanzamiento**: capítulos con misiones y recompensas, música que cambia según lo que pasa, sonidos de ambiente, luz de noche con color, atardeceres, nubes, chispas y cables sin enredos.
 - Se sacaron la tienda, las compras y los anuncios. Los estilos y mascotas se ganan completando capítulos. Quien tenía un pack lo conserva (`hadPack`).
 - Vulcano y la velocidad x2/x3 (jugando solo) son para todos.

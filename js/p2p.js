@@ -625,7 +625,7 @@ function p2pPanelHtml() {
   let h = '<h3>🔑 Jugar con código de sala</h3>';
   if (P2P.peer && P2P.host) {
     h += `<p>Pasale este código a tu amigo:</p><div class="p2p-code" id="p2p-code">${p2pPretty(P2P.code)}</div>` +
-      '<div class="actions"><button type="button" data-p2p="copy">📋 Copiar código</button><button type="button" data-p2p="close">Cerrar sala</button></div>' +
+      '<div class="actions"><button type="button" data-p2p="copy">Copiar código</button><button type="button" data-p2p="close">Cerrar sala</button></div>' +
       `<p class="muted small">Conectados: ${P2P.conns.size}. Dejá el juego abierto: tu compu lleva la partida.</p>`;
   } else if (P2P.peer) {
     h += `<p>🟢 Conectado a la sala <b>${p2pPretty(P2P.code)}</b>.</p><div class="actions"><button type="button" data-p2p="close">Salir de la sala</button></div>`;

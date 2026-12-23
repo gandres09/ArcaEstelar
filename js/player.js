@@ -101,7 +101,11 @@ function canStand(x, y) {
     walkable(Math.floor(x - r), Math.floor(y + r)) && walkable(Math.floor(x + r), Math.floor(y + r));
 }
 
-function inReach(x, y, r = REACH) {
+const reachNow = () => REACH + myFx().reach;   // el árbol de habilidades lo estira
+// Lo que tarda un golpe de pico o de hacha
+const handTime = (base) => base / (1 + myFx().mine);
+const handYield = () => (Math.random() < myFx().yield ? 2 : 1);
+function inReach(x, y, r = reachNow()) {
   if (!playerOn()) return true;
   const p = S.player;
   return wdist(p.x, p.y, x + 0.5, y + 0.5) <= r;
@@ -302,7 +306,7 @@ function cancelCraft(i) {
 function updateCraft(dt) {
   const queue = craftQueue(), c = queue[0];
   if (!c) return;
-  c.t -= dt;
+  c.t -= dt * (1 + myFx().craft);
   if (c.t > 0) return;
   queue.shift();
   const r = RECIPES[c.id];
@@ -310,8 +314,9 @@ function updateCraft(dt) {
     if (!Object.entries(r.in).every(([k, q]) => avail(k) >= q)) return;   // se gastaron en otra cosa
     for (const [k, q] of Object.entries(r.in)) takeItem(k, q);
   }
-  giveItem(r.out, r.n);
-  countProduced(r.out, r.n);
+  const n = r.n + (Math.random() < myFx().extra ? 1 : 0);
+  giveItem(r.out, n);
+  countProduced(r.out, n);
   if (!queue.length) sfx('place');
 }
 
@@ -326,7 +331,7 @@ function updatePlayer(dt) {
     if (p.vehicle) {
       // Manejando también se descubre el terreno (más seguido: se va más rápido)
       revealTimer += dt;
-      if (revealTimer > 0.2) { revealTimer = 0; reveal(p.x, p.y, REVEAL_RADIUS + 4); }
+      if (revealTimer > 0.2) { revealTimer = 0; reveal(p.x, p.y, REVEAL_RADIUS + 4 + myFx().see); }
       return;
     }
   }
@@ -380,7 +385,7 @@ function updatePlayer(dt) {
   p.x = wrapX(p.x); p.y = wrapY(p.y);
   p.moving = !!(vx || vy) || (p.path && p.path.length > 0);
   revealTimer += dt;
-  if (revealTimer > 0.4) { revealTimer = 0; reveal(p.x, p.y, REVEAL_RADIUS); }
+  if (revealTimer > 0.4) { revealTimer = 0; reveal(p.x, p.y, REVEAL_RADIUS + myFx().see); }
 
   // Extracción a mano
   p.mining = false;
@@ -391,11 +396,11 @@ function updatePlayer(dt) {
       p.mining = true;
       p.ang = Math.atan2(wdy(p.mine.y + 0.5 - p.y), wdx(p.mine.x + 0.5 - p.x));
       p.mineT += dt;
-      if (p.mineT >= CHOP_TIME) {
+      if (p.mineT >= handTime(CHOP_TIME)) {
         p.mineT = 0;
         chopTree(p.mine.x, p.mine.y);
         netPush({ k: 'c', x: p.mine.x, y: p.mine.y });
-        giveItem('wood', WOOD_PER_TREE); countProduced('wood', WOOD_PER_TREE); sfx('chop', p.mine.x, p.mine.y);
+        const n = WOOD_PER_TREE * handYield(); giveItem('wood', n); countProduced('wood', n); sfx('chop', p.mine.x, p.mine.y);
         const next = nearestTree(p.mine.x, p.mine.y, 4);
         if (next) startMining(next.x, next.y); else p.mine = null;
       }
@@ -407,11 +412,11 @@ function updatePlayer(dt) {
       p.mining = true;
       p.ang = Math.atan2(wdy(p.mine.y + 0.5 - p.y), wdx(p.mine.x + 0.5 - p.x));
       p.mineT += dt;
-      if (p.mineT >= HAND_MINE_TIME) {
+      if (p.mineT >= handTime(HAND_MINE_TIME)) {
         p.mineT = 0;
         const got = mineOre(p.mine.x, p.mine.y);
         if (got) netPush({ k: 'm', x: p.mine.x, y: p.mine.y });
-        if (got) { giveItem(got, 1); countProduced(got); sfx('pick', p.mine.x, p.mine.y); }
+        if (got) { const n = handYield(); giveItem(got, n); countProduced(got, n); sfx('pick', p.mine.x, p.mine.y); }
       }
     } else if (!p.path) walkTo(p.mine.x, p.mine.y, MINE_REACH - 0.6);
   }

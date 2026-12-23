@@ -101,14 +101,14 @@ function drawCreature(g, c, t) {
   // Vida y nivel
   const top = py - s * 0.6 - 8;
   if (d.boss) {
-    g.font = '700 12px "Chakra Petch", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'bottom';
-    g.fillStyle = 'rgba(10,10,14,0.75)'; const w = g.measureText(`💀 ${d.name} · Nv ${c.L}`).width + 12;
+    g.font = '700 12px Overpass, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'bottom';
+    g.fillStyle = 'rgba(10,10,14,0.75)'; const w = g.measureText(`${d.name} · Nivel ${c.L}`).width + 12;
     rrect(g, px - w / 2, top - 20, w, 16, 5); g.fill();
-    g.fillStyle = '#ff9a8a'; g.fillText(`💀 ${d.name} · Nv ${c.L}`, px, top - 5);
+    g.fillStyle = '#ff9a8a'; g.fillText(`${d.name} · Nivel ${c.L}`, px, top - 5);
     hpBar(g, px, top, Math.max(60, s), c.hp / c.mh, '#e5534b');
   } else if (c.hp < c.mh) {
     hpBar(g, px, top, 26, c.hp / c.mh, '#e5534b');
-    g.font = '600 9px Barlow, system-ui, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle';
+    g.font = '600 9px Overpass, system-ui, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle';
     g.fillStyle = '#fff'; g.fillText(c.L, px - 15, top + 2);
   }
 }
@@ -299,7 +299,7 @@ function drawAdventure(g, vx0, vy0, vx1, vy1, lod, t) {
 function drawDamageNum(g, f) {
   const k = f.t / f.life;
   g.globalAlpha = Math.max(0, 1 - k);
-  g.font = '800 13px Barlow, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '800 13px Overpass, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,0.7)';
   const y = (f.y - k * 0.8) * TILE;
   g.strokeText(f.text, f.x * TILE, y);

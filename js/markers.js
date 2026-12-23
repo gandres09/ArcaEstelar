@@ -176,10 +176,9 @@ function drawMarkers(g) {
     g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.ellipse(0, 2, 7, 3, 0, 0, 7); g.fill();
     // Globito con el ícono, y un palito que marca el lugar exacto
     g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -10 + bob); g.stroke();
-    g.fillStyle = m.ping ? 'rgba(255,211,77,0.95)' : 'rgba(240,244,248,0.95)'; g.beginPath(); g.arc(0, -22 + bob, 13, 0, 7); g.fill();
-    g.font = '17px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(m.icon, 0, -21 + bob);
-    g.font = '700 12px Barlow, system-ui, sans-serif'; g.textBaseline = 'middle';
+    g.fillStyle = m.ping ? '#efc53a' : '#efeee6'; g.beginPath(); g.arc(0, -22 + bob, 13, 0, 7); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.6; g.stroke();
+    drawIcon(g, m.icon, 0, -22 + bob, 17, INK, '#e4572e', null);
+    g.font = '700 12px Overpass, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     const tw = g.measureText(m.name).width;
     g.fillStyle = 'rgba(15,18,22,0.8)'; rrect(g, -tw / 2 - 5, -52 + bob, tw + 10, 16, 6); g.fill();
     g.fillStyle = m.ping ? '#ffd34d' : '#fff'; g.fillText(m.name, 0, -44 + bob);
@@ -190,10 +189,9 @@ function drawMarkers(g) {
 // En el minimapa
 function drawMarkersMini(g, v, inside) {
   if (!S.markers) return;
-  g.font = '15px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   for (const m of S.markers) {
     let x = v.px(m.x), y = v.py(m.y);
     if (!inside(x, y, -8)) { if (!m.ping) continue; x = Math.max(8, Math.min(g.canvas.width - 8, x)); y = Math.max(8, Math.min(g.canvas.height - 8, y)); }
-    g.fillText(m.icon, x, y - 6);
+    drawIcon(g, m.icon, x, y - 6, 17);
   }
 }

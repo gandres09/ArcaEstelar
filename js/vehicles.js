@@ -165,7 +165,7 @@ function driveStep(dt) {
   const hasFuel = v.burn > 0;
   if (throttle > 0 && !hasFuel && !v.noFuelMsg) { v.noFuelMsg = true; toast('⛽ Se quedó sin combustible. Cargale desde su panel (tocalo).'); }
   if (hasFuel) v.noFuelMsg = false;
-  const max = d.speed * fuelMult * floorAt(v.x, v.y);
+  const max = d.speed * fuelMult * floorAt(v.x, v.y) * (1 + myFx().veh);
   // Girar hacia donde querés ir; si es para atrás, primero frena
   if (want !== null && hasFuel) {
     let da = want - v.ang;
@@ -179,7 +179,7 @@ function driveStep(dt) {
   } else {
     v.v -= Math.sign(v.v) * Math.min(Math.abs(v.v), d.accel * 1.2 * dt);
   }
-  if (hasFuel && Math.abs(v.v) > 0.1) v.burn -= d.kw * dt * (0.3 + 0.7 * Math.abs(v.v) / Math.max(1, max));
+  if (hasFuel && Math.abs(v.v) > 0.1) v.burn -= d.kw * dt * Math.max(0.3, 1 - myFx().fuel) * (0.3 + 0.7 * Math.abs(v.v) / Math.max(1, max));
   // Moverse, chocando contra edificios (y el agua, salvo el aerodeslizador)
   const nx = wrapX(v.x + Math.cos(v.ang) * v.v * dt), ny = wrapY(v.y + Math.sin(v.ang) * v.v * dt);
   if (vehicleCanBe(v, nx, ny)) { v.x = nx; v.y = ny; }

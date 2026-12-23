@@ -604,7 +604,7 @@ window.addEventListener('keydown', (ev) => {
   if (ev.target.closest && ev.target.closest('input, textarea, select')) return;
   const k = ev.key.toLowerCase();
   if (anyModalOpen()) {
-    if (k === 'escape' || (k === 't' && !$('research').hidden)) closeModals();
+    if (k === 'escape' || (k === 't' && !$('research').hidden) || (k === 'k' && !$('arbol').hidden)) closeModals();
     return;
   }
   if (launchAnim) return;
@@ -635,6 +635,8 @@ window.addEventListener('keydown', (ev) => {
     if (e && BUILDINGS[e.type]) { selectTool(e.type); toolDir = e.dir; } else selectTool('hand');
   } else if (k === 't') {
     openModal('research');
+  } else if (k === 'k' && playerOn()) {
+    openTree();
   } else if (k === 'b') {
     openModal('planos');
   } else if (k === 'p') {

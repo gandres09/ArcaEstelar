@@ -170,7 +170,7 @@ function renderChart() {
   $('chart-legend').innerHTML = chartItems.length > 1 ? chartItems.map((k) =>
     `<span class="lg"><span class="sw" style="background:${chartColor[k]}"></span>${ITEMS[k].name}</span>`).join('') : '';
   if (n < 3 || !series.length) {
-    g.fillStyle = '#9aa4b1'; g.font = '13px system-ui'; g.textAlign = 'center';
+    g.fillStyle = '#566362'; g.font = '13px Overpass, system-ui'; g.textAlign = 'center';
     const msg = n < 3 ? ['Juntando datos…', 'El gráfico aparece en un minuto y medio.'] : ['Elegí objetos para ver', 'su producción.'];
     g.fillText(msg[0], w / 2, h / 2 - 9);
     g.fillText(msg[1], w / 2, h / 2 + 9);
@@ -185,8 +185,8 @@ function renderChart() {
   const X = (t) => pad.l + (tMax === tMin ? 0 : (t - tMin) / (tMax - tMin)) * (w - pad.l - pad.r);
   const Y = (v) => h - pad.b - (v / vMax) * (h - pad.t - pad.b);
   // Grilla y ejes (discretos)
-  g.strokeStyle = 'rgba(255,255,255,0.07)'; g.lineWidth = 1;
-  g.fillStyle = '#9aa4b1'; g.font = '11px system-ui'; g.textAlign = 'right'; g.textBaseline = 'middle';
+  g.strokeStyle = 'rgba(29,42,44,0.14)'; g.lineWidth = 1;
+  g.fillStyle = '#566362'; g.font = '11px Overpass, system-ui'; g.textAlign = 'right'; g.textBaseline = 'middle';
   for (let i = 0; i <= 4; i++) {
     const v = vMax * i / 4, y = Y(v);
     g.beginPath(); g.moveTo(pad.l, y + 0.5); g.lineTo(w - pad.r, y + 0.5); g.stroke();
@@ -213,11 +213,11 @@ function renderChart() {
   ends.sort((a, b) => a.y - b.y);
   for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 13) ends[i].ly = (ends[i - 1].ly || ends[i - 1].y) + 13;
   for (const e of ends) {
-    g.fillStyle = '#1c222b';
+    g.fillStyle = '#e7e8e1';
     g.beginPath(); g.arc(e.x, e.y, 5, 0, Math.PI * 2); g.fill();
     g.fillStyle = chartColor[e.k];
     g.beginPath(); g.arc(e.x, e.y, 4, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#e6e9ee'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = '11px system-ui';
+    g.fillStyle = '#1d2a2c'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = '11px Overpass, system-ui';
     g.fillText(`${fmt(e.v)} ${shortName(e.k)}`, e.x + 8, e.ly || e.y);
   }
   // Cruz y valores al pasar el puntero
@@ -228,7 +228,7 @@ function renderChart() {
     const pt = series[0].pts[i];
     if (pt) {
       const x = X(pt.t);
-      g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 1;
+      g.strokeStyle = 'rgba(29,42,44,0.6)'; g.lineWidth = 1;
       g.beginPath(); g.moveTo(x + 0.5, pad.t); g.lineTo(x + 0.5, h - pad.b); g.stroke();
       tip.hidden = false;
       tip.innerHTML = `<div class="muted small">hace ${Math.round((tMax - pt.t) / 60)} min</div>` + series.map((s) =>

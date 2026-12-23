@@ -603,7 +603,7 @@ function accept(t, item, src, dry = false, lane = -1) {
       let k = laneInto(t, src, lane);
       if (k < 0) k = !t.l[1] ? 1 : !t.l[0] ? 0 : -1;
       if (k < 0 || t.l[k]) return false;
-      return ok(() => { t.l[k] = item; t.p[k] = 0; });
+      return ok(() => { t.l[k] = item; t.p[k] = 0; (t._s = t._s || [0, 0])[k] = sideOf(t, src); });
     }
     case 'station':
       if (FLUIDS.has(item)) {
@@ -766,6 +766,14 @@ function pushTo(e, dir, item, lane = -1) {
 //  - cinta que entra por un costado (carga lateral): el carril de ese lado
 //  - curva (una sola cinta entra de costado y nada de atrás): conserva el carril
 //  - brazo de costado: el carril de enfrente (el lejano) · máquina de costado: el carril de su lado
+// De qué lado entra algo a una cinta: 1 izquierda, -1 derecha, 0 de atrás (solo para dibujarlo)
+function sideOf(t, src) {
+  if (!src || src.x === undefined) return 0;
+  const s = sizeOf(src.type), l = DIRS[(t.dir + 3) % 4];
+  const d = Math.sign(wdx(src.x + (s - 1) / 2 - t.x)) * l[0] + Math.sign(wdy(src.y + (s - 1) / 2 - t.y)) * l[1];
+  const f = DIRS[t.dir];
+  return at(t.x - f[0], t.y - f[1]) === src ? 0 : d;
+}
 const feedsInto = (b, t) => b && LANED.has(b.type) && (b.type !== 'underground' || b.mode === 'out') &&
   at(b.x + DIRS[b.dir][0], b.y + DIRS[b.dir][1]) === t;
 function laneInto(t, src, lane) {

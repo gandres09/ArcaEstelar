@@ -126,7 +126,7 @@ function renderBlueprints() {
   if (!box) return;
   let h = '';
   h += clipboard ? '<div class="actions"><button type="button" class="primary" data-bp-save="1">💾 Guardar lo que copiaste</button></div>'
-    : '<p class="muted small">Copiá una zona con 📋 <b>Copiar</b> y guardala acá para usarla cuando quieras.</p>';
+    : '<p class="muted small">Copiá una zona con ' + icon('copiar') + ' <b>Copiar</b> y guardala acá para usarla cuando quieras.</p>';
   h += '<h3>Mis planos</h3>';
   h += blueprints.length ? blueprints.map((bp) => bpCard(bp, false)).join('') : '<p class="muted small">Todavía no guardaste ninguno.</p>';
   if (sharedBlueprints.length) h += '<h3>Compartidos en línea</h3>' + sharedBlueprints.map((bp) => bpCard(bp, true)).join('');

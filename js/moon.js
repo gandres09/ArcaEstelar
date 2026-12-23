@@ -202,7 +202,7 @@ function drawMoonpad(g, x0, y0, t) {
   const s = TILE * 3, cx = x0 + s / 2, cy = y0 + s / 2;
   box(g, x0, y0, '#3a3f46', '#9aa3ad', 3, s);
   g.strokeStyle = '#e0b84a'; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, 30, 0, 7); g.stroke();
-  g.fillStyle = '#e0b84a'; g.font = '700 22px "Chakra Petch", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('L', cx, cy + 1);
+  g.fillStyle = '#e0b84a'; g.font = '700 22px Overpass, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('L', cx, cy + 1);
   // Cohete chiquito parado al costado
   g.fillStyle = '#e8eef4'; rrect(g, x0 + s - 22, y0 + 10, 12, 34, 5); g.fill();
   g.fillStyle = '#e5533d'; g.beginPath(); g.moveTo(x0 + s - 22, y0 + 18); g.lineTo(x0 + s - 16, y0 + 4); g.lineTo(x0 + s - 10, y0 + 18); g.fill();

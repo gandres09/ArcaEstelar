@@ -184,7 +184,7 @@ function updateTracker() {
   let h = '<h2>Misiones</h2><p class="ok">🌌 Completaste todos los capítulos.</p>';
   if (c) {
     const left = c.missions.filter((m) => !misDone(m));
-    h = `<h2>${c.icon} Capítulo ${i + 1} <small>${c.name}</small></h2>` + left.slice(0, 3).map((m) => missionRow(m, true)).join('') +
+    h = `<h2>Capítulo ${i + 1}: ${c.name}</h2>` + left.slice(0, 3).map((m) => missionRow(m, true)).join('') +
       `<button type="button" class="small-btn" data-misiones="1">Ver misiones (${c.missions.length - left.length} de ${c.missions.length})</button>`;
   }
   if (h !== trackerHtml) { trackerHtml = h; $('tracker').innerHTML = h; }
