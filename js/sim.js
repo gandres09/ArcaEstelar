@@ -250,6 +250,7 @@ function canPlace(type, x, y, free = false) {
   if ((type === 'miner' || type === 'eminer') && !minerTile(x, y, BUILDINGS[type].area)) return { ok: false, why: 'El taladro va sobre mineral' };
   if (type === 'pumpjack' && o !== 'oil') return { ok: false, why: 'La bomba va sobre un pozo de petróleo' };
   if (free) return { ok: true };
+  if (S.desafio && desaNo(type)) return { ok: false, why: desaNo(type) };
   if (!isUnlocked(type)) return { ok: false, why: 'Falta investigar: ' + TECHS[BUILDINGS[type].tech].name };
   if (!canAfford(BUILDINGS[type].cost)) return { ok: false, why: 'Faltan materiales' };
   return { ok: true };

@@ -290,6 +290,7 @@ function canCraft(id, n = 1) {
 }
 
 function craft(id, n = 1) {
+  if (desaMano(id)) { toast('En este desafío, eso lo tienen que hacer las máquinas.'); return 0; }
   let made = 0;
   for (let i = 0; i < n && canCraft(id); i++) {
     if (playerOn()) for (const [k, q] of Object.entries(RECIPES[id].in)) takeItem(k, q);

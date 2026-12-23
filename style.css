@@ -1020,3 +1020,18 @@ body.jefe #toast { top: calc(140px + var(--st)); }
 @keyframes jNombre { from { transform: translateX(-60px); opacity: 0; } }
 @media (max-height: 520px) { #jefe { left: calc(14px + var(--sl)); transform: none; top: calc(50px + var(--st)); width: min(420px, calc(100vw - 390px)); } #jefe p { font-size: 13px; } }
 @media (max-width: 760px) and (orientation: portrait) { #jefe { top: calc(92px + var(--st)); } body.jefe #toast { top: calc(170px + var(--st)); } }
+
+/* Desafíos y piedras que cantan */
+.medalla { width: 26px; height: 30px; flex: none; }
+#t-menu .t-des { display: flex; gap: 11px; align-items: center; } #t-menu .t-des .grow { flex: 1; }
+#t-menu .t-nota { margin: 0; line-height: 1.4; }
+#desa-btn { position: fixed; width: max-content; z-index: 3; left: 50%; transform: translateX(-50%); top: calc(var(--topbar-end, 60px) + 10px); min-height: 44px; border-left: 6px solid var(--signal); max-width: calc(100vw - 28px); font-variant-numeric: tabular-nums; white-space: pre; }
+#desa-btn[hidden] { display: none; }
+body.desafio #toast { top: calc(var(--topbar-end, 60px) + 64px); }
+body.desafio.jefe #desa-btn { top: calc(136px + var(--st)); }
+body.desafio.jefe #toast { top: calc(190px + var(--st)); }
+.desa-fin { display: flex; gap: 16px; align-items: center; } .desa-fin .medalla { width: 74px; height: 86px; } .desa-fin .big { font: 800 40px/1 var(--title); } .desa-fin p { margin: 6px 0 0; }
+.eco { display: flex; gap: 8px; margin: 12px 0; } .eco button { flex: 1; height: 96px; display: flex; align-items: flex-end; justify-content: center; padding: 10px; }
+.eco i { display: block; width: 60%; background: #51666a; border: 2px solid #1d2a2c; } .eco .suena i { animation: ecoSuena 0.6s; } @keyframes ecoSuena { 0%, 60% { background: #ff7a4d; } }
+@media (max-width: 760px) and (orientation: portrait) { body.desafio.jefe #desa-btn { top: calc(166px + var(--st)); } body.desafio.jefe #toast { top: calc(220px + var(--st)); } }
+@media (max-height: 520px) { #t-menu > .t-nota { grid-column: 1 / -1; } #desa-btn { left: calc(14px + var(--sl)); transform: none; max-width: calc(100vw - 280px); } body.desafio.jefe #desa-btn { top: calc(128px + var(--st)); } .eco button { height: 78px; } }

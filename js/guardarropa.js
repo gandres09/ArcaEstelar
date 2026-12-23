@@ -25,7 +25,7 @@ const speedNow = () => (soloBoosts() ? gameSpeed : 1);
 
 let giftAt = 0;
 try { giftAt = +localStorage.getItem(GIFT_KEY) || 0; } catch (_) { /* nada */ }
-const giftReady = () => !!S && Date.now() - giftAt >= GIFT_EVERY && (S.playTime || 0) > 90;
+const giftReady = () => !!S && !S.desafio && Date.now() - giftAt >= GIFT_EVERY && (S.playTime || 0) > 90;
 
 // Lo que manda la Nave: lo que más usás, procesado, como 10 minutos de tu producción (o un buen arranque)
 const GIFT_PROCESSED = { iron_ore: 'iron_plate', copper_ore: 'copper_plate' };
@@ -107,6 +107,9 @@ const SUIT_STYLES = [
   { id: 'sombra', name: 'Sombra', light: '#4a505e', dark: '#1f232b', visor: '#ff3d6b', unlock: 'cap:5' },
   { id: 'neon', name: 'Neón', light: '#7dffd4', dark: '#1fae83', visor: '#b06bff', unlock: 'cap:2' },
   { id: 'pirata', name: 'Pirata espacial', light: '#a5744b', dark: '#5c3a1f', visor: '#ffd34d', unlock: 'cap:4' },
+  { id: 'corredor', name: 'Corredor', light: '#efeee6', dark: '#e4572e', visor: '#1d2a2c', unlock: 'des:4' },
+  { id: 'campeon', name: 'Campeón', light: '#2c3f52', dark: '#16222e', visor: '#efc53a', unlock: 'des:14' },
+  { id: 'coral', name: 'De piedra y canto', light: '#8fa6a0', dark: '#51666a', visor: '#9ff0d8', unlock: 'voces' },
 ];
 const SHIP_STYLES = [
   { id: 'clasica', name: 'Clásica', stripe: '#e8963a', hull: ['#dfe4ea', '#a9b2bd', '#6e7883'], unlock: 'free' },
@@ -115,6 +118,7 @@ const SHIP_STYLES = [
   { id: 'verde', name: 'Reciclada', stripe: '#5cc47a', hull: ['#dfe8dc', '#a3b59c', '#62755c'], unlock: 'ach:clean' },
   { id: 'dorada', name: 'De lujo', stripe: '#8a2be2', hull: ['#fff0b8', '#e2b84d', '#9c7420'], unlock: 'cap:10' },
   { id: 'negra', name: 'Furtiva', stripe: '#ff3d6b', hull: ['#5a606c', '#353a44', '#1b1e24'], unlock: 'cap:5' },
+  { id: 'carreras', name: 'De carreras', stripe: '#1d2a2c', hull: ['#ffb08a', '#e4572e', '#8f2f16'], unlock: 'des:9' },
 ];
 
 let styleSel = { traje: 'naranja', nave: 'clasica' };
@@ -124,12 +128,16 @@ function styleUnlocked(u) {
   if (!u || u === 'free') return true;
   if (u.startsWith('cap:')) return chapterWon(+u.slice(4)) || hadPack('estilos') || hadPack('mascotas');
   if (u.startsWith('ach:')) { const a = S ? achStore() : {}; return a[u.slice(4)] !== undefined || hadPack('estilos'); }
+  if (u.startsWith('des:')) return desaPuntos() >= +u.slice(4);
+  if (u === 'voces') return vocesWon();
   if (u.startsWith('stage:')) return (S && (S.stage || 1) >= +u.slice(6)) || hadPack('estilos');
   return false;
 }
 function unlockText(u) {
   if (u.startsWith('cap:')) { const n = +u.slice(4); return `${CHAPTERS[n - 1].icon} Capítulo ${n}`; }
   if (u.startsWith('ach:')) { const a = ACHIEVEMENTS.find((x) => x.id === u.slice(4)); return '🏆 Logro: ' + (a ? a.name : u.slice(4)); }
+  if (u.startsWith('des:')) return `${u.slice(4)} puntos en Desafíos`;
+  if (u === 'voces') return 'Hay siete, y cantan';
   if (u.startsWith('stage:')) return ['', '', '🚀 Llegá al espacio', '🌱 Limpiá el planeta'][+u.slice(6)] || 'Avanzá en el juego';
   return '';
 }

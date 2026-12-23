@@ -28,7 +28,7 @@ Si sos Claude: leé este archivo entero antes de empezar.
 Juego de fábricas, automatización y supervivencia en JavaScript puro (scripts clásicos que comparten variables globales, sin bundler).
 Archivos principales en `js/`: `data.js` (ítems, edificios, recetas, tecnologías), `sim.js`, `render.js`, `ui.js`, `input.js`,
 `player.js`, `rpg.js` (combate, criaturas, jefes), `pet.js` (mascotas), `guardarropa.js` (estilos, velocidad, regalo),
-`habilidades.js` (árbol de habilidades), `final.js` (la gente en órbita y los finales), `jefes.js` (peleas con jefes), `recuerdos.js` (escenas de la capitana), `misiones.js` (capítulos, misiones y premios), `edificios.js`, `suelo.js`, `iconos.js` (dibujos), `ambiente.js` (luces, nubes, chispas, cables prolijos), `planeta.js` (sol, viento, agua, animales), `audio.js` (mezcla y efectos), `musica.js` (la música), `entorno.js` (cómo suena cada lugar); todo el sonido se hace por código,
+`habilidades.js` (árbol de habilidades), `final.js` (la gente en órbita y los finales), `jefes.js` (peleas con jefes), `recuerdos.js` (escenas de la capitana), `desafios.js` (desafíos con medallas), `voces.js` (las siete piedras que cantan), `misiones.js` (capítulos, misiones y premios), `edificios.js`, `suelo.js`, `iconos.js` (dibujos), `ambiente.js` (luces, nubes, chispas, cables prolijos), `planeta.js` (sol, viento, agua, animales), `audio.js` (mezcla y efectos), `musica.js` (la música), `entorno.js` (cómo suena cada lugar); todo el sonido se hace por código,
 `online.js` + `p2p.js` + `server.js` (multijugador), `factions.js` (bases aliadas/enemigas), `surfaces.js` (planetas), `moon.js`, `vulcan.js`, `markers.js`, `weather.js`.
 
 Tiene: 3 etapas con dos finales, Luna y Vulcano, personaje con nivel y equipo, 7 especies de mascota, multijugador por código de sala
@@ -37,6 +37,9 @@ Tiene: 3 etapas con dos finales, Luna y Vulcano, personaje con nivel y equipo, 7
 **Regla:** no mencionar Factorio ni otros juegos en ningún texto (se sacaron todas las menciones a pedido del dueño).
 
 ### Últimos cambios
+- **A otro nivel, tanda 5: ganas de volver** (`desafios.js`, `voces.js`):
+  - Seis desafíos (`DESAFIOS`), desde el título. Siempre el mismo mapa y equipo; se juegan en un cuarto lugar de guardado (`DESA_SLOT`) y no tocan las tres partidas (`backSlot` es a la que se vuelve). `S.desafio` apaga misiones, guía, voz de la Nave, sorpresas, aldea, logros, bichos sueltos y en línea. Las marcas quedan en el dispositivo (`arca-desafios`); los puntos dan trajes y una nave (`des:<n>` en el guardarropa). Los tiempos de medalla salen de simulaciones y de cuentas: ajustarlos con marcas de gente real.
+  - Siete piedras que cantan (`VOCES`, `S.voces`), desde el capítulo 2 y también en partidas viejas. Se ubican de a una (`vozPlace`), no se marcan en el mapa y cada una despierta distinto. Se escuchan a menos de 30 casillas y el arco muestra el rumbo a quien juega en silencio. Las siete juntas dan una escena, el hallazgo `voces` y un traje. En una sala las despierta quien la abrió.
 - **A otro nivel, tanda 4: momentos memorables** (`jefes.js`, `recuerdos.js`):
   - `JEFES` (tres fases con su lista de ataques y pausas) y `ATAQUES` (cuánto dura el aviso, forma, daño, mareo). Un ataque nuevo es una entrada en `ATAQUES`; un jefe nuevo, una en `JEFES` y otra en `CREATURES` con `boss: true`. El ataque en curso va en `c.bt` y viaja en la foto: solo lo empieza quien abrió la sala, y `JEFE.hits` evita que pegue dos veces. Balance: quedarse quieto duele como antes; esquivando, entre 2 y 10 veces menos.
   - Entrada con nombre (`c.wake`), barra de vida (`#jefe`), caída en cámara lenta (`jefeCae`, `slowFor`) y trofeos al lado de la Nave (`S.trofeos`).

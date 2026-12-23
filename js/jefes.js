@@ -180,7 +180,7 @@ function jefeCae(c) {
   if (!mine) return;
   const T = S.trofeos || (S.trofeos = {}), first = !T[c.k];
   T[c.k] = (T[c.k] || 0) + 1;
-  if (first && c.lair !== 'sorpresa') setTimeout(() => { if (S && S.trofeos === T) banner('Primera victoria', J.titulo, `<div>${J.cae}</div><div class="muted small">Trofeo: <b>${J.trofeo}</b>. Quedó al lado de la Nave.</div>`, 'click'); }, 3400);
+  if (first && c.lair !== 'sorpresa' && !S.desafio) setTimeout(() => { if (S && S.trofeos === T) banner('Primera victoria', J.titulo, `<div>${J.cae}</div><div class="muted small">Trofeo: <b>${J.trofeo}</b>. Quedó al lado de la Nave.</div>`, 'click'); }, 3400);
 }
 const trofeosHtml = () => (S.trofeos ? `<div class="hallazgos"><h2>Trofeos</h2>${Object.keys(JEFES).map((k) => (S.trofeos[k] ? `<p class="small"><b>${JEFES[k].trofeo}.</b> ${JEFES[k].titulo}, ${S.trofeos[k] > 1 ? `${S.trofeos[k]} victorias` : 'una victoria'}.</p>` : '<p class="small muted">Todavía hay un jefe que no venciste.</p>')).join('')}</div>` : '');
 

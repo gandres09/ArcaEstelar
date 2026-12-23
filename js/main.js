@@ -58,7 +58,7 @@ function save() {
     const raw = serialize(), key = slotKey();
     noteSlot();
     // Las partidas grandes se guardan comprimidas (el navegador deja unos pocos MB)
-    if (raw.length < 900000) { localStorage.setItem(key, raw); return true; }
+    if (raw.length < (saveSlot === DESA_SLOT ? 200000 : 900000)) { localStorage.setItem(key, raw); return true; }
     if (!saveBusy) {
       saveBusy = true;
       gzipBase64(raw).then((z) => {
@@ -438,6 +438,8 @@ async function init() {
   $('net-chip').addEventListener('click', () => openModal('online'));
   initCloud();
   initGuide();
+  initDesafios();
+  initVoces();
   initTitle(fresh);
   netInit().catch(() => {}).then(() => cloudInit(fresh)).then(() => {
     if (TITLE.on) renderTitle();   // la nube pudo traer una partida más nueva
@@ -507,7 +509,7 @@ async function init() {
     updateLaunch(dt); tickLanding(dt);
     // En modo servidor no se dibuja el mapa (gasta menos); la simulación sigue igual
     if (SERVER.on) serverGuard(); else if (!INTRO.on || INTRO.t > INTRO_WAKE - 0.5) render(ctx);
-    if (!SERVER.on) { updateAudio(activeOnScreen); hurtEdges(); jefeUI(Math.min(0.1, realDt)); if (!still) { tickErrand(); tickGuide(); radioTick(dt); recuTick(dt); } }
+    if (!SERVER.on) { updateAudio(activeOnScreen); hurtEdges(); jefeUI(Math.min(0.1, realDt)); if (!still) { desaTick(dt); vozTick(dt); tickErrand(); tickGuide(); radioTick(dt); recuTick(dt); } }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

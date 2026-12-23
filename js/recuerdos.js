@@ -115,7 +115,7 @@ SCENE_ART.puente = (g, t, o, lt) => {
 let recuT = 60;
 function recuTick(dt) {
   recuT -= dt;
-  if (recuT > 0 || !S.player) return;
+  if (recuT > 0 || !S.player || S.desafio) return;
   recuT = 3;
   if (NET.on || SERVER.on || INTRO.on || TITLE.on || offEarth() || bannerOn || bannerQueue.length || radio.on || radio.queue.length || anyModalOpen() || !$('inspector').hidden || launchAnim || S.player.vehicle || S.player.path || S.player.mine) return;
   if (S.playTime - MUS.fightT < 20 || MUS.danger > 0.1 || LANDING.on || (S.surp && S.surp.cur && S.surp.cur.st)) return;

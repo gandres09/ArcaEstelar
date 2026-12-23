@@ -388,7 +388,7 @@ function folkBedsAssign(huts) {
 
 let socialT = 0;
 function tickFolk(dt) {
-  if (!S.character || offEarth()) return;
+  if (!S.character || offEarth() || S.desafio) return;
   if (!S.folk) { ensureFolk(); return; }
   if (!S.folk.camp) return;
   if (S.folk.day !== S.day) newOffers();
