@@ -165,7 +165,8 @@ function titleCamera(dt) {
 // --------------------------- La caída ---------------------------
 // Tres momentos en el espacio y un despertar en el mundo de verdad.
 
-const INTRO = { on: false, t: 0, cue: 0 };
+const INTRO = { on: false, t: 0, cue: 0, read: 0, drift: 0 };
+const INTRO_HOLD = [4.3, 7.4];   // hasta acá llega cada frase si todavía no tocaste Continuar
 const INTRO_LINES = [
   [0.6, 'Año 2389. La nave colonia Esperanza busca un mundo nuevo.'],
   [4.6, 'Algo golpea el casco.'],
@@ -179,7 +180,7 @@ function beginGame() {
   save();
 }
 function startIntro() {
-  Object.assign(INTRO, { on: true, t: 0, cue: 0, line: -1 });
+  Object.assign(INTRO, { on: true, t: 0, cue: 0, line: -1, read: 0, drift: 0 });
   document.body.classList.add('intro');
   $('intro').hidden = false;
   view.x = S.player.x * TILE; view.y = S.player.y * TILE - 20;
@@ -196,11 +197,18 @@ function endIntro() {
   followCam = true;
   updateUI();
 }
+function introNext() {
+  const i = INTRO.line;
+  if (!INTRO.on || i < 0 || INTRO.read > i || i >= INTRO_HOLD.length) return;
+  INTRO.read = i + 1;
+  if (INTRO.t < INTRO_HOLD[i]) { INTRO.drift -= INTRO_HOLD[i] - INTRO.t; INTRO.t = INTRO_HOLD[i]; }
+}
 function cue(n, at, fn) { if (INTRO.cue === n && INTRO.t >= at) { INTRO.cue++; if (audio.ctx) fn(); } }
 
 function introTick(dt) {
   if (!INTRO.on) return;
-  INTRO.t += dt;
+  const hold = INTRO_HOLD[INTRO.read] ?? Infinity;
+  if (INTRO.t + dt > hold) { INTRO.drift += dt; INTRO.t = hold; } else INTRO.t += dt;   // espera, pero las estrellas siguen pasando
   const t = INTRO.t;
   if (t >= INTRO_END) { endIntro(); return; }
   cue(0, 0.1, () => { audio.out = audio.sfxGain; noise(5, { vol: 0.07, freq: 110, type: 'lowpass' }); tone(110, 4.5, { type: 'triangle', vol: 0.05, attack: 1.2 }); tone(165, 4.5, { type: 'triangle', vol: 0.04, attack: 1.8 }); });
@@ -214,6 +222,7 @@ function introTick(dt) {
   INTRO_LINES.forEach(([at], i) => { if (t >= at) line = i; });
   if (t > 10.6) line = -1;
   if (line !== INTRO.line) { INTRO.line = line; $('intro-text').textContent = line < 0 ? '' : INTRO_LINES[line][1]; $('intro-text').classList.remove('in'); void $('intro-text').offsetWidth; $('intro-text').classList.add('in'); }
+  $('intro-next').hidden = line < 0 || INTRO.read > line || line >= INTRO_HOLD.length;
   if (t > INTRO_WAKE) {   // el mundo se acerca de a poco mientras abrís los ojos
     const k = Math.min(1, (t - INTRO_WAKE) / (INTRO_END - INTRO_WAKE)), e = 1 - (1 - k) ** 3;
     view.zoom = INTRO.zoom * (1.7 - 0.7 * e);
@@ -238,7 +247,7 @@ function drawIntro(t) {
   g.fillStyle = `rgb(${mix(13, 58)},${mix(20, 112)},${mix(24, 118)})`; g.fillRect(-20, -20, cw + 40, ch + 40);
   const speed = hit ? 0.012 + fall * 0.05 : 0.018;
   for (const [x, y, s] of introStars) {
-    const px = ((x - t * speed * s) % 1 + 1) % 1 * cw, py = ((y - fall * fall * 0.05 * s) % 1 + 1) % 1 * ch;
+    const px = ((x - (t + INTRO.drift) * speed * s) % 1 + 1) % 1 * cw, py = ((y - fall * fall * 0.05 * s) % 1 + 1) % 1 * ch;
     g.globalAlpha = Math.min(1, s) * (1 - k); g.fillStyle = '#efeee6'; g.fillRect(px, py, Math.max(1, s), Math.max(1, s));
   }
   g.globalAlpha = 1;
@@ -314,8 +323,9 @@ function initTitle(fresh) {
   initOptions();
   $('titulo').addEventListener('click', titleClick);
   $('btn-title').addEventListener('click', () => { if (NET.on) { toast('Estás en una sala. Salí de En línea para volver al título.'); return; } save(); showTitle(); });
-  $('intro-skip').addEventListener('click', endIntro);
-  window.addEventListener('keydown', (ev) => { if (INTRO.on && (ev.key === 'Escape' || ev.key === 'Enter')) { ev.stopImmediatePropagation(); endIntro(); } else if (TITLE.on && !anyModalOpen()) ev.stopImmediatePropagation(); }, true);
+  $('intro-skip').addEventListener('click', (ev) => { ev.stopPropagation(); endIntro(); });
+  $('intro').addEventListener('click', introNext);
+  window.addEventListener('keydown', (ev) => { if (INTRO.on && (ev.key === 'Escape' || ev.key === 'Enter')) { ev.stopImmediatePropagation(); if (ev.key === 'Enter') introNext(); else endIntro(); } else if (TITLE.on && !anyModalOpen()) ev.stopImmediatePropagation(); }, true);
   noteSlot();
   if (skipTitle()) { S.begun = 1; if (fresh) openModal('help'); } else showTitle();
 }

@@ -1454,14 +1454,18 @@ function renderStats() {
 
 // --------------------------- Avisos y tooltip ---------------------------
 
+// Cada aviso queda el tiempo que lleva leerlo. Si hay varios, los nuevos esperan su lugar
+const toastQueue = [];
 function toast(html) {
   const box = $('toast');
-  while (box.children.length >= 3) box.firstChild.remove();
-  const d = document.createElement('div');
+  if ([...box.children].some((d) => d._html === html) || toastQueue.includes(html)) return;
+  if (box.children.length >= 3) { toastQueue.push(html); if (toastQueue.length > 6) toastQueue.shift(); return; }
+  const d = document.createElement('div'), ms = Math.max(4000, readTime(html));
   d.className = 'toast-msg';
-  d.innerHTML = html;
+  d.innerHTML = d._html = html;
+  d.style.animationDuration = ms + 'ms';
   box.appendChild(d);
-  setTimeout(() => d.remove(), 3500);
+  setTimeout(() => { d.remove(); if (toastQueue.length) toast(toastQueue.shift()); }, ms);
 }
 
 // Qué hay en una casilla del suelo (mineral, agua, árbol), para el cartelito
@@ -1512,7 +1516,7 @@ function veinInfo(x, y) {
 let tapInfo = null;
 function showTapInfo(t) {
   if (at(t.x, t.y)) { tapInfo = null; return; }
-  tapInfo = { x: t.x, y: t.y, until: performance.now() + 4000 };
+  tapInfo = { x: t.x, y: t.y, until: performance.now() + 8000 };
   updateTooltip();
 }
 

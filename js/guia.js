@@ -143,7 +143,7 @@ function guideNow() {
       if (!lit(f) && have('coal') < 8 && have('wood') < 8) return coalStep(8, 'El horno necesita fuego.');
       if (f.outType === 'iron_plate' && f.outCount >= lack) return spot(f, 'Recogé las placas', 'Las placas están listas. Tocá el horno y después <b>Recoger y cargar</b>.', true);
       if (inside < lack || !lit(f)) return spot(f, 'Cargá el horno', 'Tocá el horno y después <b>Recoger y cargar</b>: pone el mineral y el carbón que tengas encima.', true);
-      return spot(f, `Fundiendo: ${f.outCount} de ${lack}`, `El horno está haciendo las placas: ${f.outCount} de ${lack}. Mientras tanto podés juntar más carbón, que el taladro también lo usa.`);
+      return { espera: true, ...spot(f, `Fundiendo: ${f.outCount} de ${lack}`, `El horno está haciendo las placas: ${f.outCount} de ${lack}. Mientras tanto podés juntar más carbón, que el taladro también lo usa.`) };
     }
     if (have('gear') < 3) {
       const text = making ? `Fabricando engranajes: tenés ${have('gear')} de 3.` : 'El taladro lleva 3 <b>engranajes</b> y se hacen a mano: abrí la <b>Mochila</b> y tocá el engranaje en Fabricar.';
@@ -170,7 +170,7 @@ function guideNow() {
     if (kindOf(f.type) !== 'furnace' && kindOf(f.type) !== 'efurnace') return null;
     if (!lit(f)) return feed(f, FIRE, 'Cargale carbón', 'El mineral ya entra solo. Falta el fuego: tocá el horno y después <b>Recoger y cargar</b>.', () => coalStep(10, 'A este horno le falta fuego.'));
     const out = frontCell(f), end = beltEnd(out.x, out.y), ship = shipCenter();
-    if (end.e && end.e.type === 'hub') return { text: 'La cinta ya llega a la <b>Nave</b>. Mirá cómo viajan las placas.' };
+    if (end.e && end.e.type === 'hub') return { leer: first, text: 'La cinta ya llega a la <b>Nave</b>. Lo que entra ahí queda guardado y te sirve para construir. Mirá cómo viajan las placas.' };
     if (end.e) return spot(end.e, 'La cinta choca acá', 'La cinta se topa con algo antes de llegar. Desviala para que termine tocando la <b>Nave</b>.');
     const left = Math.max(1, Math.round(Math.abs(wdx(end.x + 0.5 - ship.x)) + Math.abs(wdy(end.y + 0.5 - ship.y)) - 1)), plates = own('iron_plate'), batch = Math.min(left, 8);
     if (plates < batch) return first
@@ -257,10 +257,31 @@ function guideNow() {
 const guideFor = (e) => !!guide && guide.load === e;
 
 let guideStep = null, guideMarks = [];   // el paso de ahora, y los botones resaltados
+// Un paso cambia cuando hiciste lo que pedía. Los que solo explican (leer) esperan a que toques Continuar,
+// y los que pasan solos (espera, o sin nada para tocar) quedan a la vista el tiempo que lleva leerlos.
+const stepKey = (s) => (s && s.text ? s.text.replace(/\d+/g, '') : '');
+const readTime = (html) => 2000 + html.replace(/<[^>]*>/g, '').length * 65;
+let toRead = null, shown = { key: '', at: 0, seed: null };
+function steadyStep(s) {
+  if (shown.seed !== S.seed || !playerOn()) { toRead = null; shown = { key: '', at: 0, seed: S.seed }; }
+  if (!OPT.guia) return s;
+  if (s && s.leer && !(S.leido || {})[stepKey(s)]) toRead = s;
+  if (toRead) return toRead;
+  const p = shown.step, now = performance.now(), key = stepKey(s);
+  if (p && key !== shown.key && !p.leer && (p.espera || (!p.tool && !p.el && p.x === undefined)) && now - shown.at < readTime(p.text)) return p;
+  if (key !== shown.key) { shown.key = key; shown.at = now; }
+  shown.step = s;
+  return s && s.leer ? { ...s, leer: false } : s;
+}
+function stepRead() {
+  if (!toRead) return;
+  (S.leido || (S.leido = {}))[stepKey(toRead)] = 1;
+  toRead = null; guideAt = 0; sfx('click');
+}
 function tickGuide() {
   if (performance.now() - guideAt < 500) return;
   guideAt = performance.now();
-  guideStep = guideNow();
+  guideStep = steadyStep(guideNow());
   guide = OPT.guia ? guideStep : null;
   const want = [];
   if (guide && guide.tool && tool !== guide.tool) {
@@ -272,9 +293,10 @@ function tickGuide() {
   guideMarks = want.filter(Boolean);
   for (const b of guideMarks) b.classList.add('guia');
   // Con el panel cerrado (en el celular, casi siempre) el paso se lee abajo
-  const show = !!(guide && guide.text) && !radio.on && $('inspector').hidden && getComputedStyle($('side')).display === 'none';
+  const show = !!(guide && guide.text) && !radio.on && !bannerOn && $('inspector').hidden && (guide.leer || getComputedStyle($('side')).display === 'none');
   $('paso').hidden = !show;
-  if (show && $('paso').dataset.t !== guide.text) { $('paso').dataset.t = guide.text; $('paso').innerHTML = guide.text; }
+  const html = guide && guide.text + (guide.leer ? '<button type="button" class="primary seguir">Continuar</button>' : '');
+  if (show && $('paso').dataset.t !== html) { $('paso').dataset.t = html; $('paso').innerHTML = html; }
   hudSteps();
 }
 // Una flecha que rebota encima del lugar
@@ -379,29 +401,33 @@ function radioCheck() {
 }
 const FACES = { ok: '<rect x="13" y="17" width="5" height="9"/><rect x="30" y="17" width="5" height="9"/><rect x="18" y="32" width="12" height="3"/>', feliz: '<path d="M11 24q4-8 8 0" /><path d="M29 24q4-8 8 0"/><path d="M16 30q8 8 16 0"/>', mal: '<path d="M11 17l8 4M37 17l-8 4"/><rect x="13" y="22" width="5" height="5"/><rect x="30" y="22" width="5" height="5"/><path d="M17 36q7-6 14 0"/>' };
 function radioTick(dt) {
-  const el = $('radio');
+  const el = $('radio'), busy = anyModalOpen() || !$('inspector').hidden;   // tapado por un panel: espera, así no se pierde nada
+  el.hidden = !radio.on || busy;
   if (!S.player) { if (radio.on || radio.queue.length) radioClear(); return; }
   if (!radio.on) {
     radio.wait -= dt;
-    if (!radio.queue.length || radio.wait > 0 || bannerOn || anyModalOpen()) return;
-    const [, , face, text] = radio.queue.shift();
+    if (!radio.queue.length || radio.wait > 0 || bannerOn || busy) return;
+    const [id, test, face, text] = radio.queue.shift();
+    if (id !== 'hola' && !test()) return;   // ya no viene al caso
     radio.on = text.replaceAll('{perro}', (S.player.pet && S.player.pet.name) || 'Firulais'); radio.n = 0; radio.t = 0;
     $('radio-face').innerHTML = `<svg viewBox="0 0 48 48" class="cara ${face}">${FACES[face]}</svg>`;
     $('radio-text').textContent = '';
     el.hidden = false; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
     return;
   }
+  if (busy) return;
   radio.t += dt;
   const n = Math.min(radio.on.length, Math.floor(radio.t * 42));
   if (n > radio.n) {
     radio.n = n; $('radio-text').textContent = radio.on.slice(0, n);
     if (n % 3 === 0 && audio.ctx && !audio.settings.muted && audio.ctx.state === 'running') { audio.out = audio.sfxGain; tone(560 + (radio.on.charCodeAt(n - 1) % 7) * 34, 0.035, { type: 'square', vol: 0.012 }); }
   }
-  if (radio.t > radio.on.length / 42 + 3.5 + radio.on.length / 26) radioNext();
 }
+// No se va solo: se queda hasta que lo leas y toques Continuar
 function radioNext() { radio.on = null; radio.wait = 1.2; $('radio').hidden = true; }
 
 function initGuide() {
   $('radio').addEventListener('click', () => { if (!radio.on) return; if (radio.n < radio.on.length) { radio.t = Math.max(radio.t, radio.on.length / 42); } else radioNext(); });
+  $('paso').addEventListener('click', (ev) => { if (ev.target.closest('.seguir')) stepRead(); });
   setInterval(radioCheck, 1000);
 }

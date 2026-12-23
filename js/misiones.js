@@ -137,22 +137,25 @@ function celebrateChapter(i) {
 // Para lo importante: capítulos, eras e investigaciones. Si hay varios, esperan su turno.
 
 const bannerQueue = [];
-let bannerOn = false;
+let bannerOn = false, bannerTimer = 0;
 function banner(kicker, title, body = '', sound = 'research') {
   if (typeof SERVER !== 'undefined' && SERVER.on) return;
   bannerQueue.push({ kicker, title, body, sound });
-  if (bannerQueue.length > 4) bannerQueue.splice(1, 1);
+  if (bannerQueue.length > 8) bannerQueue.splice(1, 1);
   if (!bannerOn) nextBanner();
 }
 function nextBanner() {
+  clearTimeout(bannerTimer);
   const b = bannerQueue.shift(), el = $('banner');
   bannerOn = !!b;
   el.hidden = !b;
   if (!b) return;
-  el.innerHTML = `<div class="kicker">${b.kicker}</div><div class="big">${b.title}</div>${b.body}`;
+  el.innerHTML = `<div class="kicker">${b.kicker}</div><div class="big">${b.title}</div>${b.body}<button type="button" class="primary seguir">Continuar</button>`;
+  el.querySelector('.seguir').addEventListener('click', nextBanner);
   el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
   sfx(b.sound);
-  setTimeout(nextBanner, bannerQueue.length ? 2600 : 4600);
+  // Se queda hasta que toques Continuar. Pasado el tutorial, las investigaciones se van solas después de un buen rato
+  if (b.sound === 'research' && chapterIdx() > 1) bannerTimer = setTimeout(nextBanner, 10000);
 }
 
 // Lo que se desbloquea con una investigación, en íconos
