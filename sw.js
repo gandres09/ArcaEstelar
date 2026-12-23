@@ -1,7 +1,7 @@
 // Arca Estelar: guarda el juego en el teléfono para que abra rápido y funcione sin internet
 // (jugando solo). Lo de la página se busca primero en internet (así llegan las versiones nuevas)
 // y, si no hay conexión, se usa lo guardado.
-const CACHE = 'arca-estelar-v10';
+const CACHE = 'arca-estelar-v11';
 
 self.addEventListener('install', (ev) => {
   ev.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', 'index.html', 'style.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png']).catch(() => {})));

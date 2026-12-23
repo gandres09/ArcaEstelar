@@ -356,6 +356,8 @@ const RADIO = [
   ['luz', () => has1('generator', 'steam_engine', 'solar'), 'ok', 'Corriente. Hacía días que no veía un cable con algo adentro.'],
   ['aldea', () => !!(S.folk && S.folk.camp) && S.playTime > 420, 'feliz', 'No estamos solos. Cerca hay una aldea: la marqué en el mapa. Trabajan a cambio de comida, y nosotros tenemos mucho trabajo.'],
   ['gente1', () => !!S.folk && S.folk.list.length > 0, 'feliz', 'Ya no somos dos y un perro. Cada persona tiene su carácter: tocala para conocerla y decirle en qué trabajar.'],
+  ['pedido', () => !!S.folk && !!S.folk.order, 'feliz', 'La aldea nos pidió algo que sale de tu fábrica. Está en Comida y gente, en la parte de Aldea. Si les cumplís, crecen, y vos ganás estrellas para tu árbol.'],
+  ['operar', () => !!S.folk && S.folk.list.length > 1 && has1('assembler', 'assembler2', 'furnace'), 'ok', 'Tu gente también puede atender máquinas: van más rápido con alguien al lado. Elegí quién en sus trabajos, y qué máquina va primero tocándola.'],
   ['gente2', () => !!S.folk && S.folk.list.some((v) => v.mood < 0.35), 'mal', 'Alguien de tu gente no está bien. Mirá sus motivos: a veces alcanza con una mesa, una cama o una charla.'],
   ['hambre', () => hungerOn() && S.playTime > 150, 'ok', 'Yo ando con electricidad, pero vos no. Juntá frutos y papas en el pasto, y tomá agua en la orilla.'],
   ['humo', () => !S.peaceful && has1('generator', 'boiler') && S.playTime > 900, 'mal', 'Los sensores marcan humo en el aire. Hay nidos cerca y no les gusta nada. Conviene ir pensando en defensas.'],

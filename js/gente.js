@@ -9,7 +9,8 @@ const FOLK_MAX = 12, FOLK_SPEED = 3.4, FOLK_RANGE = 55;
 const FOLK_FOOD_TIME = 540, FOLK_LEAVE = 600;   // segundos que aguanta sin comer, y sin comida hasta irse
 const FOLK_EATS = ['papa_asada', 'guiso', 'mermelada', 'fruto', 'papa'];
 const FOLK_ORES = ['iron_ore', 'copper_ore', 'coal', 'stone'];
-const HUTS = [[-4, -3], [2, -4], [-3, 2]];
+const HUTS = [[-4, -3], [2, -4], [-3, 2], [3, 1], [-1, -5]];
+const hutsNow = () => HUTS.slice(0, townLevel() >= 5 ? 5 : townLevel() >= 3 ? 4 : 3);   // la aldea crece con los pedidos
 
 const basePrice = (n) => (n < 1 ? { fruto: 8 } : n < 2 ? { papa_asada: 4 } : n < 4 ? { papa_asada: 6, mermelada: 2 } : { papa_asada: 6, guiso: n - 2 });
 // La aldea se acuerda de cómo la tratás: con buena fama, piden menos
@@ -23,15 +24,15 @@ function campSolid(x, y) {
   const c = S.folk && S.folk.camp;
   if (!c || Math.abs(wdx(x - c.x)) > 5 || Math.abs(wdy(y - c.y)) > 5 || offEarth()) return false;
   const dx = wdx(x - c.x), dy = wdy(y - c.y);
-  return HUTS.some(([hx, hy]) => dx >= hx && dx < hx + 2 && dy >= hy && dy < hy + 2);
+  return hutsNow().some(([hx, hy]) => dx >= hx && dx < hx + 2 && dy >= hy && dy < hy + 2);
 }
 
 const roll = (n, k) => hash((S.seed ^ (n * 7919)) & 0xffff, k, 77);
 function newOffer(day, i) {
-  const n = day * 3 + i, used = new Set([...S.folk.list, ...S.folk.offers].map((v) => v.name)), free = FOLK_NAMES.filter((v) => !used.has(v));
-  return fillPerson({ id: 'v' + n, name: free[Math.floor(roll(n, 1) * free.length)] || 'Sami', look: Math.floor(roll(n, 3) * 1000) });
+  const n = i < 3 ? day * 3 + i : 90000 + day, used = new Set([...S.folk.list, ...S.folk.offers].map((v) => v.name)), free = FOLK_NAMES.filter((v) => !used.has(v));
+  return fillPerson({ id: 'v' + n, name: free[Math.floor(roll(n, 1) * free.length)] || 'Sami', look: Math.floor(roll(n, 3) * 1000), plus: [0, 1, 1, 2, 3, 4][townLevel()] });
 }
-function newOffers() { S.folk.offers = []; for (let i = 0; i < 3; i++) S.folk.offers.push(newOffer(S.day, i)); S.folk.day = S.day; }
+function newOffers() { S.folk.offers = []; for (let i = 0; i < (townLevel() >= 3 ? 4 : 3); i++) S.folk.offers.push(newOffer(S.day, i)); S.folk.day = S.day; }
 
 // Un claro para la aldea: ni muy cerca ni muy lejos de la Nave. También en partidas de antes.
 function ensureFolk() {
@@ -83,11 +84,12 @@ function folkOre(ore, x, y) {
 let fCache = { t: -9 };
 function folkCache() {
   if (fCache.s === S && Math.abs(S.playTime - fCache.t) < 1) return fCache;
-  const c = fCache = { s: S, t: S.playTime, hub: null, huts: [], fires: [], tables: [], games: [], labs: [], flowers: 0, infirmary: null, hurt: [], fuel: [] };
+  const c = fCache = { s: S, t: S.playTime, hub: null, huts: [], fires: [], tables: [], games: [], labs: [], machines: [], flowers: 0, infirmary: null, hurt: [], fuel: [] };
   for (const e of S.entities) {
     const t = e.type;
     if (t === 'hub') { if (!c.hub) c.hub = e; } else if (t === 'hut') c.huts.push(e); else if (t === 'campfire' || t === 'kitchen') c.fires.push(e);
     else if (t === 'mesa') c.tables.push(e); else if (t === 'bochas') c.games.push(e); else if (t === 'lab') c.labs.push(e); else if (t === 'cantero') c.flowers++; else if (t === 'enfermeria') c.infirmary = c.infirmary || e;
+    if (OPER_KINDS.has(kindOf(t)) && !BUILDINGS[t].cook && !BUILDINGS[t].farm) c.machines.push(e);
     if (e.hp !== undefined && e.hp < maxHp(e) - 1 && isPlayer(e)) c.hurt.push(e);
     if (e.fuel !== undefined && e.fuel < 3 && !BUILDINGS[t].power && BURN_KINDS.has(kindOf(t)) && !BUILDINGS[t].cook && (!e.fuelType || e.fuelType === 'coal')) c.fuel.push(e);
   }
@@ -165,13 +167,14 @@ function folkDone(v) {
     const o = S.folk.list.find((q) => q.id === t.heal);
     if (o && untreated(o).length && wdist(v.x, v.y, o.x, o.y) < 5) {
       const herb = folkStock('yuyo') >= 1; if (herb) S.inv.yuyo--;
-      if (herb || Math.random() < 0.25 + sk * 0.05) { treat(o, herb || sk > 7); if (o !== v) bond(v, o, 0.08); folkLog(`${v.name} atendió a ${o === v ? 'sus propias heridas' : o.name}.`); }
+      if (herb || Math.random() < 0.25 + sk * 0.05) { treat(o, herb || sk > 7); if (o !== v) bond(v, o, 0.08); folkLog(`${v.name} atendió ${o === v ? 'sus propias heridas' : 'a ' + o.name}.`); }
     }
   } else if (t.study) {
     v.study = (v.study || 0) + 0.25 + sk * 0.06;
     if (v.study >= 1 && S.research.current && S.research.progress < techUnits(S.research.current) - 1) { v.study--; S.research.progress++; }
-  } else if (t.give) v.carry = [t.give[0], t.give[1] + (sk >= 6 ? 1 : 0)];
-  if (!t.guard && !t.heal && !t.study && Math.random() < 0.007 * tr(v, 'risk') * (1 - sk * 0.04)) {
+  } else if (t.man) { if (v.wait > 0.5) v.wait = 0.5; }
+  else if (t.give) v.carry = [t.give[0], t.give[1] + (sk >= 6 ? 1 : 0)];
+  if (!t.guard && !t.heal && !t.study && !t.man && Math.random() < 0.007 * (hasKit(v, 'ropa') ? 0.5 : 1) * tr(v, 'risk') * (1 - sk * 0.04)) {
     const k = t.fire || t.fuel ? 'quemadura' : 'herida';
     hurtFolk(v, 0.12 + Math.random() * 0.2, k); say(v, '¡Ay!');
     folkLog(`${v.name} se lastimó trabajando.`, true);
@@ -212,7 +215,7 @@ function folkDanger(v, dt, hub) {
     if (d < 8 && v.cd <= 0) {
       v.cd = 1.5; v.ang = Math.atan2(wdy(f.o.y - v.y), wdx(f.o.x - v.x));
       shots.push({ x1: v.x, y1: v.y - 0.4, x2: v.x + wdx(f.o.x - v.x), y2: v.y + wdy(f.o.y - v.y), t: 0 });
-      hitTarget(f, (7 + v.skill.cuidar * 2.2) * tr(v, 'hit') * (1 + S.evo * 2), false);
+      hitTarget(f, (7 + v.skill.cuidar * 2.2) * tr(v, 'hit') * (1 + S.evo * 2) * (1 + folkFx().folkHit), false);
       learn(v, 'cuidar', 6);
       if (f.o.dead || f.o.hp <= 0) remember(v, 'defensa');
     }
@@ -309,8 +312,8 @@ function folkLife(v, dt, hub) {
   if (v.hitT) v.hitT = Math.max(0, v.hitT - dt);
   v.working = v.play = false;
   // Necesidades
-  v.food = Math.max(0, v.food - dt / FOLK_FOOD_TIME * tr(v, 'eat') * (v.in ? 0.5 : 1));
-  v.fun = Math.max(0, v.fun - dt / 620);
+  v.food = Math.max(0, v.food - dt / FOLK_FOOD_TIME * tr(v, 'eat') * (1 - Math.min(0.6, folkFx().folkFood)) * (v.in ? 0.5 : 1));
+  v.fun = Math.max(0, v.fun - dt / (hasKit(v, 'radio') ? 1240 : 620));
   if (!v.in) v.rest = Math.max(0, v.rest - dt / 440);
   if (v.food < 0.35 && !(v.in && v.food > 0.05)) folkEat(v);
   if (host) {
@@ -343,10 +346,11 @@ function folkLife(v, dt, hub) {
     const t = v.task;
     v.act = JOBS[t.job].doing;
     const there = goNear(v, t.x, t.y, t.near, dt);
-    if (there === null) { folkDrop(v); return; }
+    if (there === null) { const m = t.man && at(t.x, t.y); if (m) m._noReach = S.playTime + 90; folkDrop(v); return; }
     if (!there) return;
     v.working = !t.guard && !t.study;
     if (!t.guard) v.ang = Math.atan2(wdy(t.y + 0.5 - v.y), wdx(t.x + 0.5 - v.x));
+    if (t.man && !operStep(v, t)) { folkDrop(v); return; }
     v.t = (v.t || 0) + dt * workRate(v, t.job);
     if (v.t >= t.time) { v.t = 0; folkDone(v); }
     return;
@@ -387,7 +391,7 @@ function tickFolk(dt) {
   for (const v of S.folk.offers) fillPerson(v);
   const c = folkCache();
   if (!c.hub) return;
-  if (folkHost()) tickStories(dt);
+  if (folkHost()) { tickStories(dt); tickTown(dt); }
   if (!S.folk.list.length) return;
   for (const v of S.folk.list) fillPerson(v);
   if (S.playTime - (fCache.beds || -9) > 1) { fCache.beds = S.playTime; folkBedsAssign(c.huts); }
@@ -416,7 +420,7 @@ function hire(id) {
   const o = S.folk.offers.find((v) => v.id === id), price = o ? priceOf(o) : {};
   if (!folkHost()) { toast('En línea, la gente la contrata quien abrió la sala.'); return; }
   if (!o) return;
-  if (S.folk.list.length >= FOLK_MAX) { toast(`Ya tenés ${FOLK_MAX} personas, el máximo.`); return; }
+  if (S.folk.list.length >= folkMax()) { toast(`Ya tenés ${folkMax()} personas, el máximo.`); return; }
   if (S.folk.list.length >= folkBeds()) { toast('Primero hacé una <b>Choza</b> en tu base: duermen dos en cada una.'); return; }
   if (Object.entries(price).some(([k, n]) => avail(k) < n)) { toast('Te falta comida para contratar. Tiene que estar en tu mochila.'); return; }
   for (const [k, n] of Object.entries(price)) takeItem(k, n);
@@ -483,8 +487,9 @@ function drawFolk(g, vx0, vy0, vx1, vy1) {
   if (!folkOn()) return;
   const c = S.folk.camp, inside = (x, y) => x > vx0 - 220 && x < vx1 + 220 && y > vy0 - 220 && y < vy1 + 220;
   if (inside(c.x * TILE, c.y * TILE) && tileExplored(c.x, c.y)) {
-    for (const [hx, hy] of HUTS) drawHut(g, (c.x + hx) * TILE, (c.y + hy) * TILE);
+    for (const [hx, hy] of hutsNow()) drawHut(g, (c.x + hx) * TILE, (c.y + hy) * TILE);
     g.save(); g.translate(c.x * TILE, c.y * TILE); BUILD_ART.campfire(g, { active: true }, time); g.restore();
+    drawTown(g, c);
     S.folk.offers.forEach((o, i) => { const a = 0.4 + i * 1.25; drawLocal(g, { ...o, ang: a + Math.PI }, (c.x + 0.5 + Math.cos(a) * 1.9) * TILE, (c.y + 0.5 + Math.sin(a) * 1.7) * TILE); });
   }
   for (const q of S.folk.graves || []) if (inside(q.x * TILE, q.y * TILE)) drawGrave(g, q.x * TILE, q.y * TILE);

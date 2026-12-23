@@ -42,7 +42,9 @@ const saveReplacer = (k, v) => (k.startsWith('_') ? undefined : v);
 
 function serialize() {
   flushFluids();
-  return JSON.stringify({ ...S, surf: packedSurfaces(), pollution: savePollution(), fog: encodeFog(), view: { ...view }, ore: encodeOre(), trees: encodeTrees() }, saveReplacer);
+  const raw = JSON.stringify({ ...S, surf: packedSurfaces(), pollution: undefined, fog: encodeFog(), view: { ...view }, ore: encodeOre(), trees: encodeTrees() }, saveReplacer);
+  // Son miles de números: pegarlos aparte cuesta la mitad que pasarlos por saveReplacer
+  return `${raw.slice(0, -1)},"pollution":[${savePollution().map((v) => v || 0).join(',')}]}`;
 }
 
 function save() {
@@ -401,6 +403,7 @@ async function init() {
   initMarkers();
   initRpgUi();
   initVida();
+  initSurprise();
   $('btn-gear').addEventListener('click', () => openModal('gear'));
   $('combat-bar').addEventListener('pointerdown', (ev) => {
     const b = ev.target.closest('[data-combat]');

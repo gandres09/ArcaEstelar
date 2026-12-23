@@ -274,6 +274,7 @@ function updateVidaChip() {
     c.classList.toggle('warn', hungerOn() && Math.min(p.food, p.water) < 0.25);
   }
   updateStoryBtn();
+  updateSurpBtn();
   renderVida();
 }
 

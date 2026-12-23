@@ -839,8 +839,15 @@ function mergeFog(s) {
   if (n) fogDirty = true;
 }
 function encodeOre() {
-  const diff = [];
-  for (let i = 0; i < oreAmt.length; i++) if (oreAmt[i] !== oreBase[i]) diff.push(i, oreAmt[i]);
+  // Se compara de a dos casillas: recorrer el planeta entero una por una trababa el celular al guardar
+  const diff = [], amt = oreAmt, base = oreBase, n = amt.length;
+  const a2 = new Uint32Array(amt.buffer, amt.byteOffset, n >> 1), b2 = new Uint32Array(base.buffer, base.byteOffset, n >> 1);
+  for (let j = 0; j < a2.length; j++) if (a2[j] !== b2[j]) {
+    const i = j * 2;
+    if (amt[i] !== base[i]) diff.push(i, amt[i]);
+    if (amt[i + 1] !== base[i + 1]) diff.push(i + 1, amt[i + 1]);
+  }
+  if (n & 1 && amt[n - 1] !== base[n - 1]) diff.push(n - 1, amt[n - 1]);
   const bytes = new Uint8Array(new Uint32Array(diff).buffer);
   let s = '';
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));

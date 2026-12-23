@@ -76,6 +76,7 @@ const CREATURES = {
   // Jefes: viven en guaridas
   queen:   { name: 'Reina de la colmena', boss: true, hp: 1500, dmg: 22, speed: 1.6, range: 1.8, cd: 1.2, xp: 400, size: 1.5, color: '#8b3f7a', summon: 'beetle' },
   colossus:{ name: 'Coloso de piedra',    boss: true, hp: 2600, dmg: 40, speed: 1.1, range: 2.2, cd: 2.2, xp: 600, size: 1.9, color: '#6f665b', slam: 3 },
+  cavador: { name: 'El Cavador',          boss: true, hp: 850,  dmg: 24, speed: 2.2, range: 2.0, cd: 1.8, xp: 380, size: 1.8, color: '#7d5a40', slam: 3 },   // sorpresa del capítulo 5
 };
 const SHIP_SAFE = 28;   // cerca de la nave no aparecen criaturas
 
@@ -170,7 +171,7 @@ function playerStats(p) {
   }
   const lvlMult = 1 + 0.04 * (lvl - 1);
   const melee = !w || !!GEAR[w.b].melee;
-  const dm = Math.max(0.2, 1 + (x.dmg || 0) + dmgp + sk.dmg + (melee ? sk.melee : sk.ranged) + sk['w_' + (w ? w.b : 'fists')]), sp = Math.max(0.3, 1 + (x.spd || 0) + spd + sk.spd);
+  const dm = Math.max(0.2, 1 + (x.dmg || 0) + dmgp + sk.dmg + (perk('garra') ? 0.08 : 0) + (melee ? sk.melee : sk.ranged) + sk['w_' + (w ? w.b : 'fists')]), sp = Math.max(0.3, 1 + (x.spd || 0) + spd + sk.spd);
   let wpn;
   if (w) {
     const d = GEAR[w.b];
@@ -435,6 +436,7 @@ function killCreature(c, byMe) {
   if (NET.on && NET.role !== 'host') return;
   if (d.boss) {
     const l = S.lairs.find((x) => x.id === c.lair);
+    surpKilled(c);
     if (l) { l.alive = false; l.at = S.playTime + 1800; }
     dropLoot(c.x, c.y, [['corazon', 1, 2, 3], ['cristal', 1, 3, 5], ['colmillo', 1, 4, 8]], c.L);
     dropGear(c.x, c.y, c.L, 2 + (rnd01() < 0.35 ? 1 : 0));

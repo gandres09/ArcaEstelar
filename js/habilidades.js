@@ -4,7 +4,7 @@
 //  Se arranca del centro y solo se puede aprender una estrella pegada a
 //  otra que ya tengas. S.player.tree = [ids aprendidos]
 //  Anillos, de adentro hacia afuera:
-//    SKY (6 constelaciones), camino «a», MID (12), camino «b», FAR (20).
+//    SKY (6 constelaciones), camino «a», MID (12), camino «b», FAR (20), VEC (5, de la gente).
 //  Las chicas dan poco (SMALL); las notables, algo más; las maestras cambian
 //  la forma de jugar y casi siempre tienen algo en contra.
 // =====================================================================
@@ -28,6 +28,8 @@ const FX = {
   mine: ['velocidad para extraer y talar', 'pct', 0.05], yield: ['probabilidad de extraer el doble', 'pct', 0.02], craft: ['velocidad para fabricar a mano', 'pct', 0.06], extra: ['probabilidad de fabricar una pieza de más', 'pct', 0.01],
   reach: ['alcance para construir', 'n', 0.5], forge: ['descuento en la Armería', 'pct', 0.015],
   petDmg: ['daño de tu mascota', 'pct', 0.04], petSpd: ['velocidad de mordida', 'pct', 0.025], petXp: ['experiencia de tu mascota', 'pct', 0.08], petHeal: ['vida para vos por cada mordida', 'pct', 0.002],
+  oper: ['ayuda de tu gente a las máquinas que atiende', 'pct', 0.03], folkWork: ['velocidad de trabajo de tu gente', 'pct', 0.012], folkMood: ['puntos de ánimo para tu gente', 'n', 1], folkFood: ['comida que ahorra tu gente', 'pct', 0.02], folkHit: ['daño de tu gente a los bichos', 'pct', 0.05], folkLearn: ['velocidad con la que aprende tu gente', 'pct', 0.04],
+  pedido: ['recompensa por los pedidos de la aldea', 'pct', 0.04], lab: ['velocidad de los laboratorios', 'pct', 0.008],
   noRegen: ['Ya no recuperás vida solo con descansar.', 'si', 0], noCrit: ['Tus golpes nunca son críticos.', 'si', 0], noDodge: ['No podés esquivar.', 'si', 0],
   exec: ['Los enemigos comunes con menos del 15 % de su vida caen de un golpe.', 'si', 1], last: ['Una vez cada 2 minutos, un golpe mortal te deja con 1 de vida y 2 segundos a salvo.', 'si', 1],
 };
@@ -51,7 +53,7 @@ const SKY = [
       11: [0, 7, 3, 'Muralla', { armp: 0.5, hpp: 0.15, move: -0.15 }],
     },
     e: '1-2 1-3 2-4 3-5 4-6 5-7 6-8 7-8 1-9 9-10 10-8 8-11' },
-  { id: 'i', name: 'La Tuerca', icon: 'llave', road: ['mine', 'craft'],
+  { id: 'i', name: 'La Tuerca', icon: 'llave', road: ['mine oper', 'craft folkWork'],
     n: {
       1: [0, 0, 1, '', 'craft'], 2: [0, 1.4, 1, '', 'mine'], 3: [-1.7, 2.4, 1, '', 'mine'], 4: [1.7, 2.4, 1, '', 'craft'], 5: [-1.7, 4.3, 1, '', 'yield'], 6: [1.7, 4.3, 1, '', 'extra'], 7: [0, 5.3, 1, '', 'reach'],
       8: [-2.9, 3.35, 2, 'Minero de alma', { mine: 0.2, yield: 0.05 }], 9: [2.9, 3.35, 2, 'Taller propio', { craft: 0.25, extra: 0.03 }], 10: [0, 3.4, 2, 'Grúa', { reach: 2 }],
@@ -132,7 +134,16 @@ const FAR = [   // una cada 18 grados
   ['Duelista', 'alas', 'estrella', 'crit critx dmg', [['Ojo entrenado', { crit: 0.019 }], ['Punto exacto', { critx: 0.13 }]]],
 ];
 
-const R_A = 13.1, R_MID = 17, R_B = 21, R_FAR = 25;   // radios de los anillos
+// Las de la gente: cuelgan de las figuras de afuera que no tienen maestra. El número es de cuál cuelga
+const VEC = [
+  [2, 'Milicia', 'rueda', 'escudo', 'folkHit hp folkWork', [['Puntería compartida', { folkHit: 0.2 }], ['Relevo', { folkWork: 0.04 }], ['Todos juntos', { folkHit: 0.12, folkMood: 2 }]], ['Pueblo en armas', { folkHit: 1, folkMood: 4, dmg: -0.15 }]],
+  [5, 'La posada', 'estrella', 'casa', 'folkMood folkFood regen', [['Olla grande', { folkFood: 0.08 }], ['Puerta abierta', { folkMood: 3 }]], ['Hogar', { folkMood: 10, folkFood: 0.15, move: -0.08 }]],
+  [7, 'Sala de máquinas', 'escalera', 'fabrica', 'oper craft folkWork', [['Buen oído', { oper: 0.12 }], ['Cambio de turno', { oper: 0.08, folkWork: 0.03 }]], ['Capataz', { oper: 0.6, craft: -0.4 }]],
+  [13, 'El trueque', 'ocho', 'gente', 'pedido luck folkFood', [['Buena palabra', { pedido: 0.15 }], ['Carro lleno', { pedido: 0.1, folkFood: 0.04 }]], ['Socios', { pedido: 0.6, luck: -0.15 }]],
+  [19, 'La escuela', 'alas', 'micro', 'lab folkLearn xp', [['Pizarrón', { lab: 0.03, folkLearn: 0.08 }], ['Cuadernos', { folkLearn: 0.15 }]], ['Maestría', { lab: 0.12, folkLearn: 0.4, spd: -0.12 }]],
+];
+
+const R_A = 13.1, R_MID = 17, R_B = 21, R_FAR = 25, R_VEC = 31.4;   // radios de los anillos
 const STARS = {};    // id -> { id, x, y, size, name, fx, sky, near: [ids] }
 const REGIONS = [];  // cada figura: { name, icon, x, y, hull: [[x, y]] }
 (function buildSky() {
@@ -170,18 +181,20 @@ const REGIONS = [];  // cada figura: { name, icon, x, y, hull: [[x, y]] }
     link(line[6], 'a' + (3 + k * 6)); link(a, 'p' + k + 3); link('p' + k + 3, b);
   });
   // Las constelaciones de afuera
-  const ring = (list, letter, r, step, road, per, next) => list.forEach(([name, shape, ico, fx, big, master], j) => {
-    const sh = SHAPES[shape], at = placer(r, j * step), id = (i) => letter + (j * 20 + i).toString(36), keys = fx.split(' ');
+  const figure = ([name, shape, ico, fx, big, master], j, letter, r, deg, from, next) => {
+    const sh = SHAPES[shape], at = placer(r, deg), id = (i) => letter + (j * 20 + i).toString(36), keys = fx.split(' ');
     const sky = { name, icon: ico }; let s = 0, b = 0;
     sh.n.forEach(([x, y, notable], i) => (notable ? put(id(i), ...at(x, y), 2, big[b][1], sky, big[b++][0]) : put(id(i), ...at(x, y), 1, keys[s++ % keys.length], sky)));
     for (const l of sh.e.split(' ')) { const [p, q] = l.split('-'); link(id(+p), id(+q)); }
     region(sky, sh.n.map((_, i) => id(i)));
-    link(road + j * per, id(0));
+    link(from, id(0));
     if (next) link(id(sh.out), 'b' + j * 5);
     if (master) { put(id(19), ...at(0, 4.1), 3, master[1], sky, master[0]); link(id(sh.out), id(19)); }
-  });
+  };
+  const ring = (list, letter, r, step, road, per, next) => list.forEach((d, j) => figure(d, j, letter, r, j * step, road + j * per, next));
   ring(MID, 'm', R_MID, 30, 'a', 3, true);
   ring(FAR, 'f', R_FAR, 18, 'b', 3, false);
+  VEC.forEach(([on, ...d], j) => figure(d, j, 'v', R_VEC, on * 18, 'f' + (on * 20 + SHAPES[FAR[on][1]].out).toString(36), false));
 })();
 // Contorno que envuelve un montón de puntos
 function hullOf(pts) {
@@ -193,7 +206,7 @@ function hullOf(pts) {
 // --------------------------- Puntos y efectos ---------------------------
 
 function treeOf(p) { return p.tree || (p.tree = []); }
-const treePoints = (p) => ((p.lvl || 1) - 1) * POINTS_LEVEL + CHAPTERS.filter(chapterDone).length * POINTS_CHAPTER;
+const treePoints = (p) => ((p.lvl || 1) - 1) * POINTS_LEVEL + CHAPTERS.filter(chapterDone).length * POINTS_CHAPTER + townLevel() * TOWN_STARS;
 const treeFree = (p) => Math.max(0, treePoints(p) - treeOf(p).length);
 
 // Suma de todo lo aprendido. Se recalcula solo cuando cambia la lista (siempre se reemplaza entera)
@@ -281,7 +294,7 @@ function sizeSky() {
   drawTree();
 }
 const skyFit = () => Math.min(sky.w / 28, sky.h / 27.5);   // el centro
-const skyAll = () => Math.min(sky.w / 70, sky.h / 67);      // el mapa entero
+const skyAll = () => Math.min(sky.w / 84, sky.h / 80);      // el mapa entero
 function centerTree() { sky.x = 0; sky.y = 0; sky.z = skyFit() < 18 ? 30 : skyFit(); }   // si no entra entera, se arranca de cerca
 function zoomTree(f, cx = sky.w / 2, cy = sky.h / 2) {
   const z = Math.max(skyAll(), Math.min(90, sky.z * f));
@@ -289,10 +302,10 @@ function zoomTree(f, cx = sky.w / 2, cy = sky.h / 2) {
   sky.x += (cx - sky.w / 2) * (1 / sky.z - 1 / z); sky.y += (cy - sky.h / 2) * (1 / sky.z - 1 / z);
   sky.z = z; clampSky(); drawTree();
 }
-function clampSky() { sky.x = Math.max(-29, Math.min(29, sky.x)); sky.y = Math.max(-29, Math.min(29, sky.y)); }
+function clampSky() { sky.x = Math.max(-36, Math.min(36, sky.x)); sky.y = Math.max(-36, Math.min(36, sky.y)); }
 
 const STAR_R = [0, 0.27, 0.46, 0.62];
-const starDust = (() => { const r = mulberry32(77); return Array.from({ length: 700 }, () => [r() * 90 - 45, r() * 90 - 45, r() < 0.12 ? 2 : 1, 0.15 + r() * 0.35]); })();
+const starDust = (() => { const r = mulberry32(77); return Array.from({ length: 700 }, () => [r() * 104 - 52, r() * 104 - 52, r() < 0.12 ? 2 : 1, 0.15 + r() * 0.35]); })();
 function starShape(g, x, y, r, size) {
   g.beginPath();
   if (size < 3) g.arc(x, y, r, 0, Math.PI * 2);
@@ -312,8 +325,8 @@ function drawTree() {
   const hits = sky.hits, dim = (id) => hits && !hits.has(id);
   // Borde de la carta
   g.strokeStyle = '#26373a'; g.lineWidth = 1;
-  g.beginPath(); g.arc(X(0), Y(0), 30.4 * z, 0, Math.PI * 2); g.stroke();
-  for (let i = 0; i < 120; i++) { const a = i * Math.PI / 60, q = i % 10 ? 30.7 : 31.2; g.beginPath(); g.moveTo(X(Math.sin(a) * 30.4), Y(Math.cos(a) * 30.4)); g.lineTo(X(Math.sin(a) * q), Y(Math.cos(a) * q)); g.stroke(); }
+  g.beginPath(); g.arc(X(0), Y(0), 36.6 * z, 0, Math.PI * 2); g.stroke();
+  for (let i = 0; i < 120; i++) { const a = i * Math.PI / 60, q = i % 10 ? 36.9 : 37.4; g.beginPath(); g.moveTo(X(Math.sin(a) * 36.6), Y(Math.cos(a) * 36.6)); g.lineTo(X(Math.sin(a) * q), Y(Math.cos(a) * q)); g.stroke(); }
   // Figuras
   const lit = new Set([...own].map((id) => STARS[id].sky)), font = (px) => `700 ${px}px Punto, Overpass, system-ui, sans-serif`;
   g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -340,7 +353,7 @@ function drawTree() {
   g.setLineDash([]);
   // Nombres: de lejos, las seis ramas; más cerca, cada constelación
   const label = (t, x, y, px, on) => { g.font = font(px); g.lineJoin = 'round'; g.lineWidth = px * 0.32; g.strokeStyle = '#142022'; g.strokeText(t, x, y); g.fillStyle = on ? '#f0cf7a' : '#dfe3dc'; g.fillText(t, x, y); };
-  if (z < 14) for (const s of SKY) label(s.name, X(Math.sin(s.deg * Math.PI / 180) * 32.6), Y(-Math.cos(s.deg * Math.PI / 180) * 32.2), Math.max(11, z * 1.4), lit.has(s));
+  if (z < 14) for (const s of SKY) label(s.name, X(Math.sin(s.deg * Math.PI / 180) * 38.8), Y(-Math.cos(s.deg * Math.PI / 180) * 38.4), Math.max(11, z * 1.4), lit.has(s));
   else for (const s of REGIONS) if (seen(X(s.x), Y(s.y), 3 * z)) label(s.name, X(s.x), Y(s.low) + Math.max(14, z * 0.75), Math.max(10, Math.min(15, z * 0.5)), lit.has(s));
   // Estrellas
   for (const id in STARS) {
@@ -360,7 +373,7 @@ function drawTree() {
     if (id === sky.sel) { starShape(g, x, y, r + Math.max(4, z * 0.12), s.size); g.strokeStyle = '#ff7a4d'; g.lineWidth = 2.5; g.stroke(); }
   }
 }
-const FX_ICON = { dmg: 'espada', melee: 'espada', ranged: 'mira', spd: 'rayo', crit: 'explosion', critx: 'explosion', range: 'ojo', ammo: 'caja', hp: 'corazon', hpp: 'corazon', arm: 'escudo', armp: 'escudo', dodge: 'rapido', regen: 'brote', leech: 'gota', move: 'bota', see: 'ojo', veh: 'auto', luck: 'gema', xp: 'estrella', mine: 'pico', yield: 'pico', craft: 'llave', extra: 'mas', reach: 'mano', petDmg: 'huella', petSpd: 'huella', petXp: 'hueso', petHeal: 'corazon', w_sword: 'espada', w_hammer: 'espadas', w_pistol: 'mira', w_rifle: 'mira', w_flamer: 'gota', w_fists: 'mano', double: 'rapido', cleave: 'espiral', area: 'explosion', low: 'calavera', full: 'corazon', night: 'luna', boss: 'copa', boom: 'explosion', botDmg: 'robot', still: 'casa', block: 'escudo', thorns: 'explosion', calm: 'reloj', kill: 'corazon', fuel: 'bidon', forge: 'llave' };
+const FX_ICON = { dmg: 'espada', melee: 'espada', ranged: 'mira', spd: 'rayo', crit: 'explosion', critx: 'explosion', range: 'ojo', ammo: 'caja', hp: 'corazon', hpp: 'corazon', arm: 'escudo', armp: 'escudo', dodge: 'rapido', regen: 'brote', leech: 'gota', move: 'bota', see: 'ojo', veh: 'auto', luck: 'gema', xp: 'estrella', mine: 'pico', yield: 'pico', craft: 'llave', extra: 'mas', reach: 'mano', petDmg: 'huella', petSpd: 'huella', petXp: 'hueso', petHeal: 'corazon', w_sword: 'espada', w_hammer: 'espadas', w_pistol: 'mira', w_rifle: 'mira', w_flamer: 'gota', w_fists: 'mano', double: 'rapido', cleave: 'espiral', area: 'explosion', low: 'calavera', full: 'corazon', night: 'luna', boss: 'copa', boom: 'explosion', botDmg: 'robot', still: 'casa', block: 'escudo', thorns: 'explosion', calm: 'reloj', kill: 'corazon', fuel: 'bidon', forge: 'llave', oper: 'fabrica', folkWork: 'gente', folkMood: 'corazon', folkFood: 'manzana', folkHit: 'escudo', folkLearn: 'micro', pedido: 'regalo', lab: 'micro' };
 const starIcon = (s) => FX_ICON[Object.keys(s.fx)[0]] || 'estrella';
 
 function renderTreeCard() {
@@ -378,7 +391,7 @@ function renderTreeCard() {
   } else {
     const sum = fxHtml(treeFx(p));
     h = `<div class="tc-text"><h2>${used ? 'Lo que aprendiste' : 'Elegí tu camino'}</h2>` +
-      (used ? `<ul class="tc-sum">${sum}</ul>` : `<p>Cada nivel te da ${POINTS_LEVEL} puntos y cada capítulo de las misiones, ${POINTS_CHAPTER}. Tocá una estrella para ver qué hace: si está lejos, te marca el camino. Alejá el mapa para ver las constelaciones de afuera.</p>`) +
+      (used ? `<ul class="tc-sum">${sum}</ul>` : `<p>Cada nivel te da ${POINTS_LEVEL} puntos y cada capítulo de las misiones, ${POINTS_CHAPTER}. Cuando la aldea crece, ganás ${TOWN_STARS} más. Tocá una estrella para ver qué hace: si está lejos, te marca el camino. Alejá el mapa para ver las constelaciones de afuera.</p>`) +
       `</div><div class="tc-act">${used ? '<button type="button" data-tree="reset">Olvidar todo</button>' : ''}</div>`;
   }
   $('tree-card').innerHTML = h;

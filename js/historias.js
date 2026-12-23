@@ -34,7 +34,7 @@ const SWAPS = [[{ papa_asada: 8 }, { iron_plate: 60 }], [{ mermelada: 5 }, { cop
 
 // w: qué tan seguido; ok: si puede pasar; make: datos fijos de esta vez; opts: { t, cost, go } con go() que devuelve lo que pasó
 const STORIES = {
-  refugio: { w: 5, ok: () => S.folk.list.length < FOLK_MAX, make: () => ({ v: stranger() }), title: 'Alguien golpea la Nave',
+  refugio: { w: 5, ok: () => S.folk.list.length < folkMax(), make: () => ({ v: stranger() }), title: 'Alguien golpea la Nave',
     text: (c) => `${c.v.name} llega con heridas y sin fuerzas. ${PASTS[c.v.past][0]} Pide quedarse.`,
     opts: (c) => [
       { t: 'Que se quede', go: () => { const h = folkCache().hub; joinFolk(c.v, h.x + 1, h.y + 3.5); const v = byId(c.v.id); hurtFolk(v, 0.35); folkAll('generoso'); return `${v.name} se queda con ustedes. Necesita una cama y alguien que le cure las heridas.`; } },
@@ -195,7 +195,7 @@ function personHtml(v) {
     <section class="v-sec v-corte"><h2>Cómo es</h2>${v.traits.map((t) => `<p class="v-rasgo"><b>${TRAITS[t].name}.</b> ${TRAITS[t].desc}.</p>`).join('')}</section>
     <section class="v-sec"><h2>Ánimo: ${moodWord(v.mood).toLowerCase()}</h2>${bar(v.mood, v.mood < 0.3 ? 'bad' : '')}<ul class="v-ideas">${thoughts(v).map(([t, n]) => `<li><span>${t}</span><b class="${n < 0 ? 'bad' : 'ok'}">${n > 0 ? '+' : ''}${Math.round(n)}</b></li>`).join('')}</ul></section>
     <section class="v-sec"><h2>Necesidades y salud</h2>${need('Comida', v.food)}${need('Descanso', v.rest)}${need('Diversión', v.fun)}${need('Salud', hp)}${v.ills.map((i) => `<p class="small ${i.ok ? 'muted' : 'bad'}">${ILLS[i.k].name}${i.ok ? ', ya con cuidados' : i.k === 'golpe' || i.k === 'hambre' ? '' : ', sin atender'}</p>`).join('')}</section>
-    <section class="v-sec"><h2>Trabajo</h2><p class="muted small">Tocá para cambiar cuándo lo hace. El punto marca lo que le gusta: aprende más rápido.</p>${sorted(v).map((j) => `<div class="v-oficio"><div><b>${JOBS[j].name}${v.love[j] ? ` <i class="gusta${v.love[j] > 1 ? ' mucho' : ''}"></i>` : ''}</b><span class="small muted">${JOBS[j].desc}</span></div><span class="v-nivel">${v.skill[j]}</span><button type="button" class="small-btn p${v.prio[j]}" data-v="prio:${v.id},${j}">${PRIO[v.prio[j]]}</button></div>`).join('')}</section>` +
+    <section class="v-sec"><h2>Trabajo</h2><p class="muted small">Tocá para cambiar cuándo lo hace. El punto marca lo que le gusta: aprende más rápido.</p>${sorted(v).map((j) => `<div class="v-oficio"><div><b>${JOBS[j].name}${v.love[j] ? ` <i class="gusta${v.love[j] > 1 ? ' mucho' : ''}"></i>` : ''}</b><span class="small muted">${JOBS[j].desc}</span></div><span class="v-nivel">${v.skill[j]}</span><button type="button" class="small-btn p${v.prio[j]}" data-v="prio:${v.id},${j}">${PRIO[v.prio[j]]}</button></div>`).join('')}</section>` + kitHtml(v) +
     (ot.length ? `<section class="v-sec"><h2>Con el resto</h2>${ot.map((o) => `<button type="button" class="v-rel" data-v="who:${o.id}">${faceHtml(o)}<b>${escapeHtml(o.name)}</b><span class="small ${rel(v, o) < -0.12 ? 'bad' : ''}">${relWord(v, o)}</span></button>`).join('')}</section>` : '');
 }
 function diaryHtml() {
@@ -206,8 +206,8 @@ function diaryHtml() {
 function vidaBody() {
   const st = storyHtml(), who = vidaWho && S.folk && byId(vidaWho);
   if (who) return st + personHtml(who);
-  const tabs = [['comida', 'Comida'], ['gente', 'Gente'], ['diario', 'Diario']];
-  return st + `<div class="side-tabs v-tabs">${tabs.map(([k, n]) => `<button type="button" class="${vidaTab === k ? 'on' : ''}" data-v="tab:${k}">${n}</button>`).join('')}</div>` + (vidaTab === 'gente' ? peopleHtml() : vidaTab === 'diario' ? diaryHtml() : foodHtml());
+  const tabs = [['comida', 'Comida'], ['gente', 'Gente'], ['aldea', 'Aldea'], ['diario', 'Diario']];
+  return st + `<div class="side-tabs v-tabs">${tabs.map(([k, n]) => `<button type="button" class="${vidaTab === k ? 'on' : ''}" data-v="tab:${k}">${n}</button>`).join('')}</div>` + (vidaTab === 'gente' ? peopleHtml() : vidaTab === 'aldea' ? townHtml() : vidaTab === 'diario' ? diaryHtml() : foodHtml());
 }
 function openPerson(id) { vidaTab = 'gente'; vidaWho = id; openVida(); }
 
@@ -219,9 +219,12 @@ function peopleAct(act, v) {
   if (act === 'storyok') { storyEnd = null; return; }
   if (act === 'hire') { hire(v); return; }
   if (!folkHost()) { toast('En línea, esto lo maneja quien abrió la sala.'); return; }
+  if (act === 'order') { deliverOrder(); return; }
+  if (act === 'reorder') { newOrder(); return; }
   if (act === 'story') { storyChoose(+v); top(); return; }
   const [id, j] = v.split(','), w = byId(id);
   if (!w) return;
+  if (act === 'kit') { giveKit(w, j); return; }
   if (act === 'prio') { w.prio[j] = (w.prio[j] + 1) % PRIO.length; if (w.task && w.task.job !== j) return; if (w.task) folkDrop(w); w.wait = 1; }
   else if (act === 'heal') { if (avail('yuyo') >= 1 && untreated(w).length) { takeItem('yuyo', 1); treat(w, true); say(w, '¡Gracias!'); sfx('place'); } }
   else if (act === 'trip') { if (!w.away && health(w) >= 0.7) expedition(w); }

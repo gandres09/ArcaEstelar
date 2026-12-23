@@ -28,6 +28,8 @@ function weatherAt(i) {
 // El clima de ahora, con su intensidad k (sube y baja suave al cambiar)
 function weatherNow() {
   if (S && S.surface === 'moon') return { kind: 'clear', w: WEATHERS.clear, k: 0, next: 'clear', left: WEATHER_LEN };   // en la Luna no hay clima
+  const big = S.surp && S.surp.cur;
+  if (big && big.id === 'tormenta' && big.st === 1) return { kind: 'storm', w: WEATHERS.storm, k: Math.max(0.05, Math.min(1, big.t / 8, (100 - big.t) / 8)), next: 'clear', left: big.t };   // la gran tormenta
   const t = (S.playTime || 0) / WEATHER_LEN, i = Math.floor(t), f = t - i;
   const kind = weatherAt(i);
   const k = kind === 'clear' ? 0 : Math.max(0, Math.min(1, f / 0.12, (1 - f) / 0.12));
@@ -47,8 +49,7 @@ function strikeAt(x, y, real) {
   flashT = 0.35;
   sfx('thunder', x, y);
   // ¿Hay un pararrayos cerca (o la Nave)? Se lleva el rayo y no pasa nada
-  const rod = S.entities.find((e) => (e.type === 'lightningrod' && wdist(e.x + 0.5, e.y + 0.5, x, y) <= ROD_RADIUS + 10 * ((e.mk || 1) - 1)) ||
-    (e.type === 'hub' && wdist(e.x + 1.5, e.y + 1.5, x, y) <= SHIP_ROD));
+  const rod = S.entities.find((e) => e.type === 'lightningrod' && wdist(e.x + 0.5, e.y + 0.5, x, y) <= ROD_RADIUS + 10 * ((e.mk || 1) - 1)) || S.entities.find((e) => (e.type === 'hub' && wdist(e.x + 1.5, e.y + 1.5, x, y) <= SHIP_ROD));
   if (rod) { const s = sizeOf(rod.type) / 2; bolts[bolts.length - 1].x = rod.x + s; bolts[bolts.length - 1].y = rod.y + 0.2; rod.hitAt = S.playTime; if (real) S.rodHits = (S.rodHits || 0) + 1; return; }
   if (!real) return;
   spawnExplosion(x, y, 0.7);
