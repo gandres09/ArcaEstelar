@@ -271,33 +271,55 @@ function stopPlayerTasks() {
 
 const handRecipes = () => RECIPE_ORDER.filter((id) => RECIPES[id].machine === 'asm' && RECIPES[id].tier === 1 && hasTech(RECIPES[id].tech));
 
+// En modo clásico no hay personaje: la cola es de esta pantalla y los materiales salen de la Nave
+// recién cuando termina cada pieza (así, si se cierra el juego, no se pierde nada)
+let classicQueue = [];
+const craftQueue = () => (playerOn() ? S.player.craft : classicQueue);
+const classicReserved = (k) => (playerOn() ? 0 : classicQueue.reduce((s, c) => s + (RECIPES[c.id].in[k] || 0), 0));
+
 function canCraft(id, n = 1) {
   const r = RECIPES[id];
-  return Object.entries(r.in).every(([k, q]) => avail(k) >= q * n);
+  return Object.entries(r.in).every(([k, q]) => avail(k) - classicReserved(k) >= q * n);
 }
 
 function craft(id, n = 1) {
   let made = 0;
   for (let i = 0; i < n && canCraft(id); i++) {
-    for (const [k, q] of Object.entries(RECIPES[id].in)) takeItem(k, q);
-    S.player.craft.push({ id, t: RECIPES[id].time });
+    if (playerOn()) for (const [k, q] of Object.entries(RECIPES[id].in)) takeItem(k, q);
+    craftQueue().push({ id, t: RECIPES[id].time });
     made++;
   }
   return made;
 }
 
 function cancelCraft(i) {
-  const c = S.player.craft[i];
+  const c = craftQueue()[i];
   if (!c) return;
-  for (const [k, q] of Object.entries(RECIPES[c.id].in)) giveItem(k, q);
-  S.player.craft.splice(i, 1);
+  if (playerOn()) for (const [k, q] of Object.entries(RECIPES[c.id].in)) giveItem(k, q);
+  craftQueue().splice(i, 1);
+}
+
+function updateCraft(dt) {
+  const queue = craftQueue(), c = queue[0];
+  if (!c) return;
+  c.t -= dt;
+  if (c.t > 0) return;
+  queue.shift();
+  const r = RECIPES[c.id];
+  if (!playerOn()) {
+    if (!Object.entries(r.in).every(([k, q]) => avail(k) >= q)) return;   // se gastaron en otra cosa
+    for (const [k, q] of Object.entries(r.in)) takeItem(k, q);
+  }
+  giveItem(r.out, r.n);
+  countProduced(r.out, r.n);
+  if (!queue.length) sfx('place');
 }
 
 // --------------------------- Paso del personaje ---------------------------
 
 let revealTimer = 0;
 function updatePlayer(dt) {
-  if (!playerOn()) return;
+  if (!playerOn()) { updateCraft(dt); return; }
   const p = S.player;
   if (p.vehicle) {
     updatePet(p, dt); driveStep(dt);
@@ -397,16 +419,5 @@ function updatePlayer(dt) {
   if (p.blast && !p.moving) { const b = p.blast; p.blast = null; if (cliffAt(b.x, b.y) && inReach(b.x, b.y, CLIFF_REACH)) useCliffExplosives(b.x, b.y); }
   processQueue();
 
-  // Fabricación a mano
-  const c = p.craft[0];
-  if (c) {
-    c.t -= dt;
-    if (c.t <= 0) {
-      const r = RECIPES[c.id];
-      giveItem(r.out, r.n);
-      countProduced(r.out, r.n);
-      p.craft.shift();
-      if (!p.craft.length) sfx('place');
-    }
-  }
+  updateCraft(dt);
 }
