@@ -170,20 +170,21 @@ function playerStats(p) {
   }
   const lvlMult = 1 + 0.04 * (lvl - 1);
   const melee = !w || !!GEAR[w.b].melee;
-  const dm = Math.max(0.2, 1 + (x.dmg || 0) + dmgp + sk.dmg + (melee ? sk.melee : sk.ranged)), sp = 1 + (x.spd || 0) + spd + sk.spd;
+  const dm = Math.max(0.2, 1 + (x.dmg || 0) + dmgp + sk.dmg + (melee ? sk.melee : sk.ranged) + sk['w_' + (w ? w.b : 'fists')]), sp = Math.max(0.3, 1 + (x.spd || 0) + spd + sk.spd);
   let wpn;
   if (w) {
     const d = GEAR[w.b];
     wpn = { ...d, dmg: d.dmg * TIERS[w.t].mult * lvlMult * dm, cd: d.cd / sp, range: d.range + (melee ? 0 : sk.range), gear: w };
+    if (d.splash) wpn.splash = d.splash * (1 + sk.area);
   } else wpn = { name: 'Puños', melee: true, dmg: 4 * lvlMult * dm, cd: 0.6 / sp, range: 1.4 };
-  armor = (armor + (x.arm || 0) + sk.arm + suitArmor(p)) * Math.max(0, 1 + sk.armp);
+  armor = (armor + (x.arm || 0) + sk.arm + suitArmor(p)) * Math.max(0, 1 + sk.armp + (p.moving || p.vehicle ? 0 : sk.still));
   return {
     lvl, wpn, armor,
     reduce: armor / (armor + 50),
     maxHp: Math.round((100 + 12 * (lvl - 1) + hp + (x.hp || 0) + sk.hp) * (1 + sk.hpp)),
     leech: leech + (x.leech || 0) + sk.leech,
     move: move + (x.move || 0) + sk.move,
-    crit: sk.crit, critx: 2 + sk.critx,
+    crit: sk.noCrit ? 0 : sk.crit, critx: 2 + sk.critx,
   };
 }
 
@@ -196,7 +197,7 @@ function gainXp(n) {
     p.lvl++;
     p.hp = playerStats(p).maxHp;
     sfx('levelup');
-    toast(`⭐ ¡Subiste a <b>nivel ${p.lvl}</b>! Más vida, más daño y <b>un punto de habilidad</b>.`);
+    toast(`⭐ ¡Subiste a <b>nivel ${p.lvl}</b>! Más vida, más daño y <b>${POINTS_LEVEL} puntos de habilidad</b>.`);
     const unlocked = TIERS.findIndex((t) => t && t.lvl === p.lvl);
     if (unlocked > 0) toast(`🛡️ Ya podés usar equipo de nivel <b>${TIERS[unlocked].roman}</b> (${TIERS[unlocked].mat}).`);
   }
@@ -467,16 +468,22 @@ function hurtPlayer(dmg, from) {
   // Manejando, los golpes se los lleva el vehículo
   const veh = p.vehicle && vehicleById(p.vehicle);
   if (veh) { hurtVehicle(veh, dmg); return; }
-  if (rnd01() < treeFx(p).dodge) { spawnDamageNum(p.x, p.y - 0.6, 'Esquivado', '#efeee6'); return; }
+  const sk = treeFx(p);
+  if (!sk.noDodge && rnd01() < sk.dodge) { spawnDamageNum(p.x, p.y - 0.6, 'Esquivado', '#efeee6'); return; }
   dmg = suitAbsorb(p, dmg);   // primero el escudo de la armadura
   if (dmg <= 0) return;
   const st = playerStats(p);
-  const real = dmg * (1 - st.reduce);
+  const real = dmg * (1 - st.reduce) * (rnd01() < sk.block ? 0.5 : 1);
   p.hp -= real;
+  if (sk.thorns) { const t = targetsNear(p.x, p.y, 2.5).find((v) => v.kind !== 'p'); if (t) hitTarget(t, real * sk.thorns, true); }
   p.hurtT = 0.25;
   sfx('hurt');
   p.calmT = 0;
   spawnDamageNum(p.x, p.y - 0.6, Math.round(real), '#ff6b6b');
+  if (p.hp <= 0 && sk.last && !(S.playTime - p.lastAt < 120)) {
+    p.lastAt = S.playTime; p.hp = 1; p.safeT = 2;
+    toast('<b>Cabeza dura:</b> aguantaste un golpe mortal. Salí de ahí.');
+  }
   if (p.hp <= 0) playerDie(from);
 }
 
@@ -544,7 +551,7 @@ function playerCombat(dt) {
   p.swing = Math.max(0, (p.swing || 0) - dt);
   p.calmT = (p.calmT || 0) + dt;
   const sk = treeFx(p);
-  if (p.calmT > 6 && p.hp < st.maxHp && !hasStar(p, 'g12')) p.hp = Math.min(st.maxHp, p.hp + st.maxHp * 0.03 * (1 + sk.regen) * dt);
+  if (p.calmT > Math.max(1, 6 - sk.calm) && p.hp < st.maxHp && !sk.noRegen) p.hp = Math.min(st.maxHp, p.hp + st.maxHp * 0.03 * (1 + sk.regen) * dt);
   p.atkCd -= dt;
   if (p.atkCd > 0) return;
   let w = st.wpn;
@@ -566,7 +573,7 @@ function playerCombat(dt) {
       if (avail(w.ammo) >= 1) { takeItem(w.ammo, 1); p.mag = w.per; }
       else {
         if (!p.ammoWarn || S.playTime - p.ammoWarn > 20) { p.ammoWarn = S.playTime; toast(`Tu ${w.name.toLowerCase()} no tiene ${ITEMS[w.ammo].name.toLowerCase()}. Peleás con las manos.`); }
-        w = { name: 'Puños', melee: true, dmg: 4 * (1 + 0.04 * (p.lvl - 1)) * Math.max(0.2, 1 + sk.dmg + sk.melee), cd: 0.6 / (1 + sk.spd), range: 1.4 };
+        w = { name: 'Puños', melee: true, dmg: 4 * (1 + 0.04 * (p.lvl - 1)) * Math.max(0.2, 1 + sk.dmg + sk.melee + sk.w_fists), cd: 0.6 / Math.max(0.3, 1 + sk.spd), range: 1.4 };
         tgts = tgts.filter((t) => t.d <= w.range);
         if (!tgts.length) return;
       }
@@ -575,13 +582,20 @@ function playerCombat(dt) {
   }
   const t = tgts[0];
   p.ang = Math.atan2(wdy(t.y - p.y), wdx(t.x - p.x));
-  p.atkCd = w.cd;
+  p.atkCd = rnd01() < sk.double ? 0.08 : w.cd;   // golpe doble: el siguiente sale enseguida
   p.swing = 0.22;
   p.swingMelee = !!w.melee;
   const crit = rnd01() < st.crit;
-  const dmg = w.dmg * (0.9 + rnd01() * 0.2) * (crit ? st.critx : 1);
-  const victims = w.splash ? targetsNear(t.x, t.y, w.splash) : [t];
-  for (const v of victims) hitTarget(v, dmg, true);
+  const when = 1 + (p.hp < st.maxHp * 0.5 ? sk.low : p.hp > st.maxHp * 0.9 ? sk.full : 0) + (sk.night && darkness() > 0.4 ? sk.night : 0);
+  const dmg = w.dmg * (0.9 + rnd01() * 0.2) * (crit ? st.critx : 1) * when;
+  const victims = w.splash ? targetsNear(t.x, t.y, w.splash) : w.melee && rnd01() < sk.cleave ? tgts : [t];
+  for (const v of victims) {
+    const c = v.kind === 'c' ? v.o : null, big = v.kind === 'n' || (c && CREATURES[c.k].boss);
+    let d = dmg * (big ? 1 + sk.boss : 1);
+    if (sk.exec && c && !big && c.hp - d < c.mh * 0.15) d = Math.max(d, c.hp + 1);
+    hitTarget(v, d, true);
+    if (sk.kill && (v.o.dead || v.o._dead)) p.hp = Math.min(st.maxHp, p.hp + sk.kill);
+  }
   if (st.leech) p.hp = Math.min(st.maxHp, p.hp + dmg * st.leech);
   spawnDamageNum(t.x, t.y - 0.5, Math.round(dmg) + (crit ? '!' : ''), crit ? '#ff7a4d' : '#ffe08a');
   if (!w.melee) {
@@ -738,6 +752,8 @@ function craftCost(b, t) {
   if (sl === 'head' || sl === 'hands' || sl === 'feet') c.quitina = (c.quitina || 0) + t;
   if (sl === 'ring') c.colmillo = (c.colmillo || 0) + 2 * t;
   if (sl === 'neck') c.cristal = (c.cristal || 0) + t;
+  const off = Math.min(0.45, myFx().forge);   // nunca más de lo que se pierde al desarmar
+  if (off) for (const k in c) c[k] = Math.max(1, Math.ceil(c[k] * (1 - off)));
   return c;
 }
 function upgradeCost(g) {

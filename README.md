@@ -177,7 +177,7 @@ Además de las básicas: brazo largo, brazo de carga, horno de acero, Ensamblado
 Con personaje, el planeta tiene combate y botín:
 
 - **Ataque automático**: el personaje ataca al enemigo más cercano que esté al alcance de su arma.
-- **Árbol de habilidades** (tecla K): seis constelaciones para armar tu estilo (espada, arco, escudo, brújula, tuerca y mascota). Un punto por nivel y otro por capítulo; se puede cambiar gratis.
+- **Árbol de habilidades** (tecla K): 584 estrellas en 38 constelaciones, con buscador, para armar tu estilo: espada, manos, pistola, rifle, fuego, escudo, mascota, explorador, fabricante y sus mezclas. 3 puntos por nivel y 4 por capítulo; se puede cambiar gratis.
 - **Nivel y experiencia** (hasta 30): más vida y daño por nivel; el equipo de cada material pide un nivel mínimo.
 - **Equipo estilo RPG**: casillas de arma, cabeza, cuello, manos, pecho, pies y dos anillos; se arrastra del bolso a cada casilla (mouse o dedo).
 - **Armería**: espada, martillo, pistola, rifle, lanzallamas, traje liviano, armadura pesada, casco, guantes, botas, anillo y amuleto, en niveles I (hierro) a V (estelar). Piden materiales de la fábrica y partes de monstruos (quitina, colmillo, cristal antiguo, corazón de bestia). Se pueden mejorar (conservan los bonus) y desarmar (devuelven la mitad).

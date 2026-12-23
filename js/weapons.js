@@ -66,7 +66,9 @@ function useCombatItem(k) {
 
 // Daño en área a todo lo enemigo (y, la bomba atómica, también a lo propio)
 function blastAt(x, y, r, dmg, nuke) {
-  for (const t of targetsNear(x, y, r)) hitTarget(t, dmg * (1 - 0.5 * Math.min(1, t.d / r)), true);
+  const sk = myFx();
+  if (!nuke) r *= 1 + sk.area;
+  for (const t of targetsNear(x, y, r)) hitTarget(t, dmg * Math.max(0.2, 1 + sk.boom) * (1 - 0.5 * Math.min(1, t.d / r)), true);
   if (nuke) {
     for (const e of S.entities.slice()) {
       if (!isPlayer(e) || e.type === 'hub' || e.type === 'lander') continue;
@@ -129,7 +131,7 @@ function updateWeapons(dt) {
       const t = nearestEnemy(b.x, b.y, BOT_RANGE);
       if (t) {
         b.cd = 0.5;
-        hitTarget(t, b.dmg, true);
+        hitTarget(t, b.dmg * (1 + myFx().botDmg), true);
         b.aim = { x: t.x, y: t.y, t: 0.08 };
         shots.push({ x1: b.x, y1: b.y, x2: b.x + wdx(t.x - b.x), y2: b.y + wdy(t.y - b.y), t: 0, laser: true });
       } else b.cd = 0.3;

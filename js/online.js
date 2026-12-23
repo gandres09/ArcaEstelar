@@ -148,6 +148,7 @@ function netApply(a) {
         e.n = a.n; e.at = Date.now();
         if (a.d) e.d = a.d;
         if (a.i) e.i = a.i;
+        if (typeof a.t === 'string') e.t = a.t.slice(0, 2000);
         if (Array.isArray(a.pos) && a.pos.length === 3 && Number.isFinite(a.pos[0]) && Number.isFinite(a.pos[1])) e.pos = a.pos;
         if (Array.isArray(a.g) && a.gp >= 0 && a.gp < 10) {
           e.gn = a.gn;
@@ -696,8 +697,9 @@ function netBackupMine() {
   const pages = [];
   for (let i = 0; i < (p.gear || []).length; i += 8) pages.push(p.gear.slice(i, i + 8));
   if (!pages.length) pages.push([]);
-  netPush({ k: 'me', u, n, d: { lvl: p.lvl, xp: p.xp, equip: p.equip, tree: p.tree, pet }, gn: pages.length, gp: 0, g: pages[0] });
+  netPush({ k: 'me', u, n, d: { lvl: p.lvl, xp: p.xp, equip: p.equip, pet }, gn: pages.length, gp: 0, g: pages[0] });
   for (let i = 1; i < pages.length; i++) netPush({ k: 'me', u, n, gn: pages.length, gp: i, g: pages[i] });
+  netPush({ k: 'me', u, n, t: (p.tree || []).join() });   // el árbol, aparte: puede ser largo
   if (JSON.stringify(S.pinv || {}).length < 2000) netPush({ k: 'me', u, n, i: S.pinv || {} });
 }
 // Dónde quedó mi personaje (para volver ahí aunque entre desde otra compu o el celular)
@@ -716,7 +718,7 @@ function guestData(e) {
   if (!e || !e.d) return null;
   const gear = e.pages && e.pages.length === e.gn && e.pages.every(Array.isArray) ? e.pages.flat() : null;
   const pos = Array.isArray(e.pos) ? { x: e.pos[0], y: e.pos[1], surf: e.pos[2] || 'earth' } : {};
-  return { ...e.d, ...pos, ...(gear ? { gear } : {}), pinv: e.i || null };
+  return { ...e.d, ...pos, ...(gear ? { gear } : {}), ...(e.t ? { tree: e.t.split(',') } : {}), pinv: e.i || null };
 }
 function netGuestCopy(st) {
   const g = st && st.guests;

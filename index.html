@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="style.css?v=1798024612">
+  <link rel="stylesheet" href="style.css?v=1798025849">
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -295,6 +295,7 @@
       </div>
       <div class="sky-wrap">
         <canvas id="sky"></canvas>
+        <label class="sky-search"><input id="sky-find" type="text" placeholder="Buscar: espada, vida…" autocomplete="off" maxlength="24"><span id="sky-hits"></span></label>
         <div class="sky-zoom">
           <button type="button" data-tree="in" title="Acercar" aria-label="Acercar">+</button>
           <button type="button" data-tree="out" title="Alejar" aria-label="Alejar">−</button>
@@ -363,45 +364,45 @@
     </div>
   </div>
 
-  <script src="js/iconos.js?v=1798024612"></script>
-  <script src="js/data.js?v=1798024612"></script>
-  <script src="js/world.js?v=1798024612"></script>
-  <script src="js/edificios.js?v=1798024612"></script>
-  <script src="js/suelo.js?v=1798024612"></script>
-  <script src="js/sim.js?v=1798024612"></script>
-  <script src="js/factions.js?v=1798024612"></script>
-  <script src="js/circuits.js?v=1798024612"></script>
-  <script src="js/weather.js?v=1798024612"></script>
-  <script src="js/enemies.js?v=1798024612"></script>
-  <script src="js/trains.js?v=1798024612"></script>
-  <script src="js/robots.js?v=1798024612"></script>
-  <script src="js/fluids.js?v=1798024612"></script>
-  <script src="js/player.js?v=1798024612"></script>
-  <script src="js/online.js?v=1798024612"></script>
-  <script src="js/p2p.js?v=1798024612"></script>
-  <script src="js/cloud.js?v=1798024612"></script>
-  <script src="js/server.js?v=1798024612"></script>
-  <script src="js/pet.js?v=1798024612"></script>
-  <script src="js/habilidades.js?v=1798024612"></script>
-  <script src="js/rpg.js?v=1798024612"></script>
-  <script src="js/render.js?v=1798024612"></script>
-  <script src="js/ambiente.js?v=1798024612"></script>
-  <script src="js/vehicles.js?v=1798024612"></script>
-  <script src="js/markers.js?v=1798024612"></script>
-  <script src="js/moon.js?v=1798024612"></script>
-  <script src="js/weapons.js?v=1798024612"></script>
-  <script src="js/suit.js?v=1798024612"></script>
-  <script src="js/vulcan.js?v=1798024612"></script>
-  <script src="js/surfaces.js?v=1798024612"></script>
-  <script src="js/rpgdraw.js?v=1798024612"></script>
-  <script src="js/audio.js?v=1798024612"></script>
-  <script src="js/ui.js?v=1798024612"></script>
-  <script src="js/progress.js?v=1798024612"></script>
-  <script src="js/misiones.js?v=1798024612"></script>
-  <script src="js/guardarropa.js?v=1798024612"></script>
-  <script src="js/blueprints.js?v=1798024612"></script>
-  <script src="js/input.js?v=1798024612"></script>
-  <script src="js/dragdrop.js?v=1798024612"></script>
-  <script src="js/main.js?v=1798024612"></script>
+  <script src="js/iconos.js?v=1798025849"></script>
+  <script src="js/data.js?v=1798025849"></script>
+  <script src="js/world.js?v=1798025849"></script>
+  <script src="js/edificios.js?v=1798025849"></script>
+  <script src="js/suelo.js?v=1798025849"></script>
+  <script src="js/sim.js?v=1798025849"></script>
+  <script src="js/factions.js?v=1798025849"></script>
+  <script src="js/circuits.js?v=1798025849"></script>
+  <script src="js/weather.js?v=1798025849"></script>
+  <script src="js/enemies.js?v=1798025849"></script>
+  <script src="js/trains.js?v=1798025849"></script>
+  <script src="js/robots.js?v=1798025849"></script>
+  <script src="js/fluids.js?v=1798025849"></script>
+  <script src="js/player.js?v=1798025849"></script>
+  <script src="js/online.js?v=1798025849"></script>
+  <script src="js/p2p.js?v=1798025849"></script>
+  <script src="js/cloud.js?v=1798025849"></script>
+  <script src="js/server.js?v=1798025849"></script>
+  <script src="js/pet.js?v=1798025849"></script>
+  <script src="js/habilidades.js?v=1798025849"></script>
+  <script src="js/rpg.js?v=1798025849"></script>
+  <script src="js/render.js?v=1798025849"></script>
+  <script src="js/ambiente.js?v=1798025849"></script>
+  <script src="js/vehicles.js?v=1798025849"></script>
+  <script src="js/markers.js?v=1798025849"></script>
+  <script src="js/moon.js?v=1798025849"></script>
+  <script src="js/weapons.js?v=1798025849"></script>
+  <script src="js/suit.js?v=1798025849"></script>
+  <script src="js/vulcan.js?v=1798025849"></script>
+  <script src="js/surfaces.js?v=1798025849"></script>
+  <script src="js/rpgdraw.js?v=1798025849"></script>
+  <script src="js/audio.js?v=1798025849"></script>
+  <script src="js/ui.js?v=1798025849"></script>
+  <script src="js/progress.js?v=1798025849"></script>
+  <script src="js/misiones.js?v=1798025849"></script>
+  <script src="js/guardarropa.js?v=1798025849"></script>
+  <script src="js/blueprints.js?v=1798025849"></script>
+  <script src="js/input.js?v=1798025849"></script>
+  <script src="js/dragdrop.js?v=1798025849"></script>
+  <script src="js/main.js?v=1798025849"></script>
 </body>
 </html>

@@ -37,10 +37,12 @@ Tiene: 3 etapas con final, Luna y Vulcano, personaje con nivel y equipo, 7 espec
 **Regla:** no mencionar Factorio ni otros juegos en ningún texto (se sacaron todas las menciones a pedido del dueño).
 
 ### Últimos cambios
-- **Árbol de habilidades** (`habilidades.js`; menú, botón en Equipo o tecla K): 74 estrellas en seis constelaciones (`SKY`) y puentes (`BRIDGES`).
-  - Un punto por nivel y uno por capítulo completo (`treePoints`). Las partidas viejas reciben los que les tocan. Olvidar es gratis.
-  - Lo aprendido va en `S.player.tree` (siempre se reemplaza la lista entera). Los efectos se leen con `treeFx(p)` o `myFx()`; uno nuevo se agrega en `FX` y `FX_ICON` y se usa donde corresponda.
-  - En línea, la suerte con el botín solo cuenta para el anfitrión, que es quien lo reparte. El modo Clásico no tiene árbol.
+- **Árbol de habilidades** (`habilidades.js`; menú, botón en Equipo o tecla K): 584 estrellas. Andy lo quiere enorme, con cada estrella dando poco, para que haya muchas formas de jugar.
+  - Anillos: `SKY` (6 constelaciones del centro), camino `a`, `MID` (12), camino `b`, `FAR` (20). Para sumar una constelación alcanza con una línea en `MID` o `FAR` con una figura de `SHAPES`. No cambiar el orden: los ids guardados dependen de la posición.
+  - 3 puntos por nivel y 4 por capítulo (`treePoints`), 123 en total. Las partidas viejas reciben los que les tocan. Olvidar es gratis.
+  - Lo aprendido va en `S.player.tree` (siempre se reemplaza la lista entera). Los efectos están en `FX` (texto y cuánto da una chica) y se leen con `treeFx(p)` o `myFx()`; uno nuevo también va en `FX_ICON`.
+  - Balance medido a nivel 30: un personaje dedicado al daño pega entre 2 y 3 veces más; uno dedicado a aguantar resiste unas 5 veces más golpes y pega menos.
+  - Solo efectos del propio personaje: nada que cambie la fábrica o las torretas, porque en línea cada compu simula lo mismo. La suerte con el botín solo cuenta para el anfitrión, que es quien lo reparte. El modo Clásico no tiene árbol.
 - Cintas: lo que entra de costado se dibuja cruzando desde el borde (`_s` en `sim.js`). La lógica no cambió.
 - **Segunda vuelta de gráficos e interfaz** (Andy la pidió "mucho menos IA"):
   - `edificios.js`: edificios con techo y frente (`BUILD_ART`, `block`), cintas que doblan, personaje y mascotas de costado.
