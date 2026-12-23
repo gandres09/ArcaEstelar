@@ -32,13 +32,14 @@ function applyDetail() {
 // --------------------------- Las tres partidas ---------------------------
 // La primera usa el lugar de siempre (SAVE_KEY); las otras dos, uno propio.
 
-const SLOTS_KEY = 'arca-partidas', SLOTS_N = 3;
+const SLOTS_KEY = 'arca-partidas', SLOTS_N = 3, DESA_SLOT = 3;   // el cuarto lugar es para los desafíos
 let saveSlot = 0, slotInfo = {}, slotBusy = false;   // slotBusy: cambiando de partida, no guardar
 try { const d = JSON.parse(localStorage.getItem(SLOTS_KEY) || '{}'); saveSlot = d.on > 0 && d.on < SLOTS_N ? d.on : 0; slotInfo = d.info || {}; } catch (_) { /* sin almacenamiento */ }
+let backSlot = saveSlot;   // la partida a la que se vuelve al salir de un desafío
 const slotKey = (i = saveSlot) => (i ? SAVE_KEY + '-p' + (i + 1) : SAVE_KEY);
 function slotHas(i) { try { return !!localStorage.getItem(slotKey(i)); } catch (_) { return false; } }
 const slotEmpty = (i) => !slotHas(i) || !!(slotInfo[i] && slotInfo[i].fresh);
-const writeSlots = () => { try { localStorage.setItem(SLOTS_KEY, JSON.stringify({ on: saveSlot, info: slotInfo })); } catch (_) { /* nada */ } };
+const writeSlots = () => { try { localStorage.setItem(SLOTS_KEY, JSON.stringify({ on: saveSlot < SLOTS_N ? saveSlot : backSlot, info: slotInfo })); } catch (_) { /* nada */ } };
 
 // Ficha de la partida: lo que se lee en la lista sin tener que abrirla
 function noteSlot() {
@@ -60,6 +61,7 @@ async function leaveSlot() {
 }
 async function playSlot(i) {
   if (i === saveSlot) return true;
+  if (i === DESA_SLOT) backSlot = saveSlot;
   await leaveSlot();
   const was = saveSlot;
   saveSlot = i; slotBusy = true;
@@ -123,11 +125,13 @@ function renderTitle() {
       ? `<button type="button" class="t-slot" data-t="nueva"><b>Partida ${i + 1}</b><span>Libre. Empezar una nueva</span></button>`
       : `<div class="t-row"><button type="button" class="t-slot${i === saveSlot ? ' on' : ''}" data-t="jugar" data-i="${i}"><b>Partida ${i + 1}</b><span>${slotLine(i)}</span></button><button type="button" class="t-del" data-t="borrar" data-i="${i}" title="Borrar la partida ${i + 1}" aria-label="Borrar la partida ${i + 1}">${icon('tacho')}</button></div>`)).join('') +
       '<button type="button" data-t="volver">Volver</button>';
-  } else {
-    h = (has ? `<button type="button" class="primary t-main" data-t="seguir"><b>Continuar</b><span>${slotLine(saveSlot)}</span></button>`
+  } else if (TITLE.page === 'desafios') h = desafiosTitulo();
+  else {
+    h = (has ? `<button type="button" class="primary t-main" data-t="seguir"><b>${S.desafio ? 'Seguir el desafío' : 'Continuar'}</b><span>${S.desafio ? DESAFIOS[S.desafio.id].name : slotLine(saveSlot)}</span></button>`
       : '<button type="button" class="primary t-main" data-t="empezar"><b>Empezar</b><span>La caída de la Esperanza</span></button>') +
       (has ? '<button type="button" data-t="nueva">Nueva partida</button>' : '<button type="button" data-t="nueva">Elegir modo y mapa</button>') +
       (others ? '<button type="button" data-t="partidas">Tus partidas</button>' : '') +
+      `<button type="button" data-t="desafios">Desafíos${desaPuntos() ? `<span>${desaPuntos()} de ${Object.keys(DESAFIOS).length * 3} puntos</span>` : ''}</button>` +
       '<button type="button" data-t="amigos">Jugar con amigos</button><button type="button" data-t="opciones">Opciones</button>';
   }
   $('t-menu').innerHTML = h;
@@ -143,7 +147,9 @@ async function titleClick(ev) {
   else if (k === 'nueva') openModal('newgame');
   else if (k === 'amigos') { S.begun = 1; hideTitle(); openModal('online'); }
   else if (k === 'opciones') openModal('opciones');
-  else if (k === 'partidas' || k === 'volver') { TITLE.page = k === 'volver' ? '' : k; renderTitle(); }
+  else if (k === 'desafio') { b.disabled = true; startDesafio(b.dataset.i); }
+  else if (k === 'desa-seguir') { b.disabled = true; if (saveSlot === DESA_SLOT || (await playSlot(DESA_SLOT))) { hideTitle(); updateUI(); } else renderTitle(); }
+  else if (k === 'partidas' || k === 'desafios' || k === 'volver') { TITLE.page = k === 'volver' ? '' : k; renderTitle(); }
   else if (k === 'jugar') { b.disabled = true; if (await playSlot(i)) { S.begun = 1; hideTitle(); updateUI(); } else renderTitle(); }
   else if (k === 'borrar') {
     if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = '¿Borrar?'; return; }

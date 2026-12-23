@@ -1764,7 +1764,7 @@ function drawWorld(ctx, vx0, vy0, vx1, vy1, lod, rdt) {
     }
     drawWeapons(ctx, time);
   }
-  if (!lod) { drawSurprise(ctx, time); drawLanding(ctx); }
+  if (!lod) { drawSurprise(ctx, time); drawVoces(ctx, time); drawDesafio(ctx, time); drawLanding(ctx); }
   drawAdventure(ctx, vx0, vy0, vx1, vy1, lod, time);
   if (!lod) drawCaida(ctx, time, rdt);
   drawTrains(ctx, lod);

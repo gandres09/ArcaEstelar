@@ -161,7 +161,7 @@ function winChapter(n) {
 // --------------------------- Control ---------------------------
 
 function checkMissions() {
-  if (!S || (typeof SERVER !== 'undefined' && SERVER.on) || (typeof NET !== 'undefined' && (NET.busy || NET.loading)) || (S.surface && S.surface !== 'earth')) return;
+  if (!S || S.desafio || (typeof SERVER !== 'undefined' && SERVER.on) || (typeof NET !== 'undefined' && (NET.busy || NET.loading)) || (S.surface && S.surface !== 'earth')) return;
   if (misOwner()) {
     // Partida de antes de las misiones: lo que ya hiciste cuenta, sin avisos ni envíos atrasados
     const old = !S.mis;
@@ -251,7 +251,8 @@ let trackerHtml = '';
 function updateTracker() {
   const i = chapterIdx(), c = CHAPTERS[i];
   let h = '<h2>Misiones</h2><p class="ok">🌌 Completaste todos los capítulos.</p>';
-  if (c) {
+  if (S.desafio) h = desaTracker();
+  else if (c) {
     const left = c.missions.filter((m) => !misDone(m));
     h = `<h2>Capítulo ${i + 1}: ${c.name}</h2>` + left.slice(0, 3).map((m) => missionRow(m, true)).join('') +
       `<button type="button" class="small-btn" data-misiones="1">Ver misiones (${c.missions.length - left.length} de ${c.missions.length})</button>`;
@@ -268,7 +269,7 @@ function renderMissions(force) {
     h += `<details class="cap${n === c.missions.length ? ' done' : ''}${open ? ' on' : ''}"${open ? ' open' : ''}><summary><span class="cap-ico">${c.icon}</span><span class="grow"><b>${i + 1}. ${c.name}</b><span class="bar"><span style="width:${100 * n / c.missions.length}%"></span></span></span><span class="small muted">${n}/${c.missions.length}</span></summary>
       <p class="muted small">${c.intro}</p>${c.missions.map((m) => missionRow(m)).join('')}<p class="small cap-prize">🎁 Al completarlo: <b>${c.prize}</b></p></details>`;
   });
-  h = perksHtml() + trofeosHtml() + recuerdosHtml() + finalesHtml() + h;
+  h = perksHtml() + vocesHtml() + trofeosHtml() + recuerdosHtml() + finalesHtml() + h;
   if (!force && h === missionsHtml) return;
   // Al refrescar se respeta lo que la persona abrió o cerró
   const box = $('misiones-body'), was = force ? null : [...box.querySelectorAll('details')].map((d) => d.open);

@@ -184,7 +184,7 @@ function playerStats(p) {
     reduce: armor / (armor + 50),
     maxHp: Math.round((100 + 12 * (lvl - 1) + hp + (x.hp || 0) + sk.hp) * (1 + sk.hpp)),
     leech: leech + (x.leech || 0) + sk.leech,
-    move: move + (x.move || 0) + sk.move,
+    move: move + (x.move || 0) + sk.move + (perk('voces') ? 0.06 : 0),
     crit: sk.noCrit ? 0 : sk.crit, critx: 2 + sk.critx,
   };
 }
@@ -281,7 +281,7 @@ function heroes() {
 
 let spawnTimer = 0;
 function spawnAround(dt) {
-  if (offEarth()) return;
+  if (offEarth() || S.desafio) return;
   // Solo el anfitrión (o el que juega solo) hace aparecer cosas; a los demás les llega en la foto
   if (NET.on && NET.role !== 'host') return;
   spawnTimer += dt;
@@ -506,7 +506,8 @@ function playerDie(from) {
   p.hp = playerStats(p).maxHp;
   p.safeT = 4;
   followCam = true;
-  for (const k of S.creatures) k.angry = false;
+  for (const k of S.creatures) k.angry = !!S.desafio;
+  desaCaida();
   sfx('alarm');
   toast(`💀 Te derrotó ${escapeHtml(from || 'un bicho')}. Volviste a la nave. Quedó marcado 💀 en el mapa dónde caíste${has ? ', con tu mochila 🎒' : ''}.`);
 }

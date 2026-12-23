@@ -19,7 +19,7 @@ const KEY_GROUPS = [
   ['wall', 'gate', 'turret', 'flameturret', 'laser', 'artillery'],
 ];
 const keyOf = (type) => { const i = KEY_GROUPS.findIndex((g) => g.includes(type)); return i < 0 ? '' : i === 9 ? 0 : i + 1; };
-const MODALS = ['help', 'research', 'stats', 'win', 'menu', 'newgame', 'ach', 'online', 'planos', 'gear', 'misiones', 'ropero', 'regalo', 'arbol', 'opciones', 'vida', 'sorpresa', 'adios'];
+const MODALS = ['help', 'research', 'stats', 'win', 'menu', 'newgame', 'ach', 'online', 'planos', 'gear', 'misiones', 'ropero', 'regalo', 'arbol', 'opciones', 'vida', 'sorpresa', 'adios', 'desafio', 'voz'];
 
 // --------------------------- Íconos ---------------------------
 
@@ -549,7 +549,7 @@ function updateTopbar() {
   setText($('stage-icon'), chap ? chap.icon : STAGES[st - 1].icon);
   $('ship-mini').title = `Etapa ${st} de 3: ${STAGES[st - 1].name} (${Math.floor(frac * 100)} %). Tocá para ver las misiones.`;
   $('ship-mini-bar').style.width = (n / of * 100).toFixed(1) + '%';
-  setText($('ship-mini-pct'), chap ? `Capítulo ${ci + 1}: ${n} de ${of}` : '¡Completo!');
+  setText($('ship-mini-pct'), S.desafio ? DESAFIOS[S.desafio.id].name : chap ? `Capítulo ${ci + 1}: ${n} de ${of}` : '¡Completo!');
 }
 
 // --------------------------- Inspector ---------------------------
@@ -1437,12 +1437,15 @@ onTap($('tech-list'), '[data-tech]', (b) => {
 // --------------------------- Modales ---------------------------
 
 function openModal(id) {
+  if (S && S.desafio && id === 'misiones') id = 'desafio';
+  if (S && S.desafio && id === 'online') { toast('Los desafíos se juegan sin conexión. Volvé a tu partida para jugar con amigos.'); return; }
   closeModals();
   $(id).hidden = false;
   if (id === 'research') { researchHtml = ''; renderResearch(); }
   if (id === 'stats') { renderStats(); renderChartPicker(); renderChart(); }
   if (id === 'ach') renderAchievements();
   if (id === 'misiones') renderMissions(true);
+  if (id === 'desafio') renderDesafio();
   if (id === 'ropero') renderWardrobe();
   if (id === 'regalo') renderGift();
   if (id === 'online') netRenderModal();

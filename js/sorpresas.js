@@ -13,6 +13,7 @@ const PERKS = {
   cavador: ['Amistad con el Cavador', 'Los taladros sacan un 12 % más.'],
   garra:   ['Garra del Cavador', 'Hacés un 8 % más de daño.'],
   calculo: ['Otra voz en la Nave', 'Los laboratorios van un 8 % más rápido.'],
+  voces: ['Las siete voces', 'Caminás un 6 % más rápido.'],
   meteoro: ['Horno de meteorito', 'Los hornos funden un 12 % más rápido.'],
 };
 const perk = (k) => !!(S.perks && S.perks[k]);
@@ -195,7 +196,7 @@ function surpEnd() {
 }
 let surpT = 0;
 function tickSurprise(dt) {
-  if (simBg || offEarth() || !S.character || !S.creatures) return;
+  if (simBg || offEarth() || !S.character || !S.creatures || S.desafio) return;
   if (NET.on && NET.role !== 'host') return;
   const u = S.surp || (S.surp = { at: S.playTime + 120, done: {}, cur: null }), c = surpCur();
   if (c) { if (SURPRISES[c.id].step) SURPRISES[c.id].step(c, dt); return; }

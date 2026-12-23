@@ -296,7 +296,7 @@ function pasoRoom() {
 function tickGuide() {
   if (performance.now() - guideAt < 500) return;
   guideAt = performance.now();
-  guideStep = steadyStep(guideNow());
+  guideStep = S.desafio ? null : steadyStep(guideNow());
   guide = OPT.guia ? guideStep : null;
   const want = [];
   if (guide && guide.tool && tool !== guide.tool) {
@@ -351,7 +351,7 @@ function hudSteps() {
   const c = document.body.classList, other = hudOn.seed !== S.seed;   // otra partida: se acomoda sin animar
   for (const k in HUD_STEPS) {
     if (hudOn[k] && !other) continue;
-    const on = !playerOn() || HUD_STEPS[k]();
+    const on = !playerOn() || !!S.desafio || HUD_STEPS[k]();
     if (on && !other) { c.add('nace-' + k); setTimeout(() => c.remove('nace-' + k), 1200); }
     hudOn[k] = on; c.toggle('sin-' + k, !on);
   }
@@ -416,7 +416,7 @@ function radioSeed() {
 }
 function radioClear() { radio.queue.length = 0; radio.on = null; $('radio').hidden = true; }
 function radioCheck() {
-  if (!OPT.voz || TITLE.on || INTRO.on || !S || !playerOn() || SERVER.on || (NET.on && !netInMyWorld()) || radio.queue.length > 1) return;
+  if (!OPT.voz || S?.desafio || TITLE.on || INTRO.on || !S || !playerOn() || SERVER.on || (NET.on && !netInMyWorld()) || radio.queue.length > 1) return;
   if (!S.radio) radioSeed();
   for (const r of RADIO) {
     if (S.radio[r[0]] || !r[1]()) continue;

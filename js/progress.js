@@ -54,7 +54,7 @@ function achSeen() {
   return all;
 }
 function checkAchievements() {
-  if (!S || (typeof NET !== 'undefined' && (NET.busy || NET.loading))) return;   // cambiando de mundo: se espera
+  if (!S || S.desafio || (typeof NET !== 'undefined' && (NET.busy || NET.loading))) return;   // cambiando de mundo: se espera
   const ach = achStore();
   const seenAll = achSeen(), w = String(S.seed), seen = new Set(seenAll[w] || []);
   let changed = false;
