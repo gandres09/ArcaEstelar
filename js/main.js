@@ -372,14 +372,16 @@ async function init() {
   // Sonido
   $('vol-sfx').value = audio.settings.sfx;
   $('vol-music').value = audio.settings.music;
+  $('vol-amb').value = audio.settings.amb;
   $('mute').checked = audio.settings.muted;
   const onAudio = () => {
     audio.settings.sfx = +$('vol-sfx').value;
     audio.settings.music = +$('vol-music').value;
+    audio.settings.amb = +$('vol-amb').value;
     audio.settings.muted = $('mute').checked;
     initAudio(); applyAudioSettings(); saveAudioSettings();
   };
-  for (const id of ['vol-sfx', 'vol-music', 'mute']) $(id).addEventListener('input', onAudio);
+  for (const id of ['vol-sfx', 'vol-music', 'vol-amb', 'mute']) $(id).addEventListener('input', onAudio);
   $('vol-sfx').addEventListener('change', () => sfx('place'));
   buildMapOptsUI();
   $('btn-new-go').addEventListener('click', () => {

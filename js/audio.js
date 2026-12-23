@@ -1,21 +1,21 @@
 'use strict';
 // =====================================================================
 //  Sonido: efectos, ambiente y música generados con Web Audio (sin archivos)
-//  - Efectos: con paneo y distancia según dónde pasan en la pantalla.
-//  - Ambiente: viento, pájaros de día, grillos de noche, lluvia y zumbido de máquinas.
-//  - Música: un secuenciador que cambia según la partida (día, noche, combate,
-//    Luna, Vulcano) y suma instrumentos a medida que avanzan las eras.
+//  Acá están la mesa de mezcla y los efectos (con paneo y distancia según
+//  dónde pasan en la pantalla). La música va en musica.js y los sonidos de
+//  cada lugar, en entorno.js.
 // =====================================================================
 
 const AUDIO_KEY = 'mini-fabrica-audio';
 const audio = {
   ctx: null, master: null, sfxGain: null, musicGain: null, ambGain: null, reverb: null, humGain: null, noise: null,
-  settings: { sfx: 0.6, music: 0.35, muted: false },
-  last: {}, out: null, amb: {}, nextBird: 0,
-  seq: { step: 0, next: 0, mood: 'dia', bar: 0, motif: null },
+  duck: null, tone: null, sfxTone: null,
+  settings: { sfx: 0.6, music: 0.35, amb: null, muted: false },
+  last: {}, out: null, amb: {},
 };
 
 try { Object.assign(audio.settings, JSON.parse(localStorage.getItem(AUDIO_KEY) || '{}')); } catch (_) { /* sin almacenamiento */ }
+if (audio.settings.amb === null) audio.settings.amb = audio.settings.sfx;   // antes iba junto con los efectos
 
 function saveAudioSettings() {
   try { localStorage.setItem(AUDIO_KEY, JSON.stringify(audio.settings)); } catch (_) { /* sin almacenamiento */ }
@@ -28,9 +28,12 @@ function buildAudioGraph(c) {
   // Compresor suave: cuando suenan muchas cosas juntas no satura
   const comp = c.createDynamicsCompressor();
   comp.threshold.value = -16; comp.knee.value = 18; comp.ratio.value = 5; comp.attack.value = 0.004; comp.release.value = 0.2;
-  audio.master.connect(comp); comp.connect(c.destination);
+  // Dos filtros para tapar el sonido: uno para todo (poca vida) y otro para los efectos (el casco en la Luna)
+  const filter = () => { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 20000; f.Q.value = 0.3; return f; };
+  audio.tone = filter(); audio.sfxTone = filter();
+  audio.master.connect(audio.tone); audio.tone.connect(comp); comp.connect(c.destination);
   audio.sfxGain = c.createGain(); audio.musicGain = c.createGain(); audio.ambGain = c.createGain();
-  audio.sfxGain.connect(audio.master); audio.musicGain.connect(audio.master); audio.ambGain.connect(audio.sfxGain);
+  audio.sfxGain.connect(audio.sfxTone); audio.sfxTone.connect(audio.master); audio.musicGain.connect(audio.master); audio.ambGain.connect(audio.master);
 
   const buf = audio.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
   const d = buf.getChannelData(0);
@@ -63,7 +66,7 @@ function buildAudioGraph(c) {
   const og = c.createGain(); og.gain.value = 0; o.connect(og); og.connect(audio.ambGain); o.start();
   audio.amb.motor = { g: og, o };
 
-  audio.seq.next = c.currentTime + 0.4;
+  buildMusic(c); buildPlace(c);
   audio.out = audio.sfxGain;
   applyAudioSettings();
 }
@@ -87,7 +90,8 @@ function applyAudioSettings() {
   const s = audio.settings;
   audio.master.gain.value = s.muted ? 0 : 1;
   audio.sfxGain.gain.value = s.sfx;
-  audio.musicGain.gain.value = s.music * 2;
+  audio.musicGain.gain.value = s.music * 1.6;
+  audio.ambGain.gain.value = s.amb * 2.5;
 }
 
 // --------------------------- Efectos ---------------------------
@@ -135,8 +139,9 @@ const SFX = {
   step:     { gap: 0.2,  play: () => noise(0.05, { vol: 0.03, freq: 480 * vary(0.25), q: 0.8 }) },
   error:    { gap: 0.2,  play: () => { tone(196, 0.12, { type: 'triangle', vol: 0.12 }); tone(147, 0.18, { type: 'triangle', vol: 0.12, at: 0.09 }); } },
   research: { gap: 0.5,  play: () => chime([523, 659, 784, 1046], 0.09, 0.6, 0.085) },
-  mission:  { gap: 0.4,  play: () => chime([659, 988], 0.11, 0.5, 0.09) },
-  chapter:  { gap: 1,    play: () => { chime([392, 523, 659, 784, 1046], 0.13, 1.1, 0.085); [262, 330, 392].forEach((f) => tone(f, 1.8, { type: 'triangle', vol: 0.05, at: 0.65, attack: 0.1 })); } },
+  mission:  { gap: 0.4,  play: () => chime([392, 523, 587], 0.12, 0.6, 0.085) },
+  // Los festejos usan el comienzo del tema de musica.js
+  chapter:  { gap: 1,    play: () => { [[392, 0, 0.5], [523, 0.22, 0.8], [587, 0.62, 0.5], [659, 0.84, 1.9]].forEach(([f, at, d]) => { tone(f, d, { type: 'triangle', vol: 0.12, at }); tone(f * 2, d * 0.7, { vol: 0.04, at }); tone(f / 2, d, { type: 'triangle', vol: 0.05, at }); }); [262, 330, 392].forEach((f) => tone(f, 2.4, { type: 'triangle', vol: 0.05, at: 0.84, attack: 0.08 })); noise(1.4, { vol: 0.03, freq: 5200, q: 0.5, at: 0.84 }); } },
   levelup:  { gap: 0.5,  play: () => { chime([440, 554, 659, 880], 0.07, 0.5, 0.08); noise(0.5, { vol: 0.03, freq: 5000, slide: 1.6 }); } },
   alarm:    { gap: 4,    play: () => { for (let i = 0; i < 3; i++) { tone(622, 0.2, { type: 'triangle', vol: 0.12, at: i * 0.42 }); tone(466, 0.22, { type: 'triangle', vol: 0.12, at: i * 0.42 + 0.2 }); } } },
   shot:     { gap: 0.06, play: () => { const v = vary(0.1); noise(0.07, { vol: 0.13, freq: 2300 * v, q: 0.6, slide: 0.3 }); tone(210 * v, 0.06, { type: 'triangle', vol: 0.1, slide: 0.4 }); } },
@@ -160,7 +165,7 @@ const SFX = {
   pasoagua: { gap: 0.2,  play: () => noise(0.1, { vol: 0.04, freq: 900 * vary(0.25), q: 0.9, slide: 1.7 }) },
   splat:    { gap: 0.05, play: () => { noise(0.13, { vol: 0.1, freq: 480 * vary(0.2), q: 2, slide: 0.5 }); } },
   launch:   { gap: 5,    play: () => { noise(8, { vol: 0.4, freq: 90, type: 'lowpass', slide: 6 }); tone(42, 7, { type: 'sawtooth', vol: 0.07, slide: 3.5 }); } },
-  win:      { gap: 2,    play: () => { chime([392, 523, 659, 784, 1046, 1318], 0.14, 1.1, 0.08); [262, 330, 392, 523].forEach((f) => tone(f, 3, { type: 'triangle', vol: 0.05, at: 0.9, attack: 0.2 })); } },
+  win:      { gap: 2,    play: () => { [[392, 0, 0.5], [523, 0.24, 0.9], [587, 0.7, 0.5], [659, 0.94, 0.7], [587, 1.3, 0.4], [784, 1.54, 2.6]].forEach(([f, at, d]) => { tone(f, d, { type: 'triangle', vol: 0.11, at }); tone(f * 2, d * 0.7, { vol: 0.04, at }); }); [[262, 330, 392, 0.94], [262, 392, 523, 1.54]].forEach(([a, b, d, at]) => [a, b, d].forEach((f) => tone(f, 2.8, { type: 'triangle', vol: 0.045, at, attack: 0.1 }))); noise(2, { vol: 0.03, freq: 5200, q: 0.5, at: 1.54 }); } },
 };
 
 function sfx(name, x, y) {
@@ -170,13 +175,14 @@ function sfx(name, x, y) {
   const now = audio.ctx.currentTime;
   if (now - (audio.last[name] || 0) < s.gap) return;
   audio.out = audio.sfxGain;
+  let near = 1;
   // Sonidos del mundo: más bajos cuanto más lejos, y del lado de la pantalla donde pasan
   if (x !== undefined) {
     const k = TILE * view.zoom, dx = wdx(x - view.x / TILE) * k, dy = wdy(y - view.y / TILE) * k, R = Math.max(cw, ch);
     const d = Math.hypot(dx, dy) / R;
     if (d > 1) return;
     const g = audio.ctx.createGain();
-    g.gain.value = Math.pow(1 - d, 1.4) * Math.min(1, 0.45 + view.zoom * 0.55);
+    g.gain.value = near = Math.pow(1 - d, 1.4) * Math.min(1, 0.45 + view.zoom * 0.55);
     if (audio.ctx.createStereoPanner) {
       const p = audio.ctx.createStereoPanner(); p.pan.value = Math.max(-0.8, Math.min(0.8, dx / (cw / 2) * 0.8));
       g.connect(p); p.connect(audio.sfxGain);
@@ -184,151 +190,15 @@ function sfx(name, x, y) {
     audio.out = g;
   }
   audio.last[name] = now;
+  duckMusic(name, near);
   s.play();
   audio.out = audio.sfxGain;
 }
 
-// --------------------------- Música ---------------------------
-
-const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
-
-// Cada ánimo: velocidad, acordes (uno por compás), escala de la melodía y qué tan brillante suena
-const MOODS = {
-  dia:     { bpm: 76, chords: [[57, 60, 64, 67], [53, 57, 60, 64], [48, 55, 60, 64], [55, 59, 62, 67]], scale: [69, 72, 74, 76, 79, 81], cut: 1500, arp: 0.8, lead: 0.75 },
-  noche:   { bpm: 62, chords: [[45, 52, 57, 60], [41, 48, 53, 60], [50, 53, 57, 60], [40, 47, 55, 59]], scale: [64, 67, 69, 72, 76], cut: 750, arp: 0.3, lead: 0.4 },
-  combate: { bpm: 112, chords: [[45, 52, 57, 60], [45, 52, 58, 62], [41, 48, 53, 57], [40, 47, 52, 56]], scale: [69, 70, 72, 76, 77], cut: 1800, arp: 1, lead: 0.25, drums: 1 },
-  luna:    { bpm: 54, chords: [[48, 55, 62, 66], [50, 57, 62, 66], [47, 54, 62, 67], [48, 55, 64, 66]], scale: [71, 74, 76, 78, 81, 83], cut: 1100, arp: 0.2, lead: 0.45 },
-  vulcano: { bpm: 70, chords: [[40, 47, 52, 55], [41, 48, 53, 57], [40, 47, 52, 59], [38, 45, 53, 57]], scale: [64, 65, 67, 71, 72], cut: 700, arp: 0.5, lead: 0.3, drums: 0.4 },
-};
-
-function musicMood() {
-  if (!S) return 'dia';
-  const inFight = (lastAttack && S.playTime - lastAttack.t < 12) || (playerOn() && S.player.calmT !== undefined && S.player.calmT < 5 && S.player.hp < playerStats(S.player).maxHp);
-  if (inFight) return 'combate';
-  if (S.surface === 'moon') return 'luna';
-  if (S.surface === 'vulcan') return 'vulcano';
-  return darkness() > 0.4 ? 'noche' : 'dia';
-}
-
-// Un instrumento simple: oscilador → filtro → volumen, con algo de eco
-function synth(t, freq, dur, { type = 'triangle', vol = 0.05, attack = 0.02, cut = 1500, wet = 0.4, pan = 0 } = {}) {
-  const c = audio.ctx, o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain();
-  o.type = type; o.frequency.value = freq; o.detune.value = (Math.random() - 0.5) * 8;
-  f.type = 'lowpass'; f.frequency.value = cut;
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(vol, t + attack);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(f); f.connect(g);
-  let end = g;
-  if (pan && c.createStereoPanner) { end = c.createStereoPanner(); end.pan.value = pan; g.connect(end); }
-  end.connect(audio.musicGain);
-  if (wet) { const w = c.createGain(); w.gain.value = wet; end.connect(w); w.connect(audio.reverb); }
-  o.start(t); o.stop(t + dur + 0.05);
-}
-function drum(t, kind, vol) {
-  const c = audio.ctx, g = c.createGain();
-  if (kind === 'kick') {
-    const o = c.createOscillator(); o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.14);
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
-    o.connect(g); g.connect(audio.musicGain); o.start(t); o.stop(t + 0.3);
-    return;
-  }
-  const s = c.createBufferSource(), f = c.createBiquadFilter(), len = kind === 'hat' ? 0.05 : 0.16;
-  s.buffer = audio.noise; f.type = kind === 'hat' ? 'highpass' : 'bandpass'; f.frequency.value = kind === 'hat' ? 6500 : 1700;
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-  s.connect(f); f.connect(g); g.connect(audio.musicGain); s.start(t, Math.random()); s.stop(t + len + 0.05);
-}
-
-// Una melodía corta de dos compases que se repite con variaciones: por eso suena a canción y no a azar
-function newMotif(m) {
-  const out = [];
-  let i = Math.floor(Math.random() * m.scale.length);
-  for (let s = 0; s < 32; s += 2) {
-    if (Math.random() > (s % 8 === 0 ? 0.75 : 0.3)) continue;
-    i = Math.max(0, Math.min(m.scale.length - 1, i + [-2, -1, -1, 0, 1, 1, 2][Math.floor(Math.random() * 7)]));
-    out.push([s, i, s % 8 === 0 ? 4 : 2]);
-  }
-  return out;
-}
-
-// Programa un paso (una semicorchea) de música
-function musicStep(t, era) {
-  const q = audio.seq;
-  const s16 = q.step % 16;
-  // El ánimo cambia al empezar un compás (el combate, enseguida)
-  if (s16 === 0) {
-    const mood = musicMood();
-    if (mood !== q.mood) { q.mood = mood; q.bar = 0; q.motif = null; }
-    if (!q.motif || q.bar % 16 === 0) q.motif = newMotif(MOODS[q.mood]);
-  }
-  const m = MOODS[q.mood], beat = 60 / m.bpm, sd = beat / 4;
-  const chord = m.chords[q.bar % 4], rest = q.bar % 16 >= 12 && q.mood !== 'combate';   // cada tanto respira
-  if (s16 === 0) chord.forEach((n, i) => synth(t, midi(n), beat * 4.6, { vol: 0.036, attack: beat * 1.1, cut: m.cut * 0.7, wet: 0.5, pan: (i - 1.5) * 0.35 }));
-  // Bajo: aparece con la era eléctrica (o en combate)
-  if ((era >= 1 || m.drums) && (s16 === 0 || s16 === 10 || (m.drums === 1 && s16 % 2 === 0)))
-    synth(t, midi(chord[0] - 12), m.drums === 1 ? sd * 1.8 : beat * 1.3, { type: 'triangle', vol: s16 === 0 ? 0.13 : 0.085, cut: 420, wet: 0, attack: 0.015 });
-  // Arpegio
-  if (!rest && s16 % 2 === 0 && (era >= 1 || s16 % 4 === 0) && Math.random() < m.arp) {
-    const n = chord[[0, 2, 1, 3, 2, 1, 3, 2][s16 / 2]] + 12;
-    synth(t, midi(n), sd * 3.5, { type: 'triangle', vol: 0.03, cut: m.cut * 1.4, attack: 0.006, pan: s16 % 4 ? 0.35 : -0.35 });
-  }
-  // Melodía: suena dos compases y descansa dos; de vez en cuando sube una octava
-  const pos = (q.bar % 2) * 16 + s16;
-  if (q.bar % 8 >= 2 && q.bar % 4 < 2 && !rest) for (const [at, i, len] of q.motif) {
-    if (at !== pos || Math.random() > m.lead + 0.2) continue;
-    const f = midi(m.scale[i] + (q.bar % 8 >= 4 && Math.random() < 0.3 ? 12 : 0));
-    synth(t, f, sd * len * 2.4, { type: 'sine', vol: 0.062, attack: 0.012, cut: 4000, wet: 0.7 });
-    synth(t, f * 2, sd * len, { type: 'sine', vol: 0.012, attack: 0.006, cut: 6000, wet: 0.7 });
-  }
-  // Percusión: suave desde la era química, fuerte en combate
-  const dr = m.drums || (era >= 2 && q.mood === 'dia' && !rest ? 0.35 : 0);
-  if (dr) {
-    if (s16 % 8 === 0 || (dr === 1 && s16 === 10)) drum(t, 'kick', 0.26 * dr);
-    if (s16 % 8 === 4) drum(t, 'snare', 0.09 * dr);
-    if (s16 % 2 === 0) drum(t, 'hat', (s16 % 4 ? 0.035 : 0.02) * dr);
-  }
-  q.step++;
-  if (q.step % 16 === 0) q.bar++;
-  return sd;
-}
-
-// --------------------------- Ambiente ---------------------------
-
-function bird(t) {
-  const c = audio.ctx, base = 2300 + Math.random() * 1500, n = 2 + Math.floor(Math.random() * 4), pan = Math.random() * 1.6 - 0.8;
-  for (let i = 0; i < n; i++) {
-    const o = c.createOscillator(), g = c.createGain(), at = t + i * (0.11 + Math.random() * 0.05);
-    o.frequency.setValueAtTime(base * vary(0.1), at); o.frequency.exponentialRampToValueAtTime(base * (1.15 + Math.random() * 0.3), at + 0.07);
-    g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.018, at + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.09);
-    o.connect(g);
-    if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(audio.ambGain); } else g.connect(audio.ambGain);
-    o.start(at); o.stop(at + 0.12);
-  }
-}
-function cricket(t) {
-  const c = audio.ctx, o = c.createOscillator(), g = c.createGain(), f = 4100 + Math.random() * 500;
-  o.frequency.value = f; g.gain.setValueAtTime(0, t);
-  for (let i = 0; i < 6; i++) { g.gain.setValueAtTime(0.008, t + i * 0.045); g.gain.setValueAtTime(0, t + i * 0.045 + 0.022); }
-  o.connect(g); g.connect(audio.ambGain); o.start(t); o.stop(t + 0.32);
-}
-
+// Lo llama cada cuadro, después de dibujar
 function updateAudio(activeMachines) {
   if (!audio.ctx || audio.ctx.state !== 'running' || !S) return;
-  const c = audio.ctx, t = c.currentTime, soft = (p, v, k = 0.6) => p.setTargetAtTime(v, t, k);
-  const earth = !S.surface || S.surface === 'earth', w = weatherNow(), wet = w.kind === 'rain' || w.kind === 'storm' ? w.k : 0, dark = darkness();
-  const near = Math.min(1, view.zoom);
-  soft(audio.amb.hum.g.gain, Math.min(0.16, activeMachines * 0.005) * near);
-  soft(audio.amb.motor.g.gain, Math.min(0.03, activeMachines * 0.0008) * near);
-  const gust = 0.5 + 0.5 * Math.sin(t * 0.23) * Math.sin(t * 0.071 + 1);
-  soft(audio.amb.wind.g.gain, S.surface === 'moon' ? 0 : (0.012 + 0.022 * gust + (w.kind === 'storm' ? 0.05 * w.k : 0)) * (S.surface === 'vulcan' ? 1.8 : 1), 1);
-  soft(audio.amb.wind.f.frequency, 300 + 350 * gust, 1);
-  soft(audio.amb.rain.g.gain, earth ? wet * (w.kind === 'storm' ? 0.075 : 0.05) : 0, 0.8);
-  if (earth && t > audio.nextBird && wet < 0.3) {
-    if (dark < 0.2) { bird(t + 0.02); audio.nextBird = t + 3 + Math.random() * 9; } else { cricket(t + 0.02); audio.nextBird = t + 0.6 + Math.random() * 1.6; }
-  }
-  // Música: se programa un poquito por adelantado
-  const q = audio.seq;
-  if (audio.settings.music <= 0) { q.next = t + 0.1; return; }
-  if (q.next < t - 0.3) q.next = t + 0.05;   // volvió de una pausa: no se amontonan las notas
-  while (q.next < t + 0.25) q.next += musicStep(q.next, eraIndex());
+  const t = audio.ctx.currentTime;
+  updatePlace(t, activeMachines);
+  updateMusic(t, activeMachines);
 }
