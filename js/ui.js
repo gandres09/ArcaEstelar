@@ -1033,8 +1033,11 @@ function updateInspector() {
   if (ae && $('inspector').contains(ae) && (ae.tagName === 'SELECT' || ae.tagName === 'INPUT')) return;
   const h = inspectorContent(inspected);
   if (h !== inspectorHtml) {
+    // Al refrescar, las listas que la persona abrió siguen abiertas (al abrir otro panel, no)
+    const box = $('inspector'), open = inspectorHtml ? [...box.querySelectorAll('details[open] > summary')].map((x) => x.textContent) : [];
     inspectorHtml = h;
-    $('inspector').innerHTML = h;
+    box.innerHTML = h;
+    if (open.length) box.querySelectorAll('details > summary').forEach((x) => { if (open.includes(x.textContent)) x.parentElement.open = true; });
   }
 }
 
@@ -1253,7 +1256,17 @@ $('inspector').addEventListener('change', (ev) => {
   updateInspector();
 });
 
-onTap($('inspector'), '[data-act]', (b) => inspectorAct(b.dataset.act, b.dataset.v));
+// Las listas desplegables también se abren al levantar el dedo: el clic del navegador se
+// perdía porque el panel se redibuja a cada rato. Ese clic, si llega, se ignora.
+let foldAt = -1e9;
+onTap($('inspector'), '[data-act], summary', (b) => {
+  if (b.tagName !== 'SUMMARY') { inspectorAct(b.dataset.act, b.dataset.v); return; }
+  const d = b.parentElement;
+  d.open = !d.open;
+  foldAt = performance.now();
+  if (d.open) d.scrollIntoView({ block: 'nearest' });
+});
+$('inspector').addEventListener('click', (ev) => { if (ev.target.closest('summary') && performance.now() - foldAt < 700) ev.preventDefault(); });
 function inspectorAct(act, v) {
   const e = inspected;
   if (!e) return;
