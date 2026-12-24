@@ -37,6 +37,7 @@ Tiene: 3 etapas con dos finales, Luna y Vulcano, personaje con nivel y equipo, 7
 **Regla:** no mencionar Factorio ni otros juegos en ningún texto (se sacaron todas las menciones a pedido del dueño).
 
 ### Últimos cambios
+- **Listas desplegables de los paneles** (`updateInspector`): el panel se redibuja a cada rato mientras la máquina trabaja; las listas abiertas (`<details>`) se conservan y se abren al levantar el dedo, no con el clic del navegador.
 - **A otro nivel, tanda 5: ganas de volver** (`desafios.js`, `voces.js`):
   - Seis desafíos (`DESAFIOS`), desde el título. Siempre el mismo mapa y equipo; se juegan en un cuarto lugar de guardado (`DESA_SLOT`) y no tocan las tres partidas (`backSlot` es a la que se vuelve). `S.desafio` apaga misiones, guía, voz de la Nave, sorpresas, aldea, logros, bichos sueltos y en línea. Las marcas quedan en el dispositivo (`arca-desafios`); los puntos dan trajes y una nave (`des:<n>` en el guardarropa). Los tiempos de medalla salen de simulaciones y de cuentas: ajustarlos con marcas de gente real.
   - Siete piedras que cantan (`VOCES`, `S.voces`), desde el capítulo 2 y también en partidas viejas. Se ubican de a una (`vozPlace`), no se marcan en el mapa y cada una despierta distinto. Se escuchan a menos de 30 casillas y el arco muestra el rumbo a quien juega en silencio. Las siete juntas dan una escena, el hallazgo `voces` y un traje. En una sala las despierta quien la abrió.
