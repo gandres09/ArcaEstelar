@@ -36,8 +36,8 @@ function operStep(v, t) {
 function operHtml(e) {
   if (!folkOn() || !S.folk.list.length || !OPER_KINDS.has(kindOf(e.type)) || BUILDINGS[e.type].cook || BUILDINGS[e.type].farm) return '';
   const on = e.operT > S.playTime;
-  return `<div class="row"><span>${on ? `La atiende ${escapeHtml(e._who || 'alguien')}` : 'Nadie la atiende'}</span><span class="${on ? 'ok' : 'muted'}">${on ? `+${Math.round(e.oper * 100)} % de velocidad` : ''}</span></div>
-    <div class="actions"><button type="button" data-act="post" class="${e.post ? 'primary' : ''}">${e.post ? 'Tiene prioridad' : 'Que la atiendan primero'}</button></div>`;
+  return `<div class="row"><span>${on ? (folkAtWork(e).length ? 'Atendida' : `La atiende ${escapeHtml(e._who || 'alguien')}`) : 'Nadie la atiende todavía'}</span><span class="${on ? 'ok' : 'muted'}">${on ? `+${Math.round(e.oper * 100)} % de velocidad` : ''}</span></div>
+    <div class="actions"><button type="button" data-act="post" class="${e.post ? 'primary' : ''}">${e.post ? 'Tiene prioridad' : 'Que la atiendan primero'}</button>${on ? '' : '<button type="button" data-act="gente">Elegir quién</button>'}</div>`;
 }
 
 // --------------------------- Equipo para cada persona ---------------------------
