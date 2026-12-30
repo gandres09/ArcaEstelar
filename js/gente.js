@@ -341,7 +341,8 @@ function folkLife(v, dt, hub) {
   if (v._talk > 0) { v._talk -= dt; v.moving = false; return; }
   if (v.crisis) { folkCrisis(v, dt, hub); return; }
   const hp = health(v), sick = hp < (v.in ? 0.62 : 0.45);
-  const sleep = v.rest < 0.08 || (nightFor(v) && v.rest < 0.97) || (v.in && v.rest < 0.6);
+  // Quien ya está en la cama no se levanta hasta que termina su noche, aunque haya descansado del todo
+  const sleep = v.rest < 0.08 || (nightFor(v) && (v.in || v.rest < 0.97)) || (v.in && v.rest < 0.6);
   if (sick || (sleep && !v.carry)) { if (v.task) folkDrop(v); folkRest(v, dt, hub, sick); return; }
   folkWake(v);
   if (!v.task && !v.carry && (v.fun < 0.12 || v._fun || (eveningNow() && v.fun < 0.95))) { v._fun = v.fun < 0.8 && (v._fun || v.fun < 0.12); folkLeisure(v, dt, hub); return; }

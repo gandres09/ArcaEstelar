@@ -37,6 +37,7 @@ Tiene: 3 etapas con dos finales, Luna y Vulcano, personaje con nivel y equipo, 7
 **Regla:** no mencionar Factorio ni otros juegos en ningún texto (se sacaron todas las menciones a pedido del dueño).
 
 ### Últimos cambios
+- **Gente que se levantaba y se acostaba sin parar** (arreglado, `folkLife` en `gente.js`): de noche, al llegar al 97 % de descanso se levantaban y al instante volvían a tener sueño. Ahora quien ya está en la cama sigue hasta que termina su noche. Todo lo que cambia de estado según un número necesita un margen distinto para entrar y para salir.
 - **Árbol de habilidades vacío** (arreglado): `planeta.js` tenía otra función `drawTree` (la de los árboles del bosque) y, como todos los scripts comparten variables globales, tapaba a la del árbol de habilidades, que ahora es `drawSkills`. Antes de sumar una función global, buscar que el nombre no exista en otro archivo de `js/`.
 - **Listas desplegables de los paneles** (`updateInspector`): el panel se redibuja a cada rato mientras la máquina trabaja; las listas abiertas (`<details>`) se conservan y se abren al levantar el dedo, no con el clic del navegador.
 - **A otro nivel, tanda 5: ganas de volver** (`desafios.js`, `voces.js`):
