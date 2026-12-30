@@ -266,7 +266,7 @@ function forgetStar(id) {
 function skillsChanged() {
   const p = S.player, max = playerStats(p).maxHp;
   if (p.hp > max) p.hp = max;
-  renderTreeCard(); drawTree(); updateUI();
+  renderTreeCard(); drawSkills(); updateUI();
 }
 
 // --------------------------- Pantalla ---------------------------
@@ -291,7 +291,7 @@ function sizeSky() {
   c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr);
   sky.dpr = dpr;
   if (!sky.ready) { sky.ready = true; centerTree(); }
-  drawTree();
+  drawSkills();
 }
 const skyFit = () => Math.min(sky.w / 28, sky.h / 27.5);   // el centro
 const skyAll = () => Math.min(sky.w / 84, sky.h / 80);      // el mapa entero
@@ -300,7 +300,7 @@ function zoomTree(f, cx = sky.w / 2, cy = sky.h / 2) {
   const z = Math.max(skyAll(), Math.min(90, sky.z * f));
   // El punto bajo el dedo no se mueve
   sky.x += (cx - sky.w / 2) * (1 / sky.z - 1 / z); sky.y += (cy - sky.h / 2) * (1 / sky.z - 1 / z);
-  sky.z = z; clampSky(); drawTree();
+  sky.z = z; clampSky(); drawSkills();
 }
 function clampSky() { sky.x = Math.max(-36, Math.min(36, sky.x)); sky.y = Math.max(-36, Math.min(36, sky.y)); }
 
@@ -313,7 +313,7 @@ function starShape(g, x, y, r, size) {
   g.closePath();
 }
 
-function drawTree() {
+function drawSkills() {
   const c = $('sky'), g = c.getContext('2d'), p = S.player, z = sky.z;
   if (!sky.w || !p) return;
   const X = (x) => (x - sky.x) * z + sky.w / 2, Y = (y) => (y - sky.y) * z + sky.h / 2;
@@ -403,7 +403,7 @@ function findStars(q) {
   q = plain(q.trim());
   sky.hits = q.length < 2 ? null : new Set(Object.values(STARS).filter((s) => plain([s.name, s.sky ? s.sky.name : '', ...Object.keys(s.fx).map((k) => FX[k][0])].join(' ')).includes(q)).map((s) => s.id));
   $('sky-hits').textContent = sky.hits ? sky.hits.size : '';
-  drawTree();
+  drawSkills();
 }
 
 function pickStar(px, py) {
@@ -414,7 +414,7 @@ function pickStar(px, py) {
   }
   sky.sel = best === 'o' ? null : best;
   sky.path = sky.sel ? treePath(S.player, sky.sel) : [];
-  renderTreeCard(); drawTree();
+  renderTreeCard(); drawSkills();
 }
 
 function setupTree() {
@@ -441,7 +441,7 @@ function setupTree() {
     sky.ptr.set(ev.pointerId, now);
     if (sky.moved < 6) return;
     sky.x -= (now.x - old.x) / sky.z; sky.y -= (now.y - old.y) / sky.z;
-    clampSky(); drawTree();
+    clampSky(); drawSkills();
   });
   const up = (ev) => {
     if (!sky.ptr.delete(ev.pointerId)) return;
@@ -455,7 +455,7 @@ function setupTree() {
     const k = b.dataset.tree, id = sky.sel;
     if (k === 'in') return zoomTree(1.35);
     if (k === 'out') return zoomTree(1 / 1.35);
-    if (k === 'center') { centerTree(); return drawTree(); }
+    if (k === 'center') { centerTree(); return drawSkills(); }
     if (k === 'learn') { if (!learnStar(id)) return; sfx(STARS[id].size > 1 ? 'levelup' : 'place'); }
     if (k === 'forget') { if (!forgetStar(id)) return; sfx('click'); }
     // Olvidar todo pide un segundo toque
