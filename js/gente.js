@@ -440,7 +440,7 @@ function joinFolk(o, x, y) {
 }
 // Las caras del panel se dibujan aparte
 function paintFaces() {
-  for (const c of document.querySelectorAll('#vida-body canvas[data-look]')) {
+  for (const c of document.querySelectorAll('#vida-body canvas[data-look], #inspector canvas[data-look]')) {
     if (c._ok) continue;
     c._ok = true;
     const g = c.getContext('2d');

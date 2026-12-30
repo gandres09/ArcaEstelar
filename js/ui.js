@@ -611,6 +611,7 @@ function inspectorContent(e) {
       row('Vida', `${Math.round(e.hp ?? maxHp(e))} / ${Math.round(maxHp(e))}`) +
       (e.type === 'hub' && !isFoeF(myF(), f) ? '<p class="muted small">Para mandarle cosas, abrí tu propia Nave.</p>' : '');
   }
+  const head = h;
   switch (kindOf(e.type)) {
     case 'armory':
       h += armoryHtml();
@@ -961,6 +962,8 @@ function inspectorContent(e) {
       break;
     }
   }
+  h += whoHtml(e);
+  if (h === head) h += `<p>${def.desc}</p>` + (def.power ? powerRow(e) : '');   // ningún panel queda vacío
   if (e.type === 'sensor') {
     const v = e.value || 0;
     h += row('Lee', `${v}`) + row('Canal', `<span class="sig-dot" style="background:${SIGNAL_COLORS[e.ch || 0]}"></span>${SIGNAL_NAMES[e.ch || 0]} = ${signals[e.ch || 0]}`);
@@ -1037,6 +1040,7 @@ function updateInspector() {
     const box = $('inspector'), open = inspectorHtml ? [...box.querySelectorAll('details[open] > summary')].map((x) => x.textContent) : [];
     inspectorHtml = h;
     box.innerHTML = h;
+    paintFaces();
     if (open.length) box.querySelectorAll('details > summary').forEach((x) => { if (open.includes(x.textContent)) x.parentElement.open = true; });
   }
 }
@@ -1294,6 +1298,8 @@ function inspectorAct(act, v) {
   if (loadAct(e, act, v)) { netTouch(e); updateInspector(); updateInventory(); return; }
   switch (act) {
     case 'close': closeInspector(); return;
+    case 'persona': openPerson(v, e); return;
+    case 'gente': vidaWho = null; vidaTab = 'gente'; openVida(); return;
     case 'post': e.post = !e.post; netTouch(e); break;
     case 'mkup': mkUpgrade(e); break;
     case 'mkall': mkUpgradeAll(e); break;

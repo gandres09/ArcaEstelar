@@ -160,7 +160,7 @@ function expeditionBack(v, hub) {
 
 // --------------------------- El panel ---------------------------
 
-let vidaTab = 'comida', vidaWho = null;
+let vidaTab = 'comida', vidaWho = null, vidaFrom = null;   // vidaFrom: el edificio desde donde se abrió la ficha
 const faceHtml = (v, big) => `<canvas width="72" height="72" data-look="${v.look}"${big ? ' class="grande"' : ''}></canvas>`;
 const sorted = (o) => JOB_IDS.slice().sort((a, b) => o.skill[b] - o.skill[a]);
 const traitsHtml = (v) => v.traits.map((t) => TRAITS[t].name).join(', ');
@@ -191,7 +191,7 @@ function personHtml(v) {
   const hp = health(v), ot = S.folk.list.filter((o) => o !== v && Math.abs(rel(v, o)) > 0.02).sort((a, b) => Math.abs(rel(v, b)) - Math.abs(rel(v, a))), sick = untreated(v).length > 0;
   return `<button type="button" class="small-btn" data-v="back">Volver</button>
     <div class="v-ficha">${faceHtml(v, true)}<div><h2>${escapeHtml(v.name)}, ${v.age}</h2><p>${PASTS[v.past][0]}</p><p class="small muted">${escapeHtml(jobNow(v))}</p></div></div>
-    <div class="actions"><button type="button" class="small-btn" data-v="talk:${v.id}"${v.away || v.in ? ' disabled' : ''}>Charlar</button>${sick ? `<button type="button" class="small-btn primary" data-v="heal:${v.id}"${avail('yuyo') < 1 ? ' disabled' : ''}>${avail('yuyo') < 1 ? 'Te faltan yuyos' : 'Curar con yuyos'}</button>` : ''}<button type="button" class="small-btn" data-v="trip:${v.id}"${v.away || hp < 0.7 ? ' disabled' : ''}>Mandar a explorar</button><button type="button" class="small-btn" data-v="bye:${v.id}">${v._bye ? '¿Seguro?' : 'Despedir'}</button></div>
+    <div class="actions"><button type="button" class="small-btn" data-v="talk:${v.id}"${v.away || v.in ? ' disabled' : ''}>Charlar</button>${sick ? `<button type="button" class="small-btn primary" data-v="heal:${v.id}"${avail('yuyo') < 1 ? ' disabled' : ''}>${avail('yuyo') < 1 ? 'Te faltan yuyos' : 'Curar con yuyos'}</button>` : ''}<button type="button" class="small-btn" data-v="casa:${v.id}"${v.bed ? '' : ' disabled'}>Ver su choza</button><button type="button" class="small-btn" data-v="trip:${v.id}"${v.away || hp < 0.7 ? ' disabled' : ''}>Mandar a explorar</button><button type="button" class="small-btn" data-v="bye:${v.id}">${v._bye ? '¿Seguro?' : 'Despedir'}</button></div>
     <section class="v-sec v-corte"><h2>Cómo es</h2>${v.traits.map((t) => `<p class="v-rasgo"><b>${TRAITS[t].name}.</b> ${TRAITS[t].desc}.</p>`).join('')}</section>
     <section class="v-sec"><h2>Ánimo: ${moodWord(v.mood).toLowerCase()}</h2>${bar(v.mood, v.mood < 0.3 ? 'bad' : '')}<ul class="v-ideas">${thoughts(v).map(([t, n]) => `<li><span>${t}</span><b class="${n < 0 ? 'bad' : 'ok'}">${n > 0 ? '+' : ''}${Math.round(n)}</b></li>`).join('')}</ul></section>
     <section class="v-sec"><h2>Necesidades y salud</h2>${need('Comida', v.food)}${need('Descanso', v.rest)}${need('Diversión', v.fun)}${need('Salud', hp)}${v.ills.map((i) => `<p class="small ${i.ok ? 'muted' : 'bad'}">${ILLS[i.k].name}${i.ok ? ', ya con cuidados' : i.k === 'golpe' || i.k === 'hambre' ? '' : ', sin atender'}</p>`).join('')}</section>
@@ -209,13 +209,14 @@ function vidaBody() {
   const tabs = [['comida', 'Comida'], ['gente', 'Gente'], ['aldea', 'Aldea'], ['diario', 'Diario']];
   return st + `<div class="side-tabs v-tabs">${tabs.map(([k, n]) => `<button type="button" class="${vidaTab === k ? 'on' : ''}" data-v="tab:${k}">${n}</button>`).join('')}</div>` + (vidaTab === 'gente' ? peopleHtml() : vidaTab === 'aldea' ? townHtml() : vidaTab === 'diario' ? diaryHtml() : foodHtml());
 }
-function openPerson(id) { vidaTab = 'gente'; vidaWho = id; openVida(); }
+function openPerson(id, from = null) { vidaFrom = from; vidaTab = 'gente'; vidaWho = id; openVida(); }
 
 function peopleAct(act, v) {
   const top = () => { const b = $('vida').querySelector('.modal-box'); if (b) b.scrollTop = 0; $('vida-body').scrollTop = 0; };
   if (act === 'tab') { vidaTab = v; storyEnd = null; return; }
-  if (act === 'who') { vidaWho = v; vidaTab = 'gente'; top(); return; }
-  if (act === 'back') { vidaWho = null; top(); return; }
+  if (act === 'who') { if (!vidaWho) vidaFrom = null; vidaWho = v; vidaTab = 'gente'; top(); return; }
+  if (act === 'back') { vidaWho = null; const e = vidaFrom && S.entities.find((o) => o.id === vidaFrom.id); vidaFrom = null; if (e) { closeModals(); openInspector(e); } top(); return; }
+  if (act === 'casa') { const w = byId(v); if (w) showHut(w); return; }
   if (act === 'storyok') { storyEnd = null; return; }
   if (act === 'hire') { hire(v); return; }
   if (!folkHost()) { toast('En línea, esto lo maneja quien abrió la sala.'); return; }
